@@ -1,0 +1,21 @@
+import { z } from "zod";
+import type { Employee } from "../types";
+
+const name = z.string().trim().min(1, "Name is required.").max(100, "Name is too long.");
+const role = z.enum(["ADMIN", "EMPLOYEE"], { error: "Choose a role." });
+
+export const inviteEmployeeSchema = z.object({
+  email: z.email("Enter a valid email address."),
+  name,
+  role,
+});
+export type InviteEmployeeFormValues = z.infer<typeof inviteEmployeeSchema>;
+
+export const emptyInviteForm: InviteEmployeeFormValues = { email: "", name: "", role: "EMPLOYEE" };
+
+export const editEmployeeSchema = z.object({ name, role });
+export type EditEmployeeFormValues = z.infer<typeof editEmployeeSchema>;
+
+export function employeeToForm(employee: Employee): EditEmployeeFormValues {
+  return { name: employee.name, role: employee.role };
+}

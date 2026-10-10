@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+const newPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters.")
+  .max(128, "Password must be at most 128 characters.");
+
+const matchesPassword = {
+  error: "Password and confirm password must match.",
+  path: ["confirmPassword"],
+};
+
+export const emailSchema = z.object({
+  email: z.email("Enter a valid email address."),
+});
+export type EmailInput = z.infer<typeof emailSchema>;
+
+export const otpSchema = z.object({
+  email: z.email(),
+  otp: z.string().length(6, "Enter the 6-digit code."),
+});
+export type OtpInput = z.infer<typeof otpSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    verificationToken: z.string(),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, matchesPassword);
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const acceptInviteSchema = z
+  .object({
+    token: z.string(),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, matchesPassword);
+export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
+
+export const loginSchema = z.object({
+  email: z.email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password."),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+/** `requireCurrent` is false for a Google-only account setting its first password. */
+export function changePasswordSchema(requireCurrent: boolean) {
+  return z
+    .object({
+      currentPassword: requireCurrent ? z.string().min(1, "Enter your current password.") : z.string(),
+      password: newPassword,
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, matchesPassword);
+}
+export type ChangePasswordInput = z.infer<ReturnType<typeof changePasswordSchema>>;
