@@ -12,7 +12,7 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title={`Welcome${firstName ? `, ${firstName}` : ""}`}
-        description={me?.role === "ADMIN" ? "Here's how your store is set up." : "Here's your shift at a glance."}
+        description={me?.role === "ADMIN" ? "Here's how the store is doing." : "Here's how your sales are going."}
       />
       <DashboardOverview />
     </div>
