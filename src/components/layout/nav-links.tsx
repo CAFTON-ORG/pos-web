@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Package, Users, type LucideIcon } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useMe } from "@/features/auth/hooks/use-me";
 import type { Role } from "@/features/auth/types";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 // API is what actually enforces who can do what.
 const links: { href: string; label: string; icon: LucideIcon; roles?: Role[] }[] = [
   { href: ROUTES.dashboard, label: "Dashboard", icon: LayoutDashboard },
+  { href: ROUTES.products, label: "Products", icon: Package },
   { href: ROUTES.employees, label: "Employees", icon: Users, roles: ["ADMIN"] },
 ];
 

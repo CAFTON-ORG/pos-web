@@ -18,6 +18,8 @@ export const ROUTES = {
   dashboard: "/dashboard",
   /** Your own account: details, change password, sign out everywhere. */
   account: "/account",
+  /** Catalog and stock. Everyone sees products; inventory needs a permission. */
+  products: "/products",
 
   /** Admin only. */
   employees: "/employees",
