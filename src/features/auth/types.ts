@@ -7,6 +7,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   EMPLOYEE: "Employee",
 };
 
+/** What an admin can grant an employee on top of their role. Admins have all of them. */
+export type Permission = "INVENTORY_VIEW" | "INVENTORY_RESTOCK" | "INVENTORY_ADJUST" | "COST_VIEW";
+
 /** The in-memory auth state. Never persisted — a hard reload re-derives it via
  * a silent `/auth/refresh` call using the httpOnly cookie (see use-session.ts).
  * Deliberately just the access token: who you are comes from the `me` query. */
@@ -18,6 +21,8 @@ export type AuthUser = {
   email: string;
   name: string;
   role: Role;
+  /** Effective: every permission for an admin, what was granted for an employee. */
+  permissions: Permission[];
 };
 
 /** What every token-issuing endpoint (login, google, refresh, invite accept,

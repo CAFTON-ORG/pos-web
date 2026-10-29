@@ -130,3 +130,21 @@
     @apply font-sans;
   }
 }
+
+/* Receipts (see useReceiptPrinter): while one is on the page, printing shows
+   only the receipt, on a white page sized to the roll. */
+.receipt-print {
+  display: none;
+}
+
+@media print {
+  body:has(> .receipt-print) > :not(.receipt-print) {
+    display: none !important;
+  }
+  body:has(> .receipt-print) {
+    background: white;
+  }
+  .receipt-print {
+    display: block;
+  }
+}

@@ -1,0 +1,71 @@
+"use client";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { savePrinterPrefs, usePrinterPrefs } from "../lib/printer-prefs";
+
+/** This device's receipt printer: roll width and whether to print every sale. */
+export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const prefs = usePrinterPrefs();
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Receipt printer</DialogTitle>
+          <DialogDescription>Saved on this device only. Each register can have its own printer.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-5">
+          <Field>
+            <FieldLabel>Paper width</FieldLabel>
+            <ToggleGroup
+              variant="outline"
+              spacing={0}
+              value={[String(prefs.paperWidth)]}
+              onValueChange={(value) =>
+                value[0] && savePrinterPrefs({ ...prefs, paperWidth: value[0] === "58" ? 58 : 80 })
+              }
+              aria-label="Paper width"
+            >
+              <ToggleGroupItem value="58" className="px-3">
+                58 mm
+              </ToggleGroupItem>
+              <ToggleGroupItem value="80" className="px-3">
+                80 mm
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <FieldDescription>Check the roll in your printer. 80 mm is the usual counter size.</FieldDescription>
+          </Field>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="auto-print">Print every sale</FieldLabel>
+              <FieldDescription>Open the print dialog as soon as a sale is complete.</FieldDescription>
+            </FieldContent>
+            <Switch
+              id="auto-print"
+              checked={prefs.autoPrint}
+              onCheckedChange={(checked) => savePrinterPrefs({ ...prefs, autoPrint: !!checked })}
+            />
+          </Field>
+          <p className="text-xs text-muted-foreground">
+            Tip: in the print dialog choose the receipt printer, set margins to None and turn off headers and footers.
+            Most browsers remember this for next time.
+          </p>
+        </div>
+        <DialogFooter>
+          <Button onClick={() => onOpenChange(false)}>Done</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

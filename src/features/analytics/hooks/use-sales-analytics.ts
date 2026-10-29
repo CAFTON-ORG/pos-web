@@ -18,7 +18,7 @@ export function useSalesAnalytics(range: AnalyticsRange) {
 
   return useQuery({
     queryKey: [...analyticsKey, "sales", scope, me?.id, range],
-    queryFn: () => analyticsService.getSales(session!.accessToken, { range, scope, userId: me!.id }),
+    queryFn: () => analyticsService.getSales(session!.accessToken, { range, scope }),
     enabled: !!session && !!me,
     placeholderData: keepPreviousData,
   });

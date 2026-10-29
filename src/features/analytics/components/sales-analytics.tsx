@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Info } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSalesAnalytics } from "../hooks/use-sales-analytics";
@@ -47,14 +45,6 @@ export function SalesAnalytics() {
           ))}
         </ToggleGroup>
       </div>
-
-      <Alert>
-        <Info />
-        <AlertDescription>
-          Sample data. Sales aren&apos;t recorded yet, so these figures are generated. They&apos;ll switch to real
-          numbers once the register starts saving sales.
-        </AlertDescription>
-      </Alert>
 
       {isLoading ? (
         <AnalyticsSkeleton />
