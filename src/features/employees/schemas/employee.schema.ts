@@ -13,9 +13,16 @@ export type InviteEmployeeFormValues = z.infer<typeof inviteEmployeeSchema>;
 
 export const emptyInviteForm: InviteEmployeeFormValues = { email: "", name: "", role: "EMPLOYEE" };
 
-export const editEmployeeSchema = z.object({ name, role });
+const permission = z.enum(["INVENTORY_VIEW", "INVENTORY_RESTOCK", "INVENTORY_ADJUST", "COST_VIEW"]);
+
+export const editEmployeeSchema = z.object({ name, role, permissions: z.array(permission) });
 export type EditEmployeeFormValues = z.infer<typeof editEmployeeSchema>;
 
 export function employeeToForm(employee: Employee): EditEmployeeFormValues {
-  return { name: employee.name, role: employee.role };
+  return { name: employee.name, role: employee.role, permissions: employee.permissions };
+}
+
+/** Same grants, in any order. */
+export function samePermissions(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((p) => b.includes(p));
 }

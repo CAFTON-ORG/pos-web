@@ -10,7 +10,7 @@ export const RANGE_OPTIONS: { value: AnalyticsRange; label: string; days: number
 /** Admins see the whole store; employees see only the sales they rang up. */
 export type AnalyticsScope = "store" | "mine";
 
-export type PaymentMethod = "cash" | "gcash" | "card";
+export type PaymentMethod = "cash" | "gcash" | "card" | "other";
 
 /** A figure for the selected period next to the same-length period before it. */
 export type Metric = { value: number; previous: number };
@@ -20,6 +20,10 @@ export type SalesSummary = {
   transactions: Metric;
   averageSale: Metric;
   itemsSold: Metric;
+  /** Net sales minus cost, from the cost recorded on each item sold. Only with COST_VIEW. */
+  grossProfit?: Metric;
+  /** Items sold before they had a cost, so left out of gross profit. Only with COST_VIEW. */
+  itemsWithoutCost?: number;
 };
 
 export type DailySales = { date: string; revenue: number; transactions: number };
@@ -33,7 +37,7 @@ export type PaymentMix = { method: PaymentMethod; revenue: number; transactions:
 
 export type TopProduct = { name: string; category: string; quantity: number; revenue: number };
 
-/** Shape of the (future) `GET /api/analytics/sales` response. */
+/** `GET /api/analytics/sales`, with money converted from centavos to pesos (see analytics.service.ts). */
 export type SalesAnalytics = {
   range: AnalyticsRange;
   scope: AnalyticsScope;

@@ -23,12 +23,12 @@ pnpm dev                     # http://localhost:3001
 ```
 src/
   app/                 routes: (auth) guest pages, (dashboard) signed-in pages, api proxy
-  components/ui/       shadcn components (Base UI)
+  components/ui/       shadcn components (Base UI): all UI is built from these (see AGENTS.md)
   components/shared/   app-wide building blocks (FloatingLabelInput, PageHeader, …)
-  components/layout/   sidebar, auth header
+  components/layout/   app sidebar (shadcn Sidebar), auth header
   constants/routes.ts  every in-app path
   features/<name>/     types, schemas (zod), services (API calls), hooks (TanStack Query), components
-  lib/                 api client + proxy, query keys, utils
+  lib/                 api client + proxy, query keys, utils, appearance (per-device look)
   providers/           theme, query client
 ```
 
@@ -42,3 +42,14 @@ src/
 | `/dashboard` | everyone signed in (admins also see a staff summary) |
 | `/account` | everyone signed in: change password, sign out everywhere |
 | `/employees` | admins: add, edit role, resend invite, disable/enable, sign out |
+
+## UI and appearance
+
+All UI comes from shadcn components in `src/components/ui`, styled only through the theme tokens in `src/app/globals.css`. Lint flags hand-rolled controls and raw colors; see [AGENTS.md](AGENTS.md) for the rule and its two exceptions.
+
+Each device picks its own look in **Settings → This device → Appearance**, modelled on shadcn's theme customizer: style (Vega, Nova, Maia, Lyra, Mira, Luma, Sera, Rhea), base color, theme (primary) color, chart colors, heading and body fonts, text size, light/dark mode and sidebar side.
+
+- `lib/appearance.ts` is the single source of truth: the options, defaults, how old saved values upgrade, and an inline script that sets them on `<html>` (`data-style`, `data-base`, `data-accent`, `data-chart`, `data-font-heading`, `data-font-body`, `data-text-size`) before the first paint. Mode stays with next-themes.
+- `globals.css` turns those attributes into tokens. Every neutral token is built from the base color's gray scale (`--base-50`…`--base-950`); the theme sets `--primary`; the chart color sets `--chart-1`…`5`; a style sets `--radius`, `--spacing` (density), `--field`/`--field-border` (filled or outlined form fields) and card shadows.
+- Preferences are saved per device in the browser (`cafton.appearance`); pos-api has no user preferences to sync to.
+- Components only use tokens, so new pages follow the appearance with no extra code. Receipts keep their own font and sizes, and printing resets text size and density.

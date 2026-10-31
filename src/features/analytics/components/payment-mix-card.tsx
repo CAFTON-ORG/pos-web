@@ -13,9 +13,10 @@ const METHODS: Record<PaymentMethod, { label: string; color: string }> = {
   cash: { label: "Cash", color: "var(--chart-1)" },
   gcash: { label: "GCash", color: "var(--chart-2)" },
   card: { label: "Card", color: "var(--chart-3)" },
+  other: { label: "Other", color: "var(--chart-4)" },
 };
 
-/** Part-to-whole for three methods: one stacked bar, with every value written out. */
+/** Part-to-whole across payment methods: one stacked bar, with every value written out. */
 export function PaymentMixCard({ data, className }: { data: PaymentMix[]; className?: string }) {
   const total = data.reduce((sum, m) => sum + m.revenue, 0);
   const percent = (revenue: number) => (total ? (revenue / total) * 100 : 0);

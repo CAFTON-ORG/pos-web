@@ -25,6 +25,13 @@ export function TopProductsCard({ products, className }: { products: TopProduct[
             </TableRow>
           </TableHeader>
           <TableBody>
+            {products.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                  No sales in this period yet.
+                </TableCell>
+              </TableRow>
+            )}
             {products.map((product, i) => (
               <TableRow key={product.name}>
                 <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>

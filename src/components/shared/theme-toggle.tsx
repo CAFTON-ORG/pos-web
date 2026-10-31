@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { useTooltipSide } from "@/components/layout/use-tooltip-side";
 
 // next-themes only knows the real theme after mount (it reads localStorage /
 // the class already stamped by its inline script) — render a stand-in until
@@ -35,37 +36,31 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
-      {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {isDark ? <Sun /> : <Moon />}
     </Button>
   );
 }
 
-/** Sidebar row variant — styled to match the nav links, collapsing to an
- * icon-only button on the desktop rail. */
-const rowClass =
-  "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground";
-
-export function ThemeToggleItem({ collapsed }: { collapsed?: boolean }) {
+/** The sidebar's light/dark switch, as a menu item: an icon with a tooltip on the rail. */
+export function ThemeToggleItem() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
-
-  if (!mounted) {
-    return <div className={cn(rowClass, collapsed && "justify-center px-2", "opacity-0")} aria-hidden />;
-  }
-
-  const isDark = resolvedTheme === "dark";
+  const tooltipSide = useTooltipSide();
+  const isDark = mounted && resolvedTheme === "dark";
   const label = isDark ? "Light mode" : "Dark mode";
 
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      title={collapsed ? label : undefined}
-      aria-label={label}
-      className={cn(rowClass, collapsed && "justify-center px-2")}
-    >
-      {isDark ? <Sun className="size-4 shrink-0" /> : <Moon className="size-4 shrink-0" />}
-      {!collapsed && <span>{label}</span>}
-    </button>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip={{ children: label, side: tooltipSide }}
+        // Invisible until the theme is known, so it never shows the wrong one.
+        className={mounted ? undefined : "opacity-0"}
+        aria-hidden={!mounted || undefined}
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+      >
+        {isDark ? <Sun /> : <Moon />}
+        <span>{label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

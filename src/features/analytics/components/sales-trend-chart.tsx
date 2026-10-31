@@ -15,7 +15,11 @@ export function SalesTrendChart({ data, className }: { data: DailySales[]; class
   return (
     <ChartCard
       title="Sales over time"
-      description={best ? `Daily sales. Best day: ${formatLongDate(best.date)}, ${formatPeso(best.revenue)}.` : "Daily sales."}
+      description={
+        best && best.revenue > 0
+          ? `Daily sales. Best day: ${formatLongDate(best.date)}, ${formatPeso(best.revenue)}.`
+          : "Daily sales. No sales in this period yet."
+      }
       className={className}
       table={{
         columns: [{ header: "Date" }, { header: "Sales", numeric: true }, { header: "Transactions", numeric: true }],

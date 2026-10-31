@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -86,15 +87,17 @@ export const FloatingLabelPasswordInput = React.forwardRef<
       ref={ref}
       type={visible ? "text" : "password"}
       endAdornment={
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           tabIndex={-1}
           onClick={() => setVisible((v) => !v)}
-          className="text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground"
           aria-label={visible ? "Hide password" : "Show password"}
         >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
+          {visible ? <EyeOff /> : <Eye />}
+        </Button>
       }
     />
   );
