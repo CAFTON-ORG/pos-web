@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useMe } from "@/features/auth/hooks/use-me";
+import { useRegisterFullScreen } from "@/features/register/lib/full-screen";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SplashScreen } from "@/components/shared/splash-screen";
+import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session, isLoading: isSessionLoading } = useSession();
   const { isLoading: isMeLoading } = useMe();
+  // The Register in full-screen mode has the whole screen: no side nav. Any other page keeps it.
+  const fullScreen = useRegisterFullScreen() && pathname === ROUTES.register;
 
   useEffect(() => {
     if (!isSessionLoading && !session) router.replace(ROUTES.login);
@@ -25,8 +30,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
-      <main className="min-w-0 flex-1 p-6 pt-16 md:pt-6">{children}</main>
+      {!fullScreen && <Sidebar />}
+      <main className={cn("min-w-0 flex-1", fullScreen ? "p-3" : "p-6 pt-16 md:pt-6")}>{children}</main>
     </div>
   );
 }

@@ -16,6 +16,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { formatCentavos, pesosToCentavos } from "@/features/products/lib/format";
+import type { StoreProfile } from "@/features/products/types";
+import { Receipt } from "@/features/receipts/components/receipt";
 import { tallyPayments } from "../lib/pricing";
 import { formatReceiptNo, PAYMENT_LABELS, type PaymentMethod, type Sale } from "../types";
 
@@ -45,6 +47,8 @@ export function PaymentDialog({
   open,
   total,
   initialPayments,
+  store,
+  paperWidth,
   autoPrint,
   printWarning,
   onCharge,
@@ -58,6 +62,9 @@ export function PaymentDialog({
   total: number;
   /** What was entered on an attempt pos-api turned down, so the cashier doesn't type it again. */
   initialPayments?: Payment[] | null;
+  /** For the receipt preview after the sale; null while the store's details load. */
+  store: StoreProfile | null;
+  paperWidth: 58 | 80;
   /** Print the receipt as soon as the sale completes (this device's setting). */
   autoPrint: boolean;
   /** Why the receipt won't print by itself, said before charging rather than after. */
@@ -77,6 +84,7 @@ export function PaymentDialog({
   );
   const [charging, setCharging] = useState(false);
   const [sale, setSale] = useState<Sale | null>(null);
+  const [showReceipt, setShowReceipt] = useState(false);
   const autoPrinted = useRef(false);
 
   useEffect(() => {
@@ -137,6 +145,19 @@ export function PaymentDialog({
               {formatCentavos(sale.amountPaid)} paid on {formatCentavos(sale.total)}
             </div>
           </div>
+          {store && (
+            // Folded away by default: the change is what matters now. Open it to check before handing it over.
+            <div className="flex flex-col gap-2">
+              <Button variant="ghost" size="sm" aria-expanded={showReceipt} onClick={() => setShowReceipt(!showReceipt)}>
+                {showReceipt ? "Hide receipt" : "View receipt"}
+              </Button>
+              {showReceipt && (
+                <div className="flex max-h-[40vh] justify-center overflow-y-auto rounded-lg bg-muted p-3">
+                  <Receipt sale={sale} store={store} paperWidth={paperWidth} className="h-fit p-3 shadow-sm" />
+                </div>
+              )}
+            </div>
+          )}
           <DialogFooter className="gap-2 sm:flex-col">
             <Button autoFocus className="w-full" onClick={onDone}>
               New sale

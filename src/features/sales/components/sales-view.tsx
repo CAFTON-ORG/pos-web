@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Ban, ChevronLeft, ChevronRight, Printer, ReceiptText, Undo2 } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Printer, ReceiptText, ScanBarcode, Undo2 } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { ApiError } from "@/lib/api/client";
+import { useSession } from "@/features/auth/hooks/use-session";
+import { salesService } from "@/features/register/services/sales.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -113,6 +117,7 @@ export function SalesView() {
             </SelectGroup>
           </SelectContent>
         </Select>
+        <ReceiptLookup isAdmin={isAdmin} onFound={setOpenId} />
       </div>
 
       {isLoading ? (
@@ -168,6 +173,61 @@ export function SalesView() {
 
       <SaleSheet id={openId} onOpenChange={(open) => !open && setOpenId(null)} />
     </div>
+  );
+}
+
+/**
+ * Finds a sale by its receipt number: typed, or scanned off the receipt's
+ * barcode (a USB scanner types the digits and presses Enter). Ignores the
+ * period and status filters, since a returned receipt can be from any day.
+ */
+function ReceiptLookup({ isAdmin, onFound }: { isAdmin: boolean; onFound: (id: string) => void }) {
+  const { data: session } = useSession();
+  const [value, setValue] = useState("");
+  const [looking, setLooking] = useState(false);
+
+  async function lookUp() {
+    const receiptNo = value.trim().replace(/^#/, "");
+    if (!receiptNo || looking) return;
+    if (!/^\d+$/.test(receiptNo)) {
+      toast.error("Receipt numbers are digits only, like 000123.");
+      return;
+    }
+    setLooking(true);
+    try {
+      const sale = await salesService.getByReceiptNo(session!.accessToken, receiptNo);
+      onFound(sale.id);
+      setValue("");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        toast.error(`No receipt #${receiptNo.padStart(6, "0")}${isAdmin ? "" : " among your sales"}.`);
+      } else {
+        toast.error(error instanceof ApiError ? error.message : "Couldn't look that up. Check your connection.");
+      }
+    } finally {
+      setLooking(false);
+    }
+  }
+
+  return (
+    <InputGroup className="w-full sm:ml-auto sm:w-64">
+      <InputGroupInput
+        value={value}
+        inputMode="numeric"
+        placeholder="Scan or type a receipt no."
+        aria-label="Find a receipt by number"
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void lookUp();
+          }
+        }}
+      />
+      <InputGroupAddon>
+        <ScanBarcode />
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 

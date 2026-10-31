@@ -15,8 +15,17 @@ export type StoreProfile = {
   address: string | null;
   tin: string | null;
   phone: string | null;
+  /** Extra lines under the address: branch, opening hours. */
+  receiptHeader: string | null;
   receiptFooter: string | null;
+  /** The logo's File id: sent back on save to keep it, null to remove it. */
+  logoFileId: string | null;
+  /** Where to show and print the logo from; null without one. */
+  logoUrl: string | null;
 };
+
+/** What saving the store's details sends: the profile without the URL, which pos-api works out. */
+export type StoreProfileInput = Omit<StoreProfile, "logoUrl">;
 
 export type StoreSettings = { allowNegativeStock: boolean; vatRegistered: boolean; store: StoreProfile };
 

@@ -6,9 +6,15 @@ export type PhotoUpload = { fileId: string; uploadUrl: string; publicUrl: string
 export class PhotoUploadError extends Error {}
 
 export const productPhotoService = {
-  /** Admin only. The URL accepts exactly this type and size for a few minutes. */
-  presign: (accessToken: string, input: { contentType: string; size: number }) =>
-    apiClient.post<PhotoUpload>("/api/uploads/product-image", input, { accessToken }),
+  /**
+   * Admin only. The URL accepts exactly this type and size for a few minutes.
+   * `path` picks what the image is for: a product photo, or the store logo.
+   */
+  presign: (
+    accessToken: string,
+    input: { contentType: string; size: number },
+    path: "/api/uploads/product-image" | "/api/uploads/store-logo" = "/api/uploads/product-image",
+  ) => apiClient.post<PhotoUpload>(path, input, { accessToken }),
 
   /**
    * Sends the file straight to storage (R2), not through this app's /api

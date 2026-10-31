@@ -1,5 +1,6 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { savePrinterPrefs, usePrinterPrefs } from "../lib/printer-prefs";
 
 /** This device's receipt printer: roll width and whether to print every sale. */
-export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function PrinterSettingsDialog({
+  open,
+  onTestPrint,
+  onOpenChange,
+}: {
+  open: boolean;
+  /** Prints a sample receipt, to check the roll width and alignment without making a sale. */
+  onTestPrint?: () => void;
+  onOpenChange: (open: boolean) => void;
+}) {
   const prefs = usePrinterPrefs();
 
   return (
@@ -63,6 +73,12 @@ export function PrinterSettingsDialog({ open, onOpenChange }: { open: boolean; o
           </p>
         </div>
         <DialogFooter>
+          {onTestPrint && (
+            <Button variant="outline" className="sm:mr-auto" onClick={onTestPrint}>
+              <Printer data-icon="inline-start" />
+              Print test receipt
+            </Button>
+          )}
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </DialogContent>

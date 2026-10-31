@@ -2,11 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Hourglass, Pause, Printer, ShoppingCart, Trash2, Volume2, VolumeX } from "lucide-react";
+import {
+  Expand,
+  Hourglass,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Printer,
+  ShoppingCart,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/shared/page-header";
 import { ApiError } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
+import { useMe } from "@/features/auth/hooks/use-me";
 import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
 import { formatCentavos, formatQuantity } from "@/features/products/lib/format";
 import { fromMilli, isQuantity, toMilli } from "@/features/products/lib/quantity";
@@ -14,17 +27,25 @@ import type { Product, ProductVariant } from "@/features/products/types";
 import { useReceiptPrinter } from "@/features/receipts/hooks/use-receipt-printer";
 import { usePrinterPrefs } from "@/features/receipts/lib/printer-prefs";
 import { PrinterSettingsDialog } from "@/features/receipts/components/printer-settings-dialog";
+import { sampleSale } from "@/features/receipts/lib/sample-sale";
 import { useCart } from "../hooks/use-cart";
 import { useCartStock } from "../hooks/use-cart-stock";
 import { useCheckout } from "../hooks/use-checkout";
 import { lineLabel, lineShort } from "../lib/cart-stock";
 import { priceCart } from "../lib/pricing";
 import { beep, setScanSound, useScanSound } from "../lib/scan-sound";
+import {
+  enterBrowserFullScreen,
+  setRegisterFullScreen,
+  useBrowserFullScreen,
+  useRegisterFullScreen,
+  useWakeLock,
+} from "../lib/full-screen";
 import { holdSale, MAX_HELD, releaseHeld, restoreHeld, useHeldSales, type HeldSale } from "../lib/held-sales";
 import { HeldSalesDialog, HoldDialog } from "./held-sales";
 import type { CartLine } from "../types";
 import { AddItemDialog } from "./add-item-dialog";
-import { CartPanel, cartBlocked, itemCount, lineProblem, type CartFlash } from "./cart-panel";
+import { CartPanel, cartBlocked, itemCount, lineProblem, Shortcut, type CartFlash } from "./cart-panel";
 import { LineDiscountDialog, OrderDiscountDialog, SpecialDiscountDialog } from "./discount-dialogs";
 import { isOut, ItemBrowser, sellable } from "./item-browser";
 import { PaymentDialog, type Payment } from "./payment-dialog";
@@ -42,6 +63,10 @@ export function RegisterView() {
   const { autoPrint, paperWidth } = usePrinterPrefs();
   const [printerOpen, setPrinterOpen] = useState(false);
   const sound = useScanSound();
+  const fullScreen = useRegisterFullScreen();
+  const browserFullScreen = useBrowserFullScreen();
+  useWakeLock(fullScreen);
+  const { data: me } = useMe();
   const scanInput = useRef<HTMLInputElement>(null);
   // The line just added (highlighted in the cart) and what a screen reader hears about it.
   const [flash, setFlash] = useState<CartFlash | null>(null);
@@ -258,6 +283,8 @@ export function RegisterView() {
         F8: hasLines ? () => setSpecialOpen(true) : null,
         F12:
           !cartBlocked(cart, totals, allowNegativeStock) && !checkingStock ? () => void startCharge() : null,
+        // F11 is the browser's own full screen; this one also drops the side nav.
+        F10: () => setRegisterFullScreen(!fullScreen),
         Escape: () => scanInput.current?.focus(),
       };
       if (!(event.key in actions)) return;
@@ -317,35 +344,68 @@ export function RegisterView() {
     </div>
   );
 
+  const headerActions = (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-pressed={sound}
+        aria-label={sound ? "Scan sound on" : "Scan sound off"}
+        title={sound ? "Scan sound on" : "Scan sound off"}
+        onClick={() => setScanSound(!sound)}
+      >
+        {sound ? <Volume2 /> : <VolumeX />}
+      </Button>
+      {/* What the app knows: the roll width and whether receipts print by themselves. Whether a
+          printer is plugged in is the browser's print dialog's business. */}
+      <Button variant="outline" size="sm" onClick={() => setPrinterOpen(true)}>
+        <Printer data-icon="inline-start" />
+        Printer
+        <span className="font-normal text-muted-foreground">
+          · {paperWidth} mm{autoPrint ? ", auto" : ""}
+        </span>
+      </Button>
+      {/* After a reload the mode is back but the browser's full screen isn't: that needs a tap. */}
+      {fullScreen && browserFullScreen.supported && !browserFullScreen.active && (
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Hide the browser's tabs and address bar"
+          title="Hide the browser's tabs and address bar"
+          onClick={enterBrowserFullScreen}
+        >
+          <Expand />
+        </Button>
+      )}
+      <Button variant="outline" size="sm" onClick={() => setRegisterFullScreen(!fullScreen)}>
+        {fullScreen ? <Minimize2 data-icon="inline-start" /> : <Maximize2 data-icon="inline-start" />}
+        {fullScreen ? "Exit full screen" : "Full screen"}
+        <Shortcut keys="F10" />
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col pb-20 lg:h-[calc(100vh-3rem)] lg:pb-0">
-      <PageHeader
-        title="Register"
-        description="Scan or tap items, then charge."
-        action={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-pressed={sound}
-              aria-label={sound ? "Scan sound on" : "Scan sound off"}
-              title={sound ? "Scan sound on" : "Scan sound off"}
-              onClick={() => setScanSound(!sound)}
-            >
-              {sound ? <Volume2 /> : <VolumeX />}
-            </Button>
-            {/* What the app knows: the roll width and whether receipts print by themselves. Whether a
-                printer is plugged in is the browser's print dialog's business. */}
-            <Button variant="outline" size="sm" onClick={() => setPrinterOpen(true)}>
-              <Printer data-icon="inline-start" />
-              Printer
-              <span className="font-normal text-muted-foreground">
-                · {paperWidth} mm{autoPrint ? ", auto" : ""}
-              </span>
-            </Button>
+    <div
+      className={cn(
+        "flex flex-col pb-20 lg:pb-0",
+        // The layout's padding: p-6 normally, p-3 in full screen.
+        fullScreen ? "lg:h-[calc(100svh-1.5rem)]" : "lg:h-[calc(100svh-3rem)]",
+      )}
+    >
+      {fullScreen ? (
+        // Full screen: one slim bar instead of the page header, and who's on the register, since the
+        // side nav (which shows it) is gone.
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h1 className="truncate text-lg font-semibold">{settings?.store.name ?? "Register"}</h1>
+            {me && <span className="truncate text-sm text-muted-foreground">{me.name}</span>}
           </div>
-        }
-      />
+          {headerActions}
+        </div>
+      ) : (
+        <PageHeader title="Register" description="Scan or tap items, then charge." action={headerActions} />
+      )}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
@@ -485,6 +545,8 @@ export function RegisterView() {
         open={paying}
         total={totals.total}
         initialPayments={carriedPayments}
+        store={settings?.store ?? null}
+        paperWidth={paperWidth}
         autoPrint={autoPrint && printer.ready}
         printWarning={
           // The receipt is built from the store's details: without them there's nothing to print yet.
@@ -524,7 +586,11 @@ export function RegisterView() {
         }}
       />
 
-      <PrinterSettingsDialog open={printerOpen} onOpenChange={setPrinterOpen} />
+      <PrinterSettingsDialog
+        open={printerOpen}
+        onTestPrint={() => printer.print(sampleSale(vatRegistered), { sample: true })}
+        onOpenChange={setPrinterOpen}
+      />
       {printer.printArea}
     </div>
   );

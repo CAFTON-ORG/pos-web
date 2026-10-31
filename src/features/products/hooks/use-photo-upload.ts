@@ -9,8 +9,16 @@ import { productPhotoService } from "../services/product-photo.service";
  * Shrinks a picked photo, gets an upload URL from pos-api and sends the file
  * to storage, reporting progress. Resolves with the File id to save the product
  * with. Starting a new upload, `cancel()` or unmounting aborts the one running.
+ *
+ * The store logo goes the same way, with its own preparation and upload URL.
  */
-export function usePhotoUpload() {
+export function usePhotoUpload({
+  prepare = preparePhoto,
+  path,
+}: {
+  prepare?: (file: File) => Promise<Blob>;
+  path?: Parameters<typeof productPhotoService.presign>[2];
+} = {}) {
   const { data: session } = useSession();
   // null while idle; 0–100 while uploading.
   const [progress, setProgress] = useState<number | null>(null);
@@ -32,11 +40,12 @@ export function usePhotoUpload() {
       setProgress(0);
 
       try {
-        const photo = await preparePhoto(file);
-        const { uploadUrl, fileId } = await productPhotoService.presign(session!.accessToken, {
-          contentType: photo.type,
-          size: photo.size,
-        });
+        const photo = await prepare(file);
+        const { uploadUrl, fileId } = await productPhotoService.presign(
+          session!.accessToken,
+          { contentType: photo.type, size: photo.size },
+          path,
+        );
         current.signal.throwIfAborted();
         await productPhotoService.put(uploadUrl, photo, setProgress, current.signal);
         return fileId;
@@ -47,7 +56,7 @@ export function usePhotoUpload() {
         }
       }
     },
-    [cancel, session],
+    [cancel, session, prepare, path],
   );
 
   return { upload, cancel, progress, uploading: progress !== null };

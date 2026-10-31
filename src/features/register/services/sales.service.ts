@@ -33,6 +33,10 @@ export const salesService = {
 
   get: (accessToken: string, id: string) => apiClient.get<Sale>(`/api/sales/${id}`, { accessToken }),
 
+  /** By the number on the receipt ("000123" or 123), e.g. scanned off its barcode. 404 when not found or not yours. */
+  getByReceiptNo: (accessToken: string, receiptNo: string) =>
+    apiClient.get<Sale>(`/api/sales/receipt/${encodeURIComponent(receiptNo)}`, { accessToken }),
+
   /** Admin only. Cancels a whole sale that has no refunds; stock goes back. */
   void: (accessToken: string, id: string, reason: string) =>
     apiClient.post<Sale>(`/api/sales/${id}/void`, { reason }, { accessToken }),

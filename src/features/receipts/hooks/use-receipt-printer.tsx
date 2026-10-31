@@ -18,17 +18,31 @@ import { usePrinterPrefs } from "../lib/printer-prefs";
 export function useReceiptPrinter() {
   const { data: settings } = useStoreSettings();
   const { paperWidth } = usePrinterPrefs();
-  const [job, setJob] = useState<{ sale: Sale; reprint: boolean } | null>(null);
+  const [job, setJob] = useState<{ sale: Sale; reprint: boolean; sample: boolean } | null>(null);
 
-  const print = useCallback((sale: Sale, { reprint = false } = {}) => setJob({ sale, reprint }), []);
+  /** `sample`: a test print, marked so it can't pass for a receipt. */
+  const print = useCallback(
+    (sale: Sale, { reprint = false, sample = false } = {}) => setJob({ sale, reprint, sample }),
+    [],
+  );
 
   useEffect(() => {
     if (!job) return;
     const done = () => setJob(null);
     window.addEventListener("afterprint", done, { once: true });
-    // Let the receipt reach the page before the dialog snapshots it.
-    const frame = requestAnimationFrame(() => window.print());
+    let cancelled = false;
+    // Let the receipt reach the page, and its logo load, before the dialog snapshots it. A logo
+    // that won't load within a couple of seconds doesn't hold the receipt up.
+    const frame = requestAnimationFrame(() => {
+      const images = [...document.querySelectorAll<HTMLImageElement>(".receipt-print img")];
+      const loaded = Promise.all(images.map((image) => image.decode().catch(() => {})));
+      const timeout = new Promise((resolve) => setTimeout(resolve, 2000));
+      void Promise.race([loaded, timeout]).then(() => {
+        if (!cancelled) window.print();
+      });
+    });
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
       window.removeEventListener("afterprint", done);
     };
@@ -39,7 +53,14 @@ export function useReceiptPrinter() {
       ? createPortal(
           <div className="receipt-print">
             <style>{`@page { size: ${paperWidth}mm auto; margin: 3mm 0; }`}</style>
-            <Receipt sale={job.sale} store={settings.store} paperWidth={paperWidth} reprint={job.reprint} className="mx-auto" />
+            <Receipt
+              sale={job.sale}
+              store={settings.store}
+              paperWidth={paperWidth}
+              reprint={job.reprint}
+              sample={job.sample}
+              className="mx-auto"
+            />
           </div>,
           document.body,
         )
