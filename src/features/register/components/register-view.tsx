@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Printer, ShoppingCart, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Hourglass, Pause, Printer, ShoppingCart, Trash2, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/shared/page-header";
@@ -20,6 +20,8 @@ import { useCheckout } from "../hooks/use-checkout";
 import { lineLabel, lineShort } from "../lib/cart-stock";
 import { priceCart } from "../lib/pricing";
 import { beep, setScanSound, useScanSound } from "../lib/scan-sound";
+import { holdSale, MAX_HELD, releaseHeld, restoreHeld, useHeldSales, type HeldSale } from "../lib/held-sales";
+import { HeldSalesDialog, HoldDialog } from "./held-sales";
 import type { CartLine } from "../types";
 import { AddItemDialog } from "./add-item-dialog";
 import { CartPanel, cartBlocked, itemCount, lineProblem, type CartFlash } from "./cart-panel";
@@ -57,6 +59,9 @@ export function RegisterView() {
   const [carriedPayments, setCarriedPayments] = useState<Payment[] | null>(null);
   const [saleSheetOpen, setSaleSheetOpen] = useState(false);
   const undoToast = useRef<string | number | null>(null);
+  const held = useHeldSales();
+  const [holdOpen, setHoldOpen] = useState(false);
+  const [heldOpen, setHeldOpen] = useState(false);
 
   // After anything that takes focus, go back to the scan box so the next scan lands there.
   const refocus = () => setTimeout(() => scanInput.current?.focus(), 0);
@@ -139,6 +144,49 @@ export function RegisterView() {
     refocus();
   }
 
+  /** Clears the cart for the next customer without an Undo: the sale is kept, just elsewhere. */
+  function emptyCart() {
+    if (undoToast.current !== null) toast.dismiss(undoToast.current);
+    undoToast.current = null;
+    cart.clear();
+    setCarriedPayments(null);
+    setFlash(null);
+  }
+
+  function hold(label: string | null) {
+    const current = { lines: cart.lines, orderDiscount: cart.orderDiscount, specialDiscount: cart.specialDiscount };
+    if (!holdSale(current, label)) {
+      toast.error(`${MAX_HELD} sales are already on hold. Resume or drop one first.`);
+      return;
+    }
+    emptyCart();
+    setHoldOpen(false);
+    setSaleSheetOpen(false);
+    toast.success(label ? `"${label}" is on hold.` : "Sale on hold.");
+    refocus();
+  }
+
+  /** Brings a held sale back; one in progress is held in its place. useCartStock re-checks its items. */
+  function resume(sale: HeldSale) {
+    releaseHeld(sale.id);
+    if (cart.lines.length > 0) {
+      holdSale({ lines: cart.lines, orderDiscount: cart.orderDiscount, specialDiscount: cart.specialDiscount }, null);
+    }
+    emptyCart();
+    cart.restore(sale.cart);
+    setHeldOpen(false);
+    toast.success(sale.label ? `Resumed "${sale.label}".` : "Held sale resumed.");
+    refocus();
+  }
+
+  function drop(sale: HeldSale) {
+    releaseHeld(sale.id);
+    toast(sale.label ? `"${sale.label}" dropped.` : "Held sale dropped.", {
+      action: { label: "Undo", onClick: () => restoreHeld(sale) },
+      duration: 10_000,
+    });
+  }
+
   function removeLine(line: CartLine) {
     if (cart.lines.length === 1) clearSale(`${lineLabel(line)} removed. The sale is empty.`);
     else cart.remove(line.variantId);
@@ -198,7 +246,8 @@ export function RegisterView() {
   }
 
   // Keyboard shortcuts for a scanner-and-keyboard counter. Dialogs handle their own keys (Esc closes them).
-  const dialogOpen = !!picking || !!discountLine || orderDiscountOpen || specialOpen || paying || printerOpen;
+  const dialogOpen =
+    !!picking || !!discountLine || orderDiscountOpen || specialOpen || paying || printerOpen || holdOpen || heldOpen;
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (dialogOpen || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -245,11 +294,27 @@ export function RegisterView() {
     />
   );
   const lineCount = cart.lines.length;
-  const clearButton = lineCount > 0 && (
-    <Button variant="ghost" size="sm" onClick={() => clearSale("Sale cleared.")}>
-      <Trash2 data-icon="inline-start" />
-      Clear
-    </Button>
+  const saleActions = (
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      {held.length > 0 && (
+        <Button variant="outline" size="sm" onClick={() => setHeldOpen(true)}>
+          <Hourglass data-icon="inline-start" />
+          Held · {held.length}
+        </Button>
+      )}
+      {lineCount > 0 && (
+        <>
+          <Button variant="ghost" size="sm" onClick={() => setHoldOpen(true)}>
+            <Pause data-icon="inline-start" />
+            Hold
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => clearSale("Sale cleared.")}>
+            <Trash2 data-icon="inline-start" />
+            Clear
+          </Button>
+        </>
+      )}
+    </div>
   );
 
   return (
@@ -300,28 +365,39 @@ export function RegisterView() {
               Current sale
               {lineCount > 0 && <span className="font-normal text-muted-foreground"> · {itemCount(lineCount)}</span>}
             </h2>
-            {clearButton}
+            {saleActions}
           </div>
           {cartPanel}
         </aside>
       </div>
 
       {/* Phones and tablets: the sale lives in a sheet behind this bar. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background p-3 lg:hidden">
-        <Button className="h-12 w-full justify-between text-base" onClick={() => setSaleSheetOpen(true)}>
+      <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t bg-background p-3 lg:hidden">
+        {/* Empty, there's no sheet worth opening; held sales stay reachable beside it. */}
+        <Button
+          className="h-12 flex-1 justify-between text-base"
+          disabled={lineCount === 0}
+          onClick={() => setSaleSheetOpen(true)}
+        >
           <span className="flex items-center gap-2">
             <ShoppingCart />
             {lineCount === 0 ? "No items yet" : itemCount(lineCount)}
           </span>
           <span className="tabular-nums">{formatCentavos(totals.total)}</span>
         </Button>
+        {lineCount === 0 && held.length > 0 && (
+          <Button variant="outline" className="h-12" onClick={() => setHeldOpen(true)}>
+            <Hourglass data-icon="inline-start" />
+            Held · {held.length}
+          </Button>
+        )}
       </div>
       <Sheet open={saleSheetOpen} onOpenChange={setSaleSheetOpen}>
         <SheetContent side="bottom" className="flex max-h-[90vh] flex-col">
           {/* Room on the right for the sheet's close button. */}
           <SheetHeader className="flex-row items-center justify-between border-b pr-14">
             <SheetTitle>Current sale</SheetTitle>
-            {clearButton}
+            {saleActions}
           </SheetHeader>
           {cartPanel}
         </SheetContent>
@@ -420,6 +496,30 @@ export function RegisterView() {
         onDone={finishSale}
         onOpenChange={(open) => {
           setPaying(open);
+          if (!open) refocus();
+        }}
+      />
+
+      <HoldDialog
+        key={holdOpen ? "hold-open" : "hold-closed"}
+        open={holdOpen}
+        onHold={hold}
+        onOpenChange={(open) => {
+          setHoldOpen(open);
+          if (!open) refocus();
+        }}
+      />
+
+      <HeldSalesDialog
+        key={heldOpen ? "held-open" : "held-closed"}
+        open={heldOpen}
+        sales={held}
+        vatRegistered={vatRegistered}
+        cartHasItems={lineCount > 0}
+        onResume={resume}
+        onDrop={drop}
+        onOpenChange={(open) => {
+          setHeldOpen(open);
           if (!open) refocus();
         }}
       />

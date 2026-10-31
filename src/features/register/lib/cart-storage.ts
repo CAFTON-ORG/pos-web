@@ -6,19 +6,26 @@ import type { CartState } from "../hooks/use-cart";
  * Bump the version when CartLine changes shape: older carts are dropped.
  */
 const KEY = "cafton.register.cart";
-const VERSION = 1;
+export const CART_VERSION = 1;
+
+/** A saved cart that's safe to load: the shape this version writes, with at least one line. */
+export function isCartState(value: unknown): value is CartState {
+  const cart = value as CartState | null;
+  return (
+    Array.isArray(cart?.lines) &&
+    cart.lines.length > 0 &&
+    cart.lines.every(
+      (l) => typeof l?.variantId === "string" && typeof l.productId === "string" && typeof l.quantity === "string",
+    )
+  );
+}
 
 export function loadCart(): CartState | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    if (saved?.version !== VERSION || !Array.isArray(saved.cart?.lines)) return null;
-    const cart = saved.cart as CartState;
-    const valid = cart.lines.every(
-      (l) => typeof l?.variantId === "string" && typeof l.productId === "string" && typeof l.quantity === "string",
-    );
-    return valid && cart.lines.length > 0 ? cart : null;
+    return saved?.version === CART_VERSION && isCartState(saved.cart) ? saved.cart : null;
   } catch {
     // Blocked storage (private window, site settings) or a corrupt value: start empty.
     return null;
@@ -28,7 +35,7 @@ export function loadCart(): CartState | null {
 export function saveCart(cart: CartState) {
   try {
     if (cart.lines.length === 0) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify({ version: VERSION, cart }));
+    else localStorage.setItem(KEY, JSON.stringify({ version: CART_VERSION, cart }));
   } catch {
     // Can't persist (blocked or full); the cart still works until the page reloads.
   }

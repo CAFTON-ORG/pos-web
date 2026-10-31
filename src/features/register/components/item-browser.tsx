@@ -17,7 +17,7 @@ import { ProductThumb } from "@/features/products/components/product-thumb";
 import { formatPriceRange } from "@/features/products/lib/format";
 import { toMilli } from "@/features/products/lib/quantity";
 import type { Product, ProductVariant } from "@/features/products/types";
-import { useFindByCode } from "../hooks/use-checkout";
+import { useLookup } from "../hooks/use-checkout";
 import { beep } from "../lib/scan-sound";
 
 /** Every variant that can be sold right now. */
@@ -45,7 +45,7 @@ export const ItemBrowser = forwardRef<
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
   const search = useDebouncedValue(query.trim(), 250);
-  const findByCode = useFindByCode();
+  const lookup = useLookup();
   const [looking, setLooking] = useState(false);
   const { data: categories = [] } = useCategories();
   const { data: pinned = [] } = usePinnedProducts();
@@ -81,20 +81,24 @@ export const ItemBrowser = forwardRef<
     if (!code || looking) return;
     setLooking(true);
     try {
-      const match = await findByCode(code);
+      const { match, products: found, total } = await lookup(code);
       if (match) {
         onScanned(match.product, match.variant);
         setQuery("");
         return;
       }
-      // Not a code: if the search narrows to one item, Enter picks it.
-      const only = products.length === 1 ? products[0] : null;
-      if (only && search === code) {
-        onPickProduct(only);
+      // Not a code: if the search finds one item, Enter picks it. This uses what the lookup just
+      // found, not the grid, which waits for typing to pause and may still show an older search.
+      const sellableFound = found.filter((p) => sellable(p).length > 0);
+      const complete = found.length === total; // Everything the search finds fit on the first page.
+      if (complete && sellableFound.length === 1) {
+        onPickProduct(sellableFound[0]);
         setQuery("");
-      } else if (!only) {
+      } else if (complete && sellableFound.length === 0) {
         beep("error");
         toast.error(`Nothing matches "${code}".`);
+      } else {
+        toast.info(`${complete ? sellableFound.length : total} items match "${code}". Tap the one you want.`);
       }
     } catch {
       beep("error");

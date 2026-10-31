@@ -24,20 +24,27 @@ export function useCheckout() {
 }
 
 /**
- * Finds the variant a scanner read: an exact barcode, or an exact SKU (SKUs
- * are stored uppercase). Null when nothing active matches.
+ * Looks typed or scanned text up right away (no debounce): the variant whose
+ * barcode or SKU it is exactly (SKUs are stored uppercase), or null, and the
+ * first page of products the same search finds.
  */
-export function useFindByCode() {
+export function useLookup() {
   const { data: session } = useSession();
 
   return async (code: string) => {
-    const { items } = await productsService.list(session!.accessToken, { page: 1, search: code, status: "ACTIVE" });
+    const { items, total } = await productsService.list(session!.accessToken, { page: 1, search: code, status: "ACTIVE" });
     for (const product of items) {
       const variant = product.variants.find(
         (v) => v.status === "ACTIVE" && (v.barcode === code || v.sku === code.toUpperCase()),
       );
-      if (variant) return { product, variant };
+      if (variant) return { match: { product, variant }, products: items, total };
     }
-    return null;
+    return { match: null, products: items, total };
   };
+}
+
+/** Finds the variant a scanner read: an exact barcode or SKU. Null when nothing active matches. */
+export function useFindByCode() {
+  const lookup = useLookup();
+  return async (code: string) => (await lookup(code)).match;
 }
