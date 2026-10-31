@@ -20,15 +20,56 @@ import type {
  * without COST_VIEW, and writes it doesn't allow come back as 403.
  */
 
+export type SortDir = "asc" | "desc";
+
+export const PRODUCT_SORTS = ["name", "price", "updated"] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
 export type ListProductsParams = {
   page: number;
   search?: string;
   categoryId?: string;
   status: CatalogStatus;
+  /** Price is each product's lowest active-variant price. Default: name, A–Z. */
+  sort?: ProductSort;
+  dir?: SortDir;
+  /** Default: pos-api's (20). At most MAX_PAGE_SIZE. */
+  pageSize?: number;
 };
 
+/** How many quick keys pos-api keeps for the Register. */
+export const MAX_PINNED = 24;
+
 export type InventoryFilter = "all" | "low" | "out";
-export type ListInventoryParams = { page: number; search?: string; categoryId?: string; filter: InventoryFilter };
+
+export const INVENTORY_SORTS = ["urgency", "name", "quantity", "value"] as const;
+export type InventorySort = (typeof INVENTORY_SORTS)[number];
+
+export type ListInventoryParams = {
+  page: number;
+  search?: string;
+  categoryId?: string;
+  filter: InventoryFilter;
+  /** Default: urgency (out of stock, then low, then the rest). `value` needs COST_VIEW. */
+  sort?: InventorySort;
+  dir?: SortDir;
+  pageSize?: number;
+};
+
+/** A delivery: many restocks in one save. Unit costs are centavos, applied only with COST_VIEW. */
+export type ReceiptInput = {
+  reference: string | null;
+  note: string | null;
+  lines: { variantId: string; quantity: string; unitCost: number | null }[];
+};
+export type ReceiptResult = { lines: { variantId: string; quantity: string; balance: string }[] };
+
+/** A stock count: what was counted, item by item. pos-api records only the differences. */
+export type CountInput = { reason: string; lines: { variantId: string; countedQty: string }[] };
+export type CountResult = {
+  adjusted: number;
+  lines: { variantId: string; before: string; counted: string; difference: string }[];
+};
 
 export type ListCategoriesParams = { status?: CatalogStatus; search?: string; page?: number; pageSize?: number };
 
@@ -68,6 +109,16 @@ export const productsService = {
   list: (accessToken: string, params: ListProductsParams) =>
     apiClient.get<Paginated<Product>>(`/api/products${toQuery(params)}`, { accessToken }),
 
+  get: (accessToken: string, id: string) =>
+    apiClient.get<Product>(`/api/products/${encodeURIComponent(id)}`, { accessToken }),
+
+  /** The Register's quick keys, in order. */
+  listPinned: (accessToken: string) => apiClient.get<Product[]>("/api/products/pinned", { accessToken }),
+
+  /** Replaces the quick keys with these products, in this order (admin, at most MAX_PINNED). */
+  setPinned: (accessToken: string, productIds: string[]) =>
+    apiClient.put<Product[]>("/api/products/pinned", { productIds }, { accessToken }),
+
   create: (accessToken: string, input: ProductInput) => apiClient.post<Product>("/api/products", input, { accessToken }),
 
   /** Sends the full variant list: ones left out are archived by the API. */
@@ -94,6 +145,14 @@ export const productsService = {
 
   restock: (accessToken: string, variantId: string, input: RestockInput) =>
     apiClient.post<RecordedMovement>(`/api/inventory/variants/${variantId}/restock`, input, { accessToken }),
+
+  /** All lines or none: a bad line fails the whole delivery, and the error names it. */
+  receive: (accessToken: string, input: ReceiptInput) =>
+    apiClient.post<ReceiptResult>("/api/inventory/receipts", input, { accessToken }),
+
+  /** Differences are worked out against what's on hand when this is saved. */
+  count: (accessToken: string, input: CountInput) =>
+    apiClient.post<CountResult>("/api/inventory/counts", input, { accessToken }),
 
   /** Below zero is refused (409) unless the store allows it or an admin sends `override`. */
   adjust: (accessToken: string, variantId: string, input: AdjustmentInput) =>

@@ -1,10 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TableHead } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCategories } from "../hooks/use-products";
+import type { SortDir } from "../services/products.service";
 
 export const ALL_CATEGORIES = "ALL";
 
@@ -56,6 +59,56 @@ export function CategoryFilter({ value, onChange }: { value: string; onChange: (
         </SelectGroup>
       </SelectContent>
     </Select>
+  );
+}
+
+export type { SortDir };
+
+/**
+ * A column header that sorts the table. The arrow shows the current direction;
+ * clicking the active column flips it, clicking another starts at `firstDir`.
+ */
+export function SortableHead<T extends string>({
+  column,
+  label,
+  sort,
+  dir,
+  onSort,
+  firstDir = "asc",
+  className,
+}: {
+  column: T;
+  label: string;
+  sort: T;
+  dir: SortDir;
+  onSort: (column: T, dir: SortDir) => void;
+  firstDir?: SortDir;
+  className?: string;
+}) {
+  const active = sort === column;
+  const Arrow = !active ? ArrowUpDown : dir === "asc" ? ArrowUp : ArrowDown;
+
+  return (
+    <TableHead
+      className={cn("text-xs text-muted-foreground", className)}
+      aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column, active ? (dir === "asc" ? "desc" : "asc") : firstDir)}
+        className={cn(
+          "inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          active && "text-foreground",
+          className?.includes("text-right") && "flex-row-reverse",
+        )}
+      >
+        {label}
+        <Arrow className={cn("size-3", !active && "opacity-40")} aria-hidden />
+        <span className="sr-only">
+          {active ? `, sorted ${dir === "asc" ? "ascending" : "descending"}` : ", sort"}
+        </span>
+      </button>
+    </TableHead>
   );
 }
 

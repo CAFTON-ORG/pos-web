@@ -1,7 +1,10 @@
 "use client";
 
-import { useReducer } from "react";
+import { useEffect, useMemo, useReducer, useRef } from "react";
 import { fromMilli, toMilli } from "@/features/products/lib/quantity";
+import type { Product } from "@/features/products/types";
+import { loadCart, saveCart } from "../lib/cart-storage";
+import { applyCatalog } from "../lib/cart-stock";
 import type { CartLine, OrderDiscount, SpecialDiscount } from "../types";
 
 export type CartState = {
@@ -17,9 +20,18 @@ type Action =
   | { type: "setLineDiscount"; variantId: string; amount: number }
   | { type: "setOrderDiscount"; discount: OrderDiscount | null }
   | { type: "setSpecial"; discount: SpecialDiscount | null; variantIds: string[] }
-  | { type: "clear" };
+  | { type: "clear" }
+  | { type: "restore"; state: CartState }
+  | { type: "sync"; fresh: Map<string, Product | null> };
 
 const empty: CartState = { lines: [], orderDiscount: null, specialDiscount: null };
+
+/** Drops the Senior/PWD details once no line carries them. */
+const withLines = (state: CartState, lines: CartLine[]): CartState => ({
+  ...state,
+  lines,
+  specialDiscount: lines.some((l) => l.special) ? state.specialDiscount : null,
+});
 
 function reducer(state: CartState, action: Action): CartState {
   switch (action.type) {
@@ -38,12 +50,8 @@ function reducer(state: CartState, action: Action): CartState {
         ...state,
         lines: state.lines.map((l) => (l.variantId === action.variantId ? { ...l, quantity: action.quantity } : l)),
       };
-    case "remove": {
-      const lines = state.lines.filter((l) => l.variantId !== action.variantId);
-      // The Senior/PWD details go with the last item they applied to.
-      const specialDiscount = lines.some((l) => l.special) ? state.specialDiscount : null;
-      return { ...state, lines, specialDiscount };
-    }
+    case "remove":
+      return withLines(state, state.lines.filter((l) => l.variantId !== action.variantId));
     case "setLineDiscount":
       return {
         ...state,
@@ -66,24 +74,58 @@ function reducer(state: CartState, action: Action): CartState {
     }
     case "clear":
       return empty;
+    case "restore":
+      // Only into an empty cart: an Undo must never overwrite a sale that has started since.
+      return state.lines.length === 0 ? action.state : state;
+    case "sync": {
+      const { lines, changed } = applyCatalog(state.lines, action.fresh);
+      return changed ? withLines(state, lines) : state;
+    }
   }
 }
 
-/** The register's cart: what's being sold, and the discounts on it. Lives only in this tab. */
+/**
+ * The register's cart: what's being sold, and the discounts on it. Kept in
+ * this browser's storage, so a refresh or crash brings the sale back.
+ */
 export function useCart() {
   const [state, dispatch] = useReducer(reducer, empty);
+  const loaded = useRef(false);
 
-  return {
-    ...state,
-    add: (line: Omit<CartLine, "lineDiscount" | "special">) => dispatch({ type: "add", line }),
-    setQuantity: (variantId: string, quantity: string) => dispatch({ type: "setQuantity", variantId, quantity }),
-    remove: (variantId: string) => dispatch({ type: "remove", variantId }),
-    setLineDiscount: (variantId: string, amount: number) => dispatch({ type: "setLineDiscount", variantId, amount }),
-    setOrderDiscount: (discount: OrderDiscount | null) => dispatch({ type: "setOrderDiscount", discount }),
-    setSpecial: (discount: SpecialDiscount | null, variantIds: string[]) =>
-      dispatch({ type: "setSpecial", discount, variantIds }),
-    clear: () => dispatch({ type: "clear" }),
-  };
+  // Restored after mount rather than as the initial state: the server render
+  // has no storage, and the first client render has to match it.
+  useEffect(() => {
+    if (!loaded.current) {
+      loaded.current = true;
+      const saved = loadCart();
+      if (saved) {
+        dispatch({ type: "restore", state: saved });
+        return;
+      }
+    }
+    saveCart(state);
+  }, [state]);
+
+  // Stable across renders, so effects can depend on them.
+  const actions = useMemo(
+    () => ({
+      add: (line: Omit<CartLine, "lineDiscount" | "special">) => dispatch({ type: "add", line }),
+      setQuantity: (variantId: string, quantity: string) => dispatch({ type: "setQuantity", variantId, quantity }),
+      remove: (variantId: string) => dispatch({ type: "remove", variantId }),
+      setLineDiscount: (variantId: string, amount: number) => dispatch({ type: "setLineDiscount", variantId, amount }),
+      setOrderDiscount: (discount: OrderDiscount | null) => dispatch({ type: "setOrderDiscount", discount }),
+      setSpecial: (discount: SpecialDiscount | null, variantIds: string[]) =>
+        dispatch({ type: "setSpecial", discount, variantIds }),
+      clear: () => dispatch({ type: "clear" }),
+      /** Puts a cleared cart back (Undo). Does nothing once a new sale has started. */
+      restore: (saved: CartState) => dispatch({ type: "restore", state: saved }),
+      /** Applies the catalog's current stock and prices; drops items that can't be sold anymore. */
+      sync: (fresh: Map<string, Product | null>) => dispatch({ type: "sync", fresh }),
+    }),
+    [],
+  );
+
+  return { ...state, ...actions };
 }
 
 export type Cart = ReturnType<typeof useCart>;

@@ -20,6 +20,8 @@ import { tallyPayments } from "../lib/pricing";
 import { formatReceiptNo, PAYMENT_LABELS, type PaymentMethod, type Sale } from "../types";
 
 type Row = { method: PaymentMethod; amount: string; reference: string };
+/** A payment as it's sent to pos-api: amount in centavos. */
+export type Payment = { method: PaymentMethod; amount: number; reference: string | null };
 
 const PESOS = /^\d{1,7}(\.\d{1,2})?$/;
 const methodItems = (Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_LABELS[m] }));
@@ -42,25 +44,37 @@ function quickCash(total: number) {
 export function PaymentDialog({
   open,
   total,
+  initialPayments,
   autoPrint,
+  printWarning,
   onCharge,
   onPrint,
+  onOpenPrinter,
   onDone,
   onOpenChange,
 }: {
   open: boolean;
   /** The cart's total, centavos. pos-api prices the sale itself. */
   total: number;
+  /** What was entered on an attempt pos-api turned down, so the cashier doesn't type it again. */
+  initialPayments?: Payment[] | null;
   /** Print the receipt as soon as the sale completes (this device's setting). */
   autoPrint: boolean;
-  onCharge: (requestId: string, payments: { method: PaymentMethod; amount: number; reference: string | null }[]) => Promise<Sale>;
+  /** Why the receipt won't print by itself, said before charging rather than after. */
+  printWarning: string | null;
+  onCharge: (requestId: string, payments: Payment[]) => Promise<Sale>;
   onPrint: (sale: Sale) => void;
+  onOpenPrinter: () => void;
   /** After a completed sale, to start the next one. */
   onDone: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const [requestId] = useState(() => crypto.randomUUID());
-  const [rows, setRows] = useState<Row[]>([{ method: "CASH", amount: "", reference: "" }]);
+  const [rows, setRows] = useState<Row[]>(() =>
+    initialPayments?.length
+      ? initialPayments.map((p) => ({ method: p.method, amount: (p.amount / 100).toFixed(2), reference: p.reference ?? "" }))
+      : [{ method: "CASH", amount: "", reference: "" }],
+  );
   const [charging, setCharging] = useState(false);
   const [sale, setSale] = useState<Sale | null>(null);
   const autoPrinted = useRef(false);
@@ -82,14 +96,23 @@ export function PaymentDialog({
   const update = (index: number, patch: Partial<Row>) =>
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
-  async function charge(event: React.FormEvent) {
+  // One cash payment with nothing typed: Enter means "exact amount".
+  const exactOnEnter = rows.length === 1 && rows[0].method === "CASH" && !rows[0].amount.trim();
+
+  function charge(event: React.FormEvent) {
     event.preventDefault();
     if (!canCharge) return;
+    void submit(
+      rows
+        .map((row, i) => ({ method: row.method, amount: parsed[i].amount, reference: row.reference.trim() || null }))
+        .filter((p) => p.amount > 0),
+    );
+  }
+
+  async function submit(payments: Payment[]) {
+    if (charging) return;
     setCharging(true);
     try {
-      const payments = rows
-        .map((row, i) => ({ method: row.method, amount: parsed[i].amount, reference: row.reference.trim() || null }))
-        .filter((p) => p.amount > 0);
       setSale(await onCharge(requestId, payments));
     } catch {
       // onCharge shows the error; the cashier can fix the cart or try again with the same request id.
@@ -176,10 +199,17 @@ export function PaymentDialog({
                     aria-label={`${PAYMENT_LABELS[row.method]} amount`}
                     inputMode="decimal"
                     autoFocus={index === 0}
-                    placeholder="0.00"
+                    placeholder={exactOnEnter ? "Enter for exact" : "0.00"}
                     value={row.amount}
                     aria-invalid={!!row.amount.trim() && parsed[index].amount === 0}
                     onChange={(event) => update(index, { amount: event.target.value })}
+                    onKeyDown={(event) => {
+                      // The form can't submit itself here: Charge is disabled until an amount is in.
+                      if (event.key === "Enter" && exactOnEnter) {
+                        event.preventDefault();
+                        void submit([{ method: "CASH", amount: total, reference: null }]);
+                      }
+                    }}
                   />
                 </InputGroup>
                 {rows.length > 1 && (
@@ -194,21 +224,26 @@ export function PaymentDialog({
                   </Button>
                 )}
               </div>
-              {row.method === "CASH" && index === 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {quickCash(Math.max(0, total - (tally.paid - parsed[0].amount))).map((amount) => (
+              {row.method === "CASH" ? (
+                <div className="flex flex-wrap gap-1.5 empty:hidden">
+                  {/* What this row still has to cover: due, less what the other rows pay. */}
+                  {quickCash(Math.max(0, total - (tally.paid - parsed[index].amount)))
+                    .filter((amount) => amount > 0)
+                    .map((amount, i) => (
                     <Button
                       key={amount}
                       type="button"
                       size="sm"
-                      variant="outline"
+                      // The first is the exact amount: the usual answer, so it stands out.
+                      variant={i === 0 ? "default" : "outline"}
+                      className="pointer-coarse:h-10"
                       onClick={() => update(index, { amount: (amount / 100).toFixed(2) })}
                     >
-                      {formatCentavos(amount)}
+                      {i === 0 ? `Exact ${formatCentavos(amount)}` : formatCentavos(amount)}
                     </Button>
                   ))}
                 </div>
-              ) : row.method !== "CASH" ? (
+              ) : (
                 <Input
                   aria-label="Reference number"
                   placeholder="Reference no. (from the GCash or card slip)"
@@ -216,12 +251,22 @@ export function PaymentDialog({
                   value={row.reference}
                   onChange={(event) => update(index, { reference: event.target.value })}
                 />
-              ) : null}
+              )}
             </div>
           ))}
 
           {tally.nonCashOver && (
             <p className="text-sm text-destructive">GCash, card and other payments can&apos;t be more than what&apos;s due.</p>
+          )}
+
+          {printWarning && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed p-3 text-sm">
+              <span className="text-muted-foreground">{printWarning}</span>
+              <Button type="button" variant="outline" size="sm" onClick={onOpenPrinter}>
+                <Printer data-icon="inline-start" />
+                Printer
+              </Button>
+            </div>
           )}
 
           <DialogFooter className="sm:justify-between">

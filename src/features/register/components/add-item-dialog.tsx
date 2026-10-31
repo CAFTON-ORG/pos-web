@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { formatCentavos, formatQuantity } from "@/features/products/lib/format";
 import { quantityError } from "@/features/products/lib/quantity";
 import type { Product, ProductVariant } from "@/features/products/types";
-import { sellable } from "./item-browser";
+import { isOut, sellable } from "./item-browser";
 
 /**
  * Asked when a tap isn't enough: the product has several variants to choose
@@ -25,16 +25,22 @@ import { sellable } from "./item-browser";
 export function AddItemDialog({
   product,
   initialVariant,
+  allowNegativeStock,
   onAdd,
   onOpenChange,
 }: {
   product: Product | null;
   initialVariant?: ProductVariant | null;
+  /** The store sells past zero, so out-of-stock options can still be picked. */
+  allowNegativeStock: boolean;
   onAdd: (variant: ProductVariant, quantity: string) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const variants = product ? sellable(product) : [];
-  const [variantId, setVariantId] = useState(initialVariant?.id ?? (variants.length === 1 ? variants[0].id : null));
+  const unavailable = (v: ProductVariant) => !allowNegativeStock && isOut(v);
+  const [variantId, setVariantId] = useState(
+    initialVariant?.id ?? (variants.length === 1 && !unavailable(variants[0]) ? variants[0].id : null),
+  );
   const variant = variants.find((v) => v.id === variantId) ?? null;
   const [quantity, setQuantity] = useState("1");
   const [submitted, setSubmitted] = useState(false);
@@ -67,12 +73,13 @@ export function AddItemDialog({
                   type="button"
                   role="radio"
                   aria-checked={v.id === variantId}
+                  disabled={unavailable(v)}
                   onClick={() => {
                     setVariantId(v.id);
                     if (v.unit.precision === 0) setQuantity("1");
                   }}
                   className={cn(
-                    "flex flex-col items-start rounded-lg border p-3 text-left text-sm transition-colors hover:bg-accent/50",
+                    "flex flex-col items-start rounded-lg border p-3 text-left text-sm transition-colors hover:bg-accent/50 disabled:pointer-events-none disabled:opacity-50",
                     v.id === variantId && "border-primary bg-primary/5",
                   )}
                 >
@@ -81,7 +88,9 @@ export function AddItemDialog({
                     {formatCentavos(v.price)} / {v.unit.symbol}
                   </span>
                   {v.stock && (
-                    <span className="text-xs text-muted-foreground">{formatQuantity(v.stock.quantity, v.unit)} left</span>
+                    <span className="text-xs text-muted-foreground">
+                      {isOut(v) ? "Out of stock" : `${formatQuantity(v.stock.quantity, v.unit)} left`}
+                    </span>
                   )}
                 </button>
               ))}

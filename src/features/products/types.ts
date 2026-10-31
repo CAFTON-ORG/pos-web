@@ -61,6 +61,8 @@ export type Product = {
   name: string;
   description: string | null;
   status: CatalogStatus;
+  /** Position among the Register's quick keys (0 first); null when it isn't one. */
+  pinnedOrder: number | null;
   category: { id: string; name: string } | null;
   /** The photo's File id (pos-api's File table). Sent back on save to keep the photo. */
   imageFileId: string | null;

@@ -27,6 +27,8 @@ export type SpecialDiscount = { type: SpecialDiscountType; idNumber: string; nam
 /** One line in the register's cart, before it's a sale. */
 export type CartLine = {
   variantId: string;
+  /** To look the item up again: stock and price can change while it's in the cart. */
+  productId: string;
   productName: string;
   /** Null for a product's only variant ("Regular"), so the cart shows just the product. */
   variantName: string | null;

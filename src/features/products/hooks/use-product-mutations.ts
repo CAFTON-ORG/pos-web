@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { productsService } from "../services/products.service";
+import { productsService, type CountInput, type ReceiptInput } from "../services/products.service";
 import type { AdjustmentInput, CatalogStatus, ProductInput, RestockInput } from "../types";
 import { catalogKey } from "./use-products";
 
@@ -33,6 +33,17 @@ export function useSetProductStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: CatalogStatus }) =>
       productsService.setStatus(session!.accessToken, id, status),
+    onSuccess: invalidate,
+  });
+}
+
+/** Replaces the Register's quick keys with these products, in this order. */
+export function useSetPinned() {
+  const { data: session } = useSession();
+  const invalidate = useInvalidate();
+
+  return useMutation({
+    mutationFn: (productIds: string[]) => productsService.setPinned(session!.accessToken, productIds),
     onSuccess: invalidate,
   });
 }
@@ -76,6 +87,26 @@ export function useAdjustStock() {
   return useMutation({
     mutationFn: ({ variantId, input }: { variantId: string; input: AdjustmentInput }) =>
       productsService.adjust(session!.accessToken, variantId, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useReceiveDelivery() {
+  const { data: session } = useSession();
+  const invalidate = useInvalidate();
+
+  return useMutation({
+    mutationFn: (input: ReceiptInput) => productsService.receive(session!.accessToken, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useCountStock() {
+  const { data: session } = useSession();
+  const invalidate = useInvalidate();
+
+  return useMutation({
+    mutationFn: (input: CountInput) => productsService.count(session!.accessToken, input),
     onSuccess: invalidate,
   });
 }

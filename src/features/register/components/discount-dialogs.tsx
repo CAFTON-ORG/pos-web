@@ -19,6 +19,39 @@ import { centavosToPesos, pesosToCentavos } from "@/features/products/lib/format
 import { SPECIAL_LABELS, type CartLine, type OrderDiscount, type SpecialDiscount, type SpecialDiscountType } from "../types";
 
 const PESOS = /^\d{1,7}(\.\d{1,2})?$/;
+const QUICK_PERCENTS = [5, 10, 20];
+const QUICK_REASONS = ["Promo", "Loyal customer", "Damaged"];
+
+/** One-tap answers under a field; typing still works for anything else. */
+function QuickPicks({
+  label,
+  options,
+  current,
+  onPick,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  current: string;
+  onPick: (value: string) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {options.map((option) => (
+        <Button
+          key={option.value}
+          type="button"
+          size="sm"
+          variant={current === option.value ? "secondary" : "outline"}
+          aria-pressed={current === option.value}
+          className="pointer-coarse:h-10"
+          onClick={() => onPick(option.value)}
+        >
+          {option.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 function pesoProblem(value: string, max: number) {
   if (!PESOS.test(value.trim().replace(/,/g, ""))) return "Enter an amount like 20 or 20.50.";
@@ -173,6 +206,14 @@ export function OrderDiscountDialog({
                 </InputGroupAddon>
               )}
             </InputGroup>
+            {type === "PERCENT" && (
+              <QuickPicks
+                label="Common percentages"
+                options={QUICK_PERCENTS.map((p) => ({ value: String(p), label: `${p}%` }))}
+                current={value.trim()}
+                onPick={setValue}
+              />
+            )}
             {submitted && valueProblem && <FieldError>{valueProblem}</FieldError>}
           </Field>
           <Field data-invalid={submitted && !!reasonProblem}>
@@ -183,6 +224,12 @@ export function OrderDiscountDialog({
               maxLength={200}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
+            />
+            <QuickPicks
+              label="Common reasons"
+              options={QUICK_REASONS.map((r) => ({ value: r, label: r }))}
+              current={reason.trim()}
+              onPick={setReason}
             />
             {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
           </Field>

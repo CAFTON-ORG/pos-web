@@ -65,6 +65,33 @@ export function useProducts(params: ListProductsParams) {
   });
 }
 
+/** The Register's quick keys, in order. */
+export function usePinnedProducts() {
+  const { data: session } = useSession();
+  const { canViewCost, ready } = useCatalogAccess();
+
+  return useQuery({
+    queryKey: [...catalogKey, "products", "pinned", canViewCost],
+    queryFn: () => productsService.listPinned(session!.accessToken),
+    enabled: ready && !!session,
+  });
+}
+
+/** Active products a page at a time, for the Register's grid ("load more" fetches the next). */
+export function useProductPages(params: Omit<ListProductsParams, "page">) {
+  const { data: session } = useSession();
+  const { canViewCost, ready } = useCatalogAccess();
+
+  return useInfiniteQuery({
+    queryKey: [...catalogKey, "products", "pages", canViewCost, params],
+    queryFn: ({ pageParam }) => productsService.list(session!.accessToken, { ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+    enabled: ready && !!session,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useInventorySummary(enabled: boolean) {
   const { data: session } = useSession();
   const { canViewCost, ready } = useCatalogAccess();

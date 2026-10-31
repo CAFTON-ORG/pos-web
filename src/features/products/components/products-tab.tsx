@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, MoreHorizontal, Package, Pencil, Plus, Tags } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Package, Pencil, Pin, PinOff, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,47 +26,71 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { pageFrom, pick, useUrlSearch, useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api/client";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
-import { useSetProductStatus } from "../hooks/use-product-mutations";
-import { useProducts } from "../hooks/use-products";
-import { formatPriceRange, formatQuantity } from "../lib/format";
+import { useSetPinned, useSetProductStatus } from "../hooks/use-product-mutations";
+import { usePinnedProducts, useProducts } from "../hooks/use-products";
+import { formatDateTime, formatPriceRange, formatQuantity } from "../lib/format";
 import type { CatalogStatus, Product } from "../types";
 import { StockStatusBadge } from "./catalog-badges";
-import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, TablePagination } from "./catalog-toolbar";
-import { ManageCategoriesDialog } from "./manage-categories-dialog";
+import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, SortableHead, TablePagination } from "./catalog-toolbar";
+import { MAX_PINNED, PRODUCT_SORTS, type ProductSort, type SortDir } from "../services/products.service";
 import { ProductFormSheet } from "./product-form-sheet";
 import { ProductThumb } from "./product-thumb";
 
+const STATUSES = ["ACTIVE", "ARCHIVED"] as const;
+const DIRS = ["asc", "desc"] as const;
+
+/** The catalog. Search, category, status, sort and page live in the URL (`q`, `category`, `status`, `sort`, `dir`, `page`). */
 export function ProductsTab() {
   const { canManageCatalog } = useCatalogAccess();
-  const [search, setSearch] = useState("");
-  const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
-  const [status, setStatus] = useState<CatalogStatus>("ACTIVE");
-  const [page, setPage] = useState(1);
-  const debouncedSearch = useDebouncedValue(search.trim());
-
-  // Back to page 1 whenever the query changes (adjust-state-during-render).
-  const filterKey = `${debouncedSearch}|${categoryId}|${status}`;
-  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
-  if (lastFilterKey !== filterKey) {
-    setLastFilterKey(filterKey);
-    setPage(1);
-  }
+  const { get, update } = useUrlState();
+  const search = useUrlSearch("q", "page");
+  const categoryId = get("category") ?? ALL_CATEGORIES;
+  const status: CatalogStatus = pick(get("status"), STATUSES, "ACTIVE");
+  const page = pageFrom(get("page"));
+  const sort = pick(get("sort"), PRODUCT_SORTS, "name");
+  const dir = pick(get("dir"), DIRS, "asc");
+  // The default (name, A–Z) stays out of the URL.
+  const sortBy = (next: ProductSort, nextDir: SortDir) =>
+    update({
+      sort: next === "name" ? null : next,
+      dir: next === "name" && nextDir === "asc" ? null : nextDir,
+      page: null,
+    });
 
   const { data, isLoading, isPlaceholderData } = useProducts({
     page,
-    search: debouncedSearch || undefined,
+    search: search.value || undefined,
     categoryId: categoryId === ALL_CATEGORIES ? undefined : categoryId,
     status,
+    sort,
+    dir,
   });
 
   // `null` = closed, `"new"` = adding, a product = editing it.
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const [archiving, setArchiving] = useState<Product | null>(null);
-  const [managingCategories, setManagingCategories] = useState(false);
   const setProductStatus = useSetProductStatus();
+  const { data: pinned } = usePinnedProducts();
+  const setPinned = useSetPinned();
+
+  /** Adds the product to the end of the Register's quick keys, or takes it off. */
+  function togglePinned(product: Product) {
+    if (!pinned) return; // The whole list is sent back, so it has to be loaded first.
+    const ids = pinned.map((p) => p.id);
+    const adding = !ids.includes(product.id);
+    if (adding && ids.length >= MAX_PINNED) {
+      toast.error(`The Register has room for ${MAX_PINNED} quick keys. Take one off first.`);
+      return;
+    }
+    setPinned.mutate(adding ? [...ids, product.id] : ids.filter((id) => id !== product.id), {
+      onSuccess: () =>
+        toast.success(adding ? `${product.name} is now a quick key on the Register.` : `${product.name} is off the Register's quick keys.`),
+      onError: (error) => toast.error(error instanceof ApiError ? error.message : "Couldn't change the quick keys."),
+    });
+  }
 
   function restore(product: Product) {
     setProductStatus.mutate(
@@ -94,24 +118,27 @@ export function ProductsTab() {
   }
 
   const products = data?.items ?? [];
-  const filtered = !!debouncedSearch || categoryId !== ALL_CATEGORIES;
+  const filtered = !!search.value || categoryId !== ALL_CATEGORIES;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <CatalogSearch
-          value={search}
-          onChange={setSearch}
+          value={search.text}
+          onChange={search.setText}
           placeholder="Search name, SKU or barcode"
           label="Search products"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <CategoryFilter value={categoryId} onChange={setCategoryId} />
+          <CategoryFilter
+            value={categoryId}
+            onChange={(next) => update({ category: next === ALL_CATEGORIES ? null : next, page: null })}
+          />
           <ToggleGroup
             variant="outline"
             spacing={0}
             value={[status]}
-            onValueChange={(value) => value[0] && setStatus(value[0] as CatalogStatus)}
+            onValueChange={(value) => value[0] && update({ status: value[0] === "ACTIVE" ? null : value[0], page: null })}
             aria-label="Product status"
           >
             <ToggleGroupItem value="ACTIVE" className="px-3">
@@ -123,16 +150,10 @@ export function ProductsTab() {
           </ToggleGroup>
         </div>
         {canManageCatalog && (
-          <div className="flex gap-2 lg:ml-auto">
-            <Button variant="outline" onClick={() => setManagingCategories(true)}>
-              <Tags data-icon="inline-start" />
-              Categories
-            </Button>
-            <Button onClick={() => setEditing("new")}>
-              <Plus data-icon="inline-start" />
-              Add product
-            </Button>
-          </div>
+          <Button className="lg:ml-auto" onClick={() => setEditing("new")}>
+            <Plus data-icon="inline-start" />
+            Add product
+          </Button>
         )}
       </div>
 
@@ -177,10 +198,19 @@ export function ProductsTab() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="text-xs text-muted-foreground">Product</TableHead>
+                  <SortableHead column="name" label="Product" sort={sort} dir={dir} onSort={sortBy} />
                   <TableHead className="text-xs text-muted-foreground">Variants</TableHead>
-                  <TableHead className="text-right text-xs text-muted-foreground">Price</TableHead>
+                  <SortableHead column="price" label="Price" sort={sort} dir={dir} onSort={sortBy} className="text-right" />
                   <TableHead className="text-xs text-muted-foreground">Stock</TableHead>
+                  <SortableHead
+                    column="updated"
+                    label="Updated"
+                    sort={sort}
+                    dir={dir}
+                    onSort={sortBy}
+                    firstDir="desc"
+                    className="hidden md:table-cell"
+                  />
                   {canManageCatalog && <TableHead className="w-0 text-xs text-muted-foreground">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -190,6 +220,8 @@ export function ProductsTab() {
                     key={product.id}
                     product={product}
                     canManage={canManageCatalog}
+                    pinning={!pinned || setPinned.isPending}
+                    onTogglePinned={() => togglePinned(product)}
                     onEdit={() => setEditing(product)}
                     onArchive={() => setArchiving(product)}
                     onRestore={() => restore(product)}
@@ -204,7 +236,7 @@ export function ProductsTab() {
             pageSize={data!.pageSize}
             noun={["product", "products"]}
             busy={isPlaceholderData}
-            onPageChange={setPage}
+            onPageChange={(next) => update({ page: next === 1 ? null : next }, { push: true })}
           />
         </>
       )}
@@ -214,10 +246,6 @@ export function ProductsTab() {
         product={editing}
         onOpenChange={(open) => !open && setEditing(null)}
       />
-
-      {canManageCatalog && (
-        <ManageCategoriesDialog open={managingCategories} onOpenChange={setManagingCategories} />
-      )}
 
       <AlertDialog open={!!archiving} onOpenChange={(open) => !open && setArchiving(null)}>
         <AlertDialogContent>
@@ -243,12 +271,17 @@ export function ProductsTab() {
 function ProductRow({
   product,
   canManage,
+  pinning,
+  onTogglePinned,
   onEdit,
   onArchive,
   onRestore,
 }: {
   product: Product;
   canManage: boolean;
+  /** The quick keys are loading or being saved. */
+  pinning: boolean;
+  onTogglePinned: () => void;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -261,7 +294,12 @@ function ProductRow({
         <div className="flex items-center gap-3">
           <ProductThumb name={product.name} imageUrl={product.imageUrl} />
           <div className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">{product.name}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-medium">{product.name}</span>
+              {product.pinnedOrder !== null && (
+                <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label="Quick key on the Register" />
+              )}
+            </span>
             <span className="truncate text-xs text-muted-foreground">{product.category?.name ?? "Uncategorized"}</span>
           </div>
         </div>
@@ -277,6 +315,9 @@ function ProductRow({
       <TableCell className="py-3 text-right tabular-nums">{formatPriceRange(variants.map((v) => v.price))}</TableCell>
       <TableCell className="py-3">
         <StockSummary product={product} />
+      </TableCell>
+      <TableCell className="hidden py-3 text-xs text-muted-foreground md:table-cell">
+        {formatDateTime(product.updatedAt)}
       </TableCell>
       {canManage && (
         <TableCell className="py-3">
@@ -294,6 +335,12 @@ function ProductRow({
                   <Pencil />
                   Edit
                 </DropdownMenuItem>
+                {product.status === "ACTIVE" && (
+                  <DropdownMenuItem onClick={onTogglePinned} disabled={pinning}>
+                    {product.pinnedOrder !== null ? <PinOff /> : <Pin />}
+                    {product.pinnedOrder !== null ? "Off the Register" : "Show on Register"}
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>

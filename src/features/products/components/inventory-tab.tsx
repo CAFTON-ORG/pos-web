@@ -1,7 +1,18 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import { Boxes, CircleSlash, History, MoreHorizontal, PackagePlus, SlidersHorizontal, TriangleAlert, Wallet } from "lucide-react";
+import {
+  Boxes,
+  CircleSlash,
+  ClipboardList,
+  History,
+  MoreHorizontal,
+  PackagePlus,
+  SlidersHorizontal,
+  TriangleAlert,
+  Truck,
+  Wallet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,17 +26,25 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { pageFrom, pick, useUrlSearch, useUrlState } from "@/hooks/use-url-state";
+import { cn } from "@/lib/utils";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useInventory, useInventorySummary } from "../hooks/use-products";
 import { formatCentavos, formatQuantity } from "../lib/format";
-import type { InventoryFilter } from "../services/products.service";
+import {
+  INVENTORY_SORTS,
+  type InventoryFilter,
+  type InventorySort,
+  type SortDir,
+} from "../services/products.service";
 import type { InventoryRow } from "../types";
 import { StockStatusBadge } from "./catalog-badges";
-import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, TablePagination } from "./catalog-toolbar";
+import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, SortableHead, TablePagination } from "./catalog-toolbar";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { RestockDialog } from "./restock-dialog";
 import { StockHistorySheet } from "./stock-history-sheet";
+import { ReceiveDeliverySheet } from "./receive-delivery-sheet";
+import { CountStockSheet } from "./count-stock-sheet";
 
 const FILTERS: { value: InventoryFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -33,28 +52,44 @@ const FILTERS: { value: InventoryFilter; label: string }[] = [
   { value: "out", label: "Out of stock" },
 ];
 
+const FILTER_VALUES = ["all", "low", "out"] as const;
+const DIRS = ["asc", "desc"] as const;
+
+/**
+ * Stock on hand. Search, category, stock filter, sort and page live in the URL
+ * (`iq`, `icategory`, `stock`, `isort`, `idir`, `ipage`), apart from the
+ * Products tab's, so each tab keeps its own view.
+ */
 export function InventoryTab() {
   const { canViewCost, canRestock, canAdjust } = useCatalogAccess();
-  const [search, setSearch] = useState("");
-  const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
-  const [filter, setFilter] = useState<InventoryFilter>("all");
-  const [page, setPage] = useState(1);
-  const debouncedSearch = useDebouncedValue(search.trim());
+  const { get, update } = useUrlState();
+  const search = useUrlSearch("iq", "ipage");
+  const categoryId = get("icategory") ?? ALL_CATEGORIES;
+  const filter: InventoryFilter = pick(get("stock"), FILTER_VALUES, "all");
+  const page = pageFrom(get("ipage"));
+  const requestedSort = pick(get("isort"), INVENTORY_SORTS, "urgency");
+  // Sorting by value needs COST_VIEW; pos-api ignores it otherwise, so does the table.
+  const sort: InventorySort = requestedSort === "value" && !canViewCost ? "urgency" : requestedSort;
+  const dir = pick(get("idir"), DIRS, "asc");
 
-  const filterKey = `${debouncedSearch}|${categoryId}|${filter}`;
-  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
-  if (lastFilterKey !== filterKey) {
-    setLastFilterKey(filterKey);
-    setPage(1);
-  }
+  const setFilter = (next: InventoryFilter) => update({ stock: next === "all" ? null : next, ipage: null });
+  // The default (urgency, most urgent first) stays out of the URL.
+  const sortBy = (next: InventorySort, nextDir: SortDir) =>
+    update({
+      isort: next === "urgency" ? null : next,
+      idir: next === "urgency" && nextDir === "asc" ? null : nextDir,
+      ipage: null,
+    });
 
   const { data: summary } = useInventorySummary(true);
   const { data, isLoading, isPlaceholderData } = useInventory(
     {
       page,
-      search: debouncedSearch || undefined,
+      search: search.value || undefined,
       categoryId: categoryId === ALL_CATEGORIES ? undefined : categoryId,
       filter,
+      sort,
+      dir,
     },
     true,
   );
@@ -62,6 +97,14 @@ export function InventoryTab() {
   const [restocking, setRestocking] = useState<InventoryRow | null>(null);
   const [adjusting, setAdjusting] = useState<InventoryRow | null>(null);
   const [viewingHistory, setViewingHistory] = useState<InventoryRow | null>(null);
+  const [receiving, setReceiving] = useState(false);
+  const [counting, setCounting] = useState(false);
+  // A new key each time a sheet opens, so it starts empty.
+  const [sheetKey, setSheetKey] = useState(0);
+  const openSheet = (open: (value: boolean) => void) => {
+    setSheetKey((k) => k + 1);
+    open(true);
+  };
 
   const rows = data?.items ?? [];
 
@@ -73,20 +116,31 @@ export function InventoryTab() {
           icon={Boxes}
           value={summary?.trackedItems}
           note="Variants with stock tracking on"
+          select={{ active: filter === "all", label: "Show all tracked items", onSelect: () => setFilter("all") }}
         />
         <SummaryCard
           label="Low stock"
           icon={TriangleAlert}
           value={summary?.lowStock}
           note="At or below their alert level"
-          onSelect={() => setFilter("low")}
+          tone={summary?.lowStock ? "warn" : undefined}
+          select={{
+            active: filter === "low",
+            label: `Show ${summary?.lowStock ?? ""} low-stock items`,
+            onSelect: () => setFilter("low"),
+          }}
         />
         <SummaryCard
           label="Out of stock"
           icon={CircleSlash}
           value={summary?.outOfStock}
           note="Nothing left on hand"
-          onSelect={() => setFilter("out")}
+          tone={summary?.outOfStock ? "alert" : undefined}
+          select={{
+            active: filter === "out",
+            label: `Show ${summary?.outOfStock ?? ""} out-of-stock items`,
+            onSelect: () => setFilter("out"),
+          }}
         />
         {canViewCost && (
           <SummaryCard
@@ -99,9 +153,12 @@ export function InventoryTab() {
       </div>
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <CatalogSearch value={search} onChange={setSearch} placeholder="Search item or SKU" label="Search stock" />
+        <CatalogSearch value={search.text} onChange={search.setText} placeholder="Search item or SKU" label="Search stock" />
         <div className="flex flex-wrap items-center gap-2">
-          <CategoryFilter value={categoryId} onChange={setCategoryId} />
+          <CategoryFilter
+            value={categoryId}
+            onChange={(next) => update({ icategory: next === ALL_CATEGORIES ? null : next, ipage: null })}
+          />
           <ToggleGroup
             variant="outline"
             spacing={0}
@@ -116,7 +173,21 @@ export function InventoryTab() {
             ))}
           </ToggleGroup>
         </div>
-        <span className="text-xs text-muted-foreground lg:ml-auto">Location: Main store</span>
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <span className="text-xs text-muted-foreground">Location: Main store</span>
+          {canAdjust && (
+            <Button variant="outline" onClick={() => openSheet(setCounting)}>
+              <ClipboardList data-icon="inline-start" />
+              Count stock
+            </Button>
+          )}
+          {canRestock && (
+            <Button onClick={() => openSheet(setReceiving)}>
+              <Truck data-icon="inline-start" />
+              Receive delivery
+            </Button>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
@@ -150,14 +221,29 @@ export function InventoryTab() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="text-xs text-muted-foreground">Item</TableHead>
-                  <TableHead className="text-right text-xs text-muted-foreground">On hand</TableHead>
+                  <SortableHead column="name" label="Item" sort={sort} dir={dir} onSort={sortBy} />
+                  <SortableHead
+                    column="quantity"
+                    label="On hand"
+                    sort={sort}
+                    dir={dir}
+                    onSort={sortBy}
+                    className="text-right"
+                  />
                   <TableHead className="text-right text-xs text-muted-foreground">Alert at</TableHead>
-                  <TableHead className="text-xs text-muted-foreground">Status</TableHead>
+                  <SortableHead column="urgency" label="Status" sort={sort} dir={dir} onSort={sortBy} />
                   {canViewCost && (
                     <>
                       <TableHead className="text-right text-xs text-muted-foreground">Cost</TableHead>
-                      <TableHead className="text-right text-xs text-muted-foreground">Value</TableHead>
+                      <SortableHead
+                        column="value"
+                        label="Value"
+                        sort={sort}
+                        dir={dir}
+                        onSort={sortBy}
+                        firstDir="desc"
+                        className="text-right"
+                      />
                     </>
                   )}
                   <TableHead className="w-0 text-xs text-muted-foreground">Actions</TableHead>
@@ -243,7 +329,7 @@ export function InventoryTab() {
             pageSize={data!.pageSize}
             noun={["item", "items"]}
             busy={isPlaceholderData}
-            onPageChange={setPage}
+            onPageChange={(next) => update({ ipage: next === 1 ? null : next }, { push: true })}
           />
         </>
       )}
@@ -259,42 +345,72 @@ export function InventoryTab() {
         onOpenChange={(open) => !open && setAdjusting(null)}
       />
       <StockHistorySheet row={viewingHistory} onOpenChange={(open) => !open && setViewingHistory(null)} />
+      {canRestock && (
+        <ReceiveDeliverySheet key={`receive-${sheetKey}`} open={receiving} onOpenChange={setReceiving} />
+      )}
+      {canAdjust && <CountStockSheet key={`count-${sheetKey}`} open={counting} onOpenChange={setCounting} />}
     </div>
   );
 }
 
+/**
+ * A summary number. With `select` the whole tile is a filter button: pressed
+ * while its filter is on. A non-zero low/out count gets a quiet colored icon;
+ * the number itself stays neutral, and a zero never looks alarming.
+ */
 function SummaryCard({
   label,
   icon: Icon,
   value,
   note,
-  onSelect,
+  tone,
+  select,
 }: {
   label: string;
   icon: ComponentType<{ className?: string }>;
   value: number | string | undefined;
   note: string;
-  onSelect?: () => void;
+  tone?: "warn" | "alert";
+  select?: { active: boolean; label: string; onSelect: () => void };
 }) {
-  return (
-    <Card size="sm">
+  const card = (
+    <Card
+      size="sm"
+      className={cn(
+        "h-full transition-colors",
+        select && "group-hover:bg-accent/40",
+        select?.active && "ring-2 ring-primary",
+      )}
+    >
       <CardHeader>
         <CardDescription>{label}</CardDescription>
         <CardTitle className="text-2xl font-semibold">
           {value === undefined ? <Skeleton className="h-8 w-16" /> : value}
         </CardTitle>
         <CardAction>
-          <Icon className="size-4 text-muted-foreground" />
+          <Icon
+            className={cn(
+              "size-4 text-muted-foreground",
+              tone === "warn" && "text-amber-600 dark:text-amber-400",
+              tone === "alert" && "text-destructive",
+            )}
+          />
         </CardAction>
       </CardHeader>
-      <CardFooter className="justify-between gap-2 text-xs text-muted-foreground">
-        <span>{note}</span>
-        {onSelect && (
-          <Button size="xs" variant="link" className="px-0" onClick={onSelect}>
-            Show
-          </Button>
-        )}
-      </CardFooter>
+      <CardFooter className="text-xs text-muted-foreground">{note}</CardFooter>
     </Card>
+  );
+
+  if (!select) return card;
+  return (
+    <button
+      type="button"
+      onClick={select.onSelect}
+      aria-pressed={select.active}
+      aria-label={select.label}
+      className="group rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+    >
+      {card}
+    </button>
   );
 }
