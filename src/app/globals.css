@@ -37,6 +37,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-progress: var(--progress);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -270,6 +271,18 @@
   --primary: oklch(0.673 0.182 276.935);
 }
 
+/* The scroll progress bar (components/shared/scroll-progress.tsx): the theme
+   color, or blue when the theme is a gray (Default, Neutral) so it always shows. */
+:root {
+  --progress: var(--primary);
+}
+:root:is([data-accent="default"], [data-accent="neutral"]) {
+  --progress: oklch(0.546 0.245 262.881);
+}
+.dark:is([data-accent="default"], [data-accent="neutral"]) {
+  --progress: oklch(0.707 0.165 254.624);
+}
+
 /* Chart color: Default is the categorical set above; the rest are five shades
    of one hue, alternating light and dark so neighbors stay apart. Series 1
    (single-series charts) is at least 3:1 against the page in both modes, and
@@ -487,6 +500,12 @@
   }
   html {
     @apply font-sans;
+    /* The page has no scrollbar of its own: the progress bar along the top shows
+       where you are. Wheel, touch and keys still scroll; panels keep theirs. */
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
   }
   h1,
   h2,

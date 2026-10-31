@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { QueryProvider } from "@/providers/query-provider";
 import { AuthRefreshBridge } from "@/features/auth/components/auth-refresh-bridge";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ScrollProgress } from "@/components/shared/scroll-progress";
 import { Toaster } from "@/components/ui/sonner";
 
 // The heading and body fonts a device can pick in Settings (FONTS in lib/appearance.ts). Only the
@@ -58,6 +59,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* Here, once, so it stays put across every page and navigation. */}
+        <ScrollProgress />
         <ThemeProvider>
           <QueryProvider>
             <AuthRefreshBridge />
