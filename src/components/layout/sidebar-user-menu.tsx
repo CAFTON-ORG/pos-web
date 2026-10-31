@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { ROUTES } from "@/constants/routes";
+import { confirmLeave } from "@/lib/leave-guard";
 import { useMe } from "@/features/auth/hooks/use-me";
 import { useLogout } from "@/features/auth/hooks/use-login";
 import { ROLE_LABELS } from "@/features/auth/types";
@@ -63,7 +64,7 @@ export function SidebarUserMenu({ collapsed }: { collapsed?: boolean }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem
             render={
-              <Link href={ROUTES.account} className="flex items-center gap-2">
+              <Link href={ROUTES.account} onNavigate={confirmLeave} className="flex items-center gap-2">
                 <UserIcon className="size-4" /> Account
               </Link>
             }

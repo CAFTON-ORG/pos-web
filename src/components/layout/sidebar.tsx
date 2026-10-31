@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggleItem } from "@/components/shared/theme-toggle";
 import { ROUTES } from "@/constants/routes";
+import { confirmLeave } from "@/lib/leave-guard";
 import { cn } from "@/lib/utils";
 
 /** The desktop sidebar plus the mobile nav drawer. On desktop it collapses to
@@ -64,7 +65,7 @@ export function Sidebar() {
             </button>
           ) : (
             <div className="flex h-9 items-center justify-between gap-2 pl-2">
-              <Link href={ROUTES.dashboard} className="flex min-w-0 items-center gap-2">
+              <Link href={ROUTES.dashboard} onNavigate={confirmLeave} className="flex min-w-0 items-center gap-2">
                 <Store className="size-6 shrink-0" />
                 <span className="truncate text-lg font-semibold">Cafton POS</span>
               </Link>

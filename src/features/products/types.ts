@@ -22,12 +22,40 @@ export type StoreProfile = {
   logoFileId: string | null;
   /** Where to show and print the logo from; null without one. */
   logoUrl: string | null;
+  // BIR registration details, as the store's registration words them. Each prints only when set.
+  /** e.g. "SALES INVOICE", above the receipt number. */
+  invoiceTitle: string | null;
+  /** Machine Identification Number, at the top. */
+  machineId: string | null;
+  serialNo: string | null;
+  /** Permit to Use no. and its date issued, at the bottom. */
+  ptuNo: string | null;
+  ptuDateIssued: string | null;
+  /** The POS provider: name, address, TIN, accreditation no. and dates, at the bottom. */
+  providerDetails: string | null;
+  /** A closing statement, e.g. the one the store's registration requires on non-VAT invoices. */
+  invoiceNotice: string | null;
+  /** Keep the "Zero-Rated Sales" line on VAT receipts though the store never has any. */
+  showZeroRated: boolean;
+  /** When the details were last saved, and by whom; null before the first save. */
+  updatedAt: string | null;
+  updatedBy: { id: string; name: string } | null;
 };
 
 /** What saving the store's details sends: the profile without the URL, which pos-api works out. */
-export type StoreProfileInput = Omit<StoreProfile, "logoUrl">;
+export type StoreProfileInput = Partial<Omit<StoreProfile, "logoUrl" | "updatedAt" | "updatedBy">> & {
+  /** When the copy being edited was saved (null: never). pos-api refuses the save (409) if it has changed since. */
+  expectedUpdatedAt?: string | null;
+};
 
-export type StoreSettings = { allowNegativeStock: boolean; vatRegistered: boolean; store: StoreProfile };
+/** How the store sells. Changed by admins in Settings; applies from the next sale, never to past ones. */
+export type StoreSetup = { vatRegistered: boolean; allowNegativeStock: boolean };
+
+export type StoreSettings = StoreSetup & {
+  setupUpdatedAt: string | null;
+  setupUpdatedBy: { id: string; name: string } | null;
+  store: StoreProfile;
+};
 
 export type { Permission } from "@/features/auth/types";
 

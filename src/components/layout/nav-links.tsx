@@ -6,6 +6,7 @@ import { LayoutDashboard, Package, ReceiptText, Settings, ShoppingCart, Users, t
 import { ROUTES } from "@/constants/routes";
 import { useMe } from "@/features/auth/hooks/use-me";
 import type { Role } from "@/features/auth/types";
+import { confirmLeave } from "@/lib/leave-guard";
 import { cn } from "@/lib/utils";
 
 // `roles` hides a link from everyone else. Hiding is only for tidiness — the
@@ -34,6 +35,7 @@ export function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNav
             key={href}
             href={href}
             onClick={onNavigate}
+            onNavigate={confirmLeave}
             title={collapsed ? label : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",

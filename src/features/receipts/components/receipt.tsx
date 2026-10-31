@@ -55,6 +55,9 @@ export function Receipt({
   const stamps = [sample && "SAMPLE · NOT A RECEIPT", reprint && "REPRINT", STATUS_STAMP[sale.status]].filter(
     (s): s is string => !!s,
   );
+  // Under a title like "SALES INVOICE", the number is just "No."; "Receipt #" would contradict it.
+  const numberLabel = store.invoiceTitle ? "No. " : "Receipt #";
+  const registration = store.invoiceNotice || store.providerDetails || store.ptuNo || store.ptuDateIssued;
 
   return (
     <div
@@ -84,17 +87,21 @@ export function Receipt({
         )}
         {store.phone && <div>Tel: {store.phone}</div>}
         {store.receiptHeader && <div className="whitespace-pre-line">{store.receiptHeader}</div>}
+        {/* The machine's registration goes at the top of a POS invoice. */}
+        {store.machineId && <div>MIN: {store.machineId}</div>}
+        {store.serialNo && <div>{narrow ? "SN" : "Serial No."}: {store.serialNo}</div>}
+        {store.invoiceTitle && <div className="mt-1 text-[1.15em] font-bold">{store.invoiceTitle}</div>}
       </div>
       <Stamps stamps={stamps} />
 
       <Divider />
       {narrow ? (
         <>
-          <Line left={`Receipt #${formatReceiptNo(sale.receiptNo)}`} />
+          <Line left={`${numberLabel}${formatReceiptNo(sale.receiptNo)}`} />
           <Line left={formatDateTime(sale.createdAt)} />
         </>
       ) : (
-        <Line left={`Receipt #${formatReceiptNo(sale.receiptNo)}`} right={formatDateTime(sale.createdAt)} />
+        <Line left={`${numberLabel}${formatReceiptNo(sale.receiptNo)}`} right={formatDateTime(sale.createdAt)} />
       )}
       <Line left={`Cashier: ${sale.cashier.name}`} />
       <Divider />
@@ -165,8 +172,8 @@ export function Receipt({
           <Line left={narrow ? "VATable" : "VATable Sales"} right={amount(sale.vatableSales)} />
           <Line left="VAT (12%)" right={amount(sale.vatAmount)} />
           <Line left={narrow ? "VAT-Exempt" : "VAT-Exempt Sales"} right={amount(sale.vatExemptSales)} />
-          {/* Listed even at zero, like the other three: whether it may go is a receipt-format rule, not layout. */}
-          <Line left={narrow ? "Zero-Rated" : "Zero-Rated Sales"} right={amount(0)} />
+          {/* The store never has any; whether the line must still show is the store's call (Settings). */}
+          {store.showZeroRated && <Line left={narrow ? "Zero-Rated" : "Zero-Rated Sales"} right={amount(0)} />}
         </>
       )}
 
@@ -193,6 +200,19 @@ export function Receipt({
           <Divider />
           <div>Voided {formatDateTime(sale.voided.at)}</div>
           {sale.voided.reason && <div>Reason: {sale.voided.reason}</div>}
+        </>
+      )}
+
+      {/* The permit and the POS provider go at the bottom of a POS invoice. */}
+      {registration && (
+        <>
+          <Divider />
+          <div className="text-center">
+            {store.invoiceNotice && <div className="font-bold whitespace-pre-line">{store.invoiceNotice}</div>}
+            {store.providerDetails && <div className="whitespace-pre-line">{store.providerDetails}</div>}
+            {store.ptuNo && <div>PTU No.: {store.ptuNo}</div>}
+            {store.ptuDateIssued && <div>Date Issued: {store.ptuDateIssued}</div>}
+          </div>
         </>
       )}
 
