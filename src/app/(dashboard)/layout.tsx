@@ -6,8 +6,10 @@ import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useMe } from "@/features/auth/hooks/use-me";
 import { useRegisterFullScreen } from "@/features/register/lib/full-screen";
-import { Sidebar } from "@/components/layout/sidebar";
+import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SplashScreen } from "@/components/shared/splash-screen";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useAppearance } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -15,6 +17,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, isLoading: isSessionLoading } = useSession();
   const { isLoading: isMeLoading } = useMe();
+  const { sidebarSide } = useAppearance();
   // The Register in full-screen mode has the whole screen: no side nav. Any other page keeps it.
   const fullScreen = useRegisterFullScreen() && pathname === ROUTES.register;
 
@@ -28,10 +31,24 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   if (isSessionLoading || !session) return <SplashScreen />;
   if (isMeLoading) return <SplashScreen />;
 
+  const sidebar = !fullScreen && <AppSidebar />;
+
   return (
-    <div className="flex min-h-screen">
-      {!fullScreen && <Sidebar />}
-      <main className={cn("min-w-0 flex-1", fullScreen ? "p-3" : "p-6 pt-16 md:pt-6")}>{children}</main>
-    </div>
+    <SidebarProvider>
+      {sidebarSide === "left" && sidebar}
+      <SidebarInset className={cn("min-w-0", fullScreen ? "p-3" : "p-6 pt-16 md:pt-6")}>
+        {/* Phones: the sidebar is a drawer, opened from here (on its own side). */}
+        {!fullScreen && (
+          <SidebarTrigger
+            variant="outline"
+            size="icon"
+            aria-label="Open navigation"
+            className={cn("fixed top-3 z-30 md:hidden", sidebarSide === "right" ? "right-3" : "left-3")}
+          />
+        )}
+        {children}
+      </SidebarInset>
+      {sidebarSide === "right" && sidebar}
+    </SidebarProvider>
   );
 }

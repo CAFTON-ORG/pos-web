@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Package, ReceiptText, Settings, ShoppingCart, Users, type LucideIcon } from "lucide-react";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { ROUTES } from "@/constants/routes";
 import { useMe } from "@/features/auth/hooks/use-me";
 import type { Role } from "@/features/auth/types";
 import { confirmLeave } from "@/lib/leave-guard";
-import { cn } from "@/lib/utils";
+import { useTooltipSide } from "./use-tooltip-side";
 
 // `roles` hides a link from everyone else. Hiding is only for tidiness — the
 // API is what actually enforces who can do what.
@@ -17,39 +18,44 @@ const links: { href: string; label: string; icon: LucideIcon; roles?: Role[] }[]
   { href: ROUTES.sales, label: "Sales", icon: ReceiptText },
   { href: ROUTES.products, label: "Products", icon: Package },
   { href: ROUTES.employees, label: "Employees", icon: Users, roles: ["ADMIN"] },
-  { href: ROUTES.settings, label: "Settings", icon: Settings, roles: ["ADMIN"] },
+  // Everyone: employees get this device's settings; the store's own are admin-only inside.
+  { href: ROUTES.settings, label: "Settings", icon: Settings },
 ];
 
-export function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+/** The app's pages, as sidebar menu items. On the icon rail each shows its name in a tooltip. */
+export function NavLinks() {
   const pathname = usePathname();
   const { data: me } = useMe();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const tooltipSide = useTooltipSide();
 
   const visible = links.filter((link) => !link.roles || (me && link.roles.includes(me.role)));
 
   return (
-    <nav className="flex flex-col gap-1">
+    <SidebarMenu>
       {visible.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href || pathname.startsWith(`${href}/`);
         return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            onNavigate={confirmLeave}
-            title={collapsed ? label : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              collapsed && "justify-center px-2",
-              isActive
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4 shrink-0" />
-            {!collapsed && <span>{label}</span>}
-          </Link>
+          <SidebarMenuItem key={href}>
+            <SidebarMenuButton
+              isActive={isActive}
+              tooltip={{ children: label, side: tooltipSide }}
+              render={
+                <Link
+                  href={href}
+                  aria-current={isActive ? "page" : undefined}
+                  // The phone drawer closes once a page is picked.
+                  onClick={() => isMobile && setOpenMobile(false)}
+                  onNavigate={confirmLeave}
+                />
+              }
+            >
+              <Icon />
+              <span>{label}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         );
       })}
-    </nav>
+    </SidebarMenu>
   );
 }

@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--app-font-body);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--app-font-heading);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -27,6 +27,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -39,6 +41,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,25 +52,99 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Design tokens. Everything neutral is built from the base color's gray
+   scale (--base-*), so the Base color setting reaches every surface, text
+   and border. Appearance (lib/appearance.ts) layers on top as data attributes
+   on <html>, set before the first paint. */
+:root,
+:root[data-base="neutral"] {
+  --base-50: oklch(0.985 0 0);
+  --base-100: oklch(0.97 0 0);
+  --base-200: oklch(0.922 0 0);
+  --base-300: oklch(0.87 0 0);
+  --base-400: oklch(0.708 0 0);
+  --base-500: oklch(0.556 0 0);
+  --base-600: oklch(0.439 0 0);
+  --base-700: oklch(0.371 0 0);
+  --base-800: oklch(0.269 0 0);
+  --base-900: oklch(0.205 0 0);
+  --base-950: oklch(0.145 0 0);
+}
+:root[data-base="gray"] {
+  --base-50: oklch(0.985 0.002 247.839);
+  --base-100: oklch(0.967 0.003 264.542);
+  --base-200: oklch(0.928 0.006 264.531);
+  --base-300: oklch(0.872 0.01 258.338);
+  --base-400: oklch(0.707 0.022 261.325);
+  --base-500: oklch(0.551 0.027 264.364);
+  --base-600: oklch(0.446 0.03 256.802);
+  --base-700: oklch(0.373 0.034 259.733);
+  --base-800: oklch(0.278 0.033 256.848);
+  --base-900: oklch(0.21 0.034 264.665);
+  --base-950: oklch(0.13 0.028 261.692);
+}
+:root[data-base="zinc"] {
+  --base-50: oklch(0.985 0 0);
+  --base-100: oklch(0.967 0.001 286.375);
+  --base-200: oklch(0.92 0.004 286.32);
+  --base-300: oklch(0.871 0.006 286.286);
+  --base-400: oklch(0.705 0.015 286.067);
+  --base-500: oklch(0.552 0.016 285.938);
+  --base-600: oklch(0.442 0.017 285.786);
+  --base-700: oklch(0.37 0.013 285.805);
+  --base-800: oklch(0.274 0.006 286.033);
+  --base-900: oklch(0.21 0.006 285.885);
+  --base-950: oklch(0.141 0.005 285.823);
+}
+:root[data-base="stone"] {
+  --base-50: oklch(0.985 0.001 106.423);
+  --base-100: oklch(0.97 0.001 106.424);
+  --base-200: oklch(0.923 0.003 48.717);
+  --base-300: oklch(0.869 0.005 56.366);
+  --base-400: oklch(0.709 0.01 56.259);
+  --base-500: oklch(0.553 0.013 58.071);
+  --base-600: oklch(0.444 0.011 73.639);
+  --base-700: oklch(0.374 0.01 67.558);
+  --base-800: oklch(0.268 0.007 34.298);
+  --base-900: oklch(0.216 0.006 56.043);
+  --base-950: oklch(0.147 0.004 49.25);
+}
+:root[data-base="slate"] {
+  --base-50: oklch(0.984 0.003 247.858);
+  --base-100: oklch(0.968 0.007 247.896);
+  --base-200: oklch(0.929 0.013 255.508);
+  --base-300: oklch(0.869 0.022 252.894);
+  --base-400: oklch(0.704 0.04 256.788);
+  --base-500: oklch(0.554 0.046 257.417);
+  --base-600: oklch(0.446 0.043 257.281);
+  --base-700: oklch(0.372 0.044 257.287);
+  --base-800: oklch(0.279 0.041 260.031);
+  --base-900: oklch(0.208 0.042 265.755);
+  --base-950: oklch(0.129 0.042 264.695);
+}
+
 :root {
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: var(--base-950);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: var(--base-950);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: var(--base-950);
+  --primary: var(--base-900);
+  --primary-foreground: var(--base-50);
+  --secondary: var(--base-100);
+  --secondary-foreground: var(--base-900);
+  --muted: var(--base-100);
+  --muted-foreground: var(--base-500);
+  --accent: var(--base-100);
+  --accent-foreground: var(--base-900);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Good and needs-attention, as text: a rise in sales, low stock. */
+  --success: oklch(0.527 0.154 150.069);
+  --warning: oklch(0.555 0.163 48.998);
+  --border: var(--base-200);
+  --input: var(--base-200);
+  --ring: var(--base-400);
   /* Categorical chart hues in a fixed, colorblind-validated order (blue,
    * orange, aqua, yellow, magenta). Dark mode has its own steps below. */
   --chart-1: #2a78d6;
@@ -75,48 +153,329 @@
   --chart-4: #eda100;
   --chart-5: #e87ba4;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Form fields (input, textarea, select, input group) at rest: filled, no border. */
+  --field: color-mix(in oklch, var(--input) 50%, transparent);
+  --field-border: transparent;
+  --sidebar: var(--base-50);
+  --sidebar-foreground: var(--base-950);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--base-100);
+  --sidebar-accent-foreground: var(--base-900);
+  --sidebar-border: var(--base-200);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: var(--base-950);
+  --foreground: var(--base-50);
+  --card: var(--base-900);
+  --card-foreground: var(--base-50);
+  --popover: var(--base-900);
+  --popover-foreground: var(--base-50);
+  --primary: var(--base-200);
+  --primary-foreground: var(--base-900);
+  --secondary: var(--base-800);
+  --secondary-foreground: var(--base-50);
+  --muted: var(--base-800);
+  --muted-foreground: var(--base-400);
+  --accent: var(--base-800);
+  --accent-foreground: var(--base-50);
   --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.792 0.209 151.711);
+  --warning: oklch(0.828 0.189 84.429);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: var(--base-500);
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
   --chart-4: #c98500;
   --chart-5: #d55181;
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar: var(--base-900);
+  --sidebar-foreground: var(--base-50);
+  --sidebar-accent: var(--base-800);
+  --sidebar-accent-foreground: var(--base-50);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Theme: the primary color. Default is the base color's own (above); Neutral
+   is a pure gray. Colors: light mode a 600–700 shade under white text, dark
+   mode a 400 shade under near-black text, all at least 4.5:1. The nav's
+   current page takes a tint of it. */
+:root[data-accent="neutral"] {
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-accent="neutral"] {
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+}
+:root:not([data-accent="default"], [data-accent="neutral"]) {
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--primary);
+  --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+  --sidebar-accent-foreground: var(--primary);
+}
+.dark:not([data-accent="default"], [data-accent="neutral"]) {
+  --primary-foreground: oklch(0.205 0 0);
+  --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
+}
+:root[data-accent="red"] {
+  --primary: oklch(0.577 0.245 27.325);
+}
+.dark[data-accent="red"] {
+  --primary: oklch(0.704 0.191 22.216);
+}
+:root[data-accent="rose"] {
+  --primary: oklch(0.514 0.222 16.935);
+}
+.dark[data-accent="rose"] {
+  --primary: oklch(0.712 0.194 13.428);
+}
+:root[data-accent="orange"] {
+  --primary: oklch(0.553 0.195 38.402);
+}
+.dark[data-accent="orange"] {
+  --primary: oklch(0.75 0.183 55.934);
+}
+:root[data-accent="green"] {
+  --primary: oklch(0.527 0.154 150.069);
+}
+.dark[data-accent="green"] {
+  --primary: oklch(0.792 0.209 151.711);
+}
+:root[data-accent="blue"] {
+  --primary: oklch(0.546 0.245 262.881);
+}
+.dark[data-accent="blue"] {
+  --primary: oklch(0.707 0.165 254.624);
+}
+:root[data-accent="yellow"] {
+  --primary: oklch(0.554 0.135 66.442);
+}
+.dark[data-accent="yellow"] {
+  --primary: oklch(0.852 0.199 91.936);
+}
+:root[data-accent="violet"] {
+  --primary: oklch(0.541 0.281 293.009);
+}
+.dark[data-accent="violet"] {
+  --primary: oklch(0.702 0.183 293.541);
+}
+:root[data-accent="indigo"] {
+  --primary: oklch(0.511 0.262 276.966);
+}
+.dark[data-accent="indigo"] {
+  --primary: oklch(0.673 0.182 276.935);
+}
+
+/* Chart color: Default is the categorical set above; the rest are five shades
+   of one hue, alternating light and dark so neighbors stay apart. Series 1
+   (single-series charts) is at least 3:1 against the page in both modes, and
+   every chart also prints its values as text. Neutral follows the base color. */
+:root[data-chart="neutral"] {
+  --chart-1: var(--base-600);
+  --chart-2: var(--base-400);
+  --chart-3: var(--base-800);
+  --chart-4: var(--base-500);
+  --chart-5: var(--base-900);
+}
+.dark[data-chart="neutral"] {
+  --chart-1: var(--base-400);
+  --chart-2: var(--base-600);
+  --chart-3: var(--base-300);
+  --chart-4: var(--base-500);
+  --chart-5: var(--base-200);
+}
+:root[data-chart="blue"] {
+  --chart-1: oklch(0.546 0.245 262.881);
+  --chart-2: oklch(0.707 0.165 254.624);
+  --chart-3: oklch(0.424 0.199 265.638);
+  --chart-4: oklch(0.623 0.214 259.815);
+  --chart-5: oklch(0.379 0.146 265.522);
+}
+.dark[data-chart="blue"] {
+  --chart-1: oklch(0.707 0.165 254.624);
+  --chart-2: oklch(0.546 0.245 262.881);
+  --chart-3: oklch(0.809 0.105 251.813);
+  --chart-4: oklch(0.623 0.214 259.815);
+  --chart-5: oklch(0.882 0.059 254.128);
+}
+:root[data-chart="green"] {
+  --chart-1: oklch(0.627 0.194 149.214);
+  --chart-2: oklch(0.792 0.209 151.711);
+  --chart-3: oklch(0.448 0.119 151.328);
+  --chart-4: oklch(0.723 0.219 149.579);
+  --chart-5: oklch(0.393 0.095 152.535);
+}
+.dark[data-chart="green"] {
+  --chart-1: oklch(0.792 0.209 151.711);
+  --chart-2: oklch(0.627 0.194 149.214);
+  --chart-3: oklch(0.871 0.15 154.449);
+  --chart-4: oklch(0.723 0.219 149.579);
+  --chart-5: oklch(0.925 0.084 155.995);
+}
+:root[data-chart="orange"] {
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.75 0.183 55.934);
+  --chart-3: oklch(0.47 0.157 37.304);
+  --chart-4: oklch(0.705 0.213 47.604);
+  --chart-5: oklch(0.408 0.123 38.172);
+}
+.dark[data-chart="orange"] {
+  --chart-1: oklch(0.75 0.183 55.934);
+  --chart-2: oklch(0.646 0.222 41.116);
+  --chart-3: oklch(0.837 0.128 66.29);
+  --chart-4: oklch(0.705 0.213 47.604);
+  --chart-5: oklch(0.901 0.076 70.697);
+}
+:root[data-chart="red"] {
+  --chart-1: oklch(0.577 0.245 27.325);
+  --chart-2: oklch(0.704 0.191 22.216);
+  --chart-3: oklch(0.444 0.177 26.899);
+  --chart-4: oklch(0.637 0.237 25.331);
+  --chart-5: oklch(0.396 0.141 25.723);
+}
+.dark[data-chart="red"] {
+  --chart-1: oklch(0.704 0.191 22.216);
+  --chart-2: oklch(0.577 0.245 27.325);
+  --chart-3: oklch(0.808 0.114 19.571);
+  --chart-4: oklch(0.637 0.237 25.331);
+  --chart-5: oklch(0.885 0.062 18.334);
+}
+:root[data-chart="violet"] {
+  --chart-1: oklch(0.541 0.281 293.009);
+  --chart-2: oklch(0.702 0.183 293.541);
+  --chart-3: oklch(0.432 0.232 292.759);
+  --chart-4: oklch(0.606 0.25 292.717);
+  --chart-5: oklch(0.38 0.189 293.745);
+}
+.dark[data-chart="violet"] {
+  --chart-1: oklch(0.702 0.183 293.541);
+  --chart-2: oklch(0.541 0.281 293.009);
+  --chart-3: oklch(0.811 0.111 293.571);
+  --chart-4: oklch(0.606 0.25 292.717);
+  --chart-5: oklch(0.894 0.057 293.283);
+}
+
+/* Style: shadcn's styles as tokens over the components (built in Rhea, the
+   default): corner radius, density (--spacing drives every padding, gap and
+   height), fields filled or outlined, and card shadows. */
+:root[data-style="vega"] {
+  --radius: 0.3rem;
+  --spacing: 0.265rem;
+  --field: transparent;
+  --field-border: var(--input);
+}
+:root[data-style="nova"] {
+  --radius: 0.36rem;
+  --spacing: 0.24rem;
+  --field: transparent;
+  --field-border: var(--input);
+}
+:root[data-style="maia"] {
+  --radius: 0.75rem;
+  --spacing: 0.27rem;
+  --field: color-mix(in oklch, var(--input) 30%, transparent);
+  --field-border: var(--input);
+}
+:root[data-style="lyra"] {
+  --radius: 0rem;
+  --spacing: 0.24rem;
+  --field: transparent;
+  --field-border: var(--input);
+}
+:root[data-style="mira"] {
+  --radius: 0.25rem;
+  --spacing: 0.22rem;
+  --field: color-mix(in oklch, var(--input) 20%, transparent);
+  --field-border: var(--input);
+}
+:root[data-style="luma"] {
+  --radius: 0.875rem;
+  --spacing: 0.27rem;
+}
+:root[data-style="sera"] {
+  --radius: 0rem;
+  --spacing: 0.28rem;
+  --field: transparent;
+  --field-border: var(--input);
+}
+/* Cards: Rhea and Sera keep the card's own soft shadow. */
+:root[data-style="vega"] [data-slot="card"] {
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-ring-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+:root:is([data-style="nova"], [data-style="maia"], [data-style="lyra"], [data-style="mira"]) [data-slot="card"] {
+  --tw-shadow: 0 0 #0000;
+  --tw-ring-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+:root[data-style="luma"] [data-slot="card"] {
+  --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+:root[data-style="sera"] :is([data-slot="button"], [data-slot="card-title"]) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Fonts: headings (h1–h6 and every component title) and body text, chosen separately. */
+:root {
+  --app-font-body: var(--font-dm-sans);
+  --app-font-heading: var(--font-dm-sans);
+}
+:root[data-font-body="inter"] {
+  --app-font-body: var(--font-inter);
+}
+:root[data-font-heading="inter"] {
+  --app-font-heading: var(--font-inter);
+}
+:root[data-font-body="geist"] {
+  --app-font-body: var(--font-geist-sans);
+}
+:root[data-font-heading="geist"] {
+  --app-font-heading: var(--font-geist-sans);
+}
+:root[data-font-body="plus-jakarta-sans"] {
+  --app-font-body: var(--font-plus-jakarta-sans);
+}
+:root[data-font-heading="plus-jakarta-sans"] {
+  --app-font-heading: var(--font-plus-jakarta-sans);
+}
+:root[data-font-body="dm-sans"] {
+  --app-font-body: var(--font-dm-sans);
+}
+:root[data-font-heading="dm-sans"] {
+  --app-font-heading: var(--font-dm-sans);
+}
+:root[data-font-body="manrope"] {
+  --app-font-body: var(--font-manrope);
+}
+:root[data-font-heading="manrope"] {
+  --app-font-heading: var(--font-manrope);
+}
+:root[data-font-body="outfit"] {
+  --app-font-body: var(--font-outfit);
+}
+:root[data-font-heading="outfit"] {
+  --app-font-heading: var(--font-outfit);
+}
+:root[data-font-body="space-grotesk"] {
+  --app-font-body: var(--font-space-grotesk);
+}
+:root[data-font-heading="space-grotesk"] {
+  --app-font-heading: var(--font-space-grotesk);
+}
+
+/* Text size scales the root size: type, spacing and touch targets (all rem) follow. */
+:root[data-text-size="sm"] {
+  font-size: 93.75%;
+}
+:root[data-text-size="lg"] {
+  font-size: 112.5%;
+}
+:root[data-text-size="xl"] {
+  font-size: 125%;
 }
 
 @layer base {
@@ -129,6 +488,14 @@
   html {
     @apply font-sans;
   }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
 }
 
 /* Receipts (see useReceiptPrinter): while one is on the page, printing shows
@@ -138,6 +505,11 @@
 }
 
 @media print {
+  /* A receipt prints the same whatever this device's text size and style. */
+  :root:has(body > .receipt-print) {
+    font-size: 100% !important;
+    --spacing: 0.25rem !important;
+  }
   body:has(> .receipt-print) > :not(.receipt-print) {
     display: none !important;
   }

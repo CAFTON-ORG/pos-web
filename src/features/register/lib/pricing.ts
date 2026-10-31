@@ -12,7 +12,7 @@ import type { CartLine, OrderDiscount, PaymentMethod } from "../types";
 const roundDiv = (a: number, b: number) => Math.floor((2 * a + b) / (2 * b));
 
 export type CartTotals = {
-  lines: { gross: number; lineTotal: number }[];
+  lines: { gross: number; specialDiscount: number; lineTotal: number }[];
   subtotal: number;
   lessVat: number;
   discountTotal: number;
@@ -67,7 +67,7 @@ export function priceCart(lines: CartLine[], order: OrderDiscount | null, vatReg
   const lessVat = final.reduce((sum, l) => sum + l.vatRemoved, 0);
 
   return {
-    lines: final.map((l) => ({ gross: l.gross, lineTotal: l.lineTotal })),
+    lines: final.map((l) => ({ gross: l.gross, specialDiscount: l.specialDiscount, lineTotal: l.lineTotal })),
     subtotal,
     lessVat,
     discountTotal: subtotal - lessVat - total,

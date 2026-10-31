@@ -106,7 +106,7 @@ function Delta({ change }: { change: number | null }) {
     <span
       className={cn(
         "flex items-center gap-0.5 font-medium",
-        rounded > 0 && "text-[#006300] dark:text-[#0ca30c]",
+        rounded > 0 && "text-success",
         rounded < 0 && "text-destructive",
       )}
     >

@@ -235,9 +235,9 @@ function SaleRow({ sale, showCashier, onOpen }: { sale: SaleSummary; showCashier
   return (
     <TableRow className="cursor-pointer" onClick={onOpen}>
       <TableCell className="font-medium tabular-nums">
-        <button type="button" className="hover:underline" onClick={onOpen}>
+        <Button variant="link" size="sm" className="h-auto p-0 text-foreground" onClick={onOpen}>
           #{formatReceiptNo(sale.receiptNo)}
-        </button>
+        </Button>
       </TableCell>
       <TableCell className="text-muted-foreground">{formatDateTime(sale.createdAt)}</TableCell>
       {showCashier && <TableCell>{sale.cashier.name}</TableCell>}

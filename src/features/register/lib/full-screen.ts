@@ -30,14 +30,19 @@ export function useRegisterFullScreen() {
   return useSyncExternalStore(subscribe, read, () => false);
 }
 
-/** Call from a click or key press: entering real full screen needs one. */
-export function setRegisterFullScreen(on: boolean) {
+/**
+ * Call from a click or key press: entering real full screen needs one. From
+ * outside the Register (Settings), `browser: false` only remembers the mode,
+ * and the Register asks for real full screen with a tap.
+ */
+export function setRegisterFullScreen(on: boolean, { browser = true } = {}) {
   try {
     localStorage.setItem(KEY, on ? "on" : "off");
   } catch {
     // Blocked storage: the mode can't be turned on (it's read from storage). Real full screen still is.
   }
   listeners.forEach((listener) => listener());
+  if (!browser) return;
   if (on) enterBrowserFullScreen();
   else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
 }

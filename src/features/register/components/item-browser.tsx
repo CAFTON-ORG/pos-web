@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { PackageSearch, ScanBarcode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Item, ItemContent } from "@/components/ui/item";
+import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -130,7 +132,7 @@ export const ItemBrowser = forwardRef<
           <ScanBarcode />
         </InputGroupAddon>
         <InputGroupAddon align="inline-end" className="hidden pointer-fine:flex">
-          <kbd className="rounded border px-1 font-sans text-[10px] leading-4 text-muted-foreground">F2</kbd>
+          <Kbd>F2</Kbd>
         </InputGroupAddon>
       </InputGroup>
 
@@ -161,21 +163,24 @@ export const ItemBrowser = forwardRef<
           <h3 className="text-xs font-medium text-muted-foreground">Quick keys</h3>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {quickKeys.map((product) => (
-              <button
+              <Item
                 key={product.id}
-                type="button"
-                onClick={() => onPickProduct(product)}
+                variant="outline"
+                size="xs"
+                render={<button type="button" onClick={() => onPickProduct(product)} />}
                 className={cn(
-                  "flex w-24 shrink-0 flex-col items-center gap-1 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "w-24 shrink-0 flex-col flex-nowrap gap-1 bg-card text-center hover:bg-muted",
                   dimmed(product) && "opacity-50",
                 )}
               >
                 <ProductThumb name={product.name} imageUrl={product.imageUrl} className="size-12" />
-                <span className="line-clamp-2 text-xs font-medium leading-tight">{product.name}</span>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {formatPriceRange(sellable(product).map((v) => v.price))}
-                </span>
-              </button>
+                <ItemContent className="items-center gap-0.5">
+                  <span className="line-clamp-2 text-xs font-medium leading-tight">{product.name}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {formatPriceRange(sellable(product).map((v) => v.price))}
+                  </span>
+                </ItemContent>
+              </Item>
             ))}
           </div>
         </section>
@@ -205,17 +210,18 @@ export const ItemBrowser = forwardRef<
             const variants = sellable(product);
             const allOut = variants.every(isOut);
             return (
-              <button
+              <Item
                 key={product.id}
-                type="button"
-                onClick={() => onPickProduct(product)}
+                variant="outline"
+                size="xs"
+                render={<button type="button" onClick={() => onPickProduct(product)} />}
                 className={cn(
-                  "flex flex-col gap-2 rounded-lg border bg-card p-2 text-left transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  "flex-col flex-nowrap items-stretch bg-card text-left hover:bg-muted",
                   dimmed(product) && "opacity-50",
                 )}
               >
                 <ProductThumb name={product.name} imageUrl={product.imageUrl} className="aspect-square size-auto w-full text-lg" />
-                <div className="flex min-w-0 flex-col gap-0.5 px-1">
+                <ItemContent className="min-w-0 gap-0.5 px-1">
                   <span className="line-clamp-2 text-sm font-medium leading-tight">{product.name}</span>
                   <span className="text-sm tabular-nums text-muted-foreground">
                     {formatPriceRange(variants.map((v) => v.price))}
@@ -224,8 +230,8 @@ export const ItemBrowser = forwardRef<
                     {variants.length > 1 && <Badge variant="secondary">{variants.length} options</Badge>}
                     {allOut && <Badge variant="destructive">Out of stock</Badge>}
                   </div>
-                </div>
-              </button>
+                </ItemContent>
+              </Item>
             );
           })}
         </div>

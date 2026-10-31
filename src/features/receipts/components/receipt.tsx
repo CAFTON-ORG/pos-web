@@ -5,6 +5,24 @@ import type { StoreProfile } from "@/features/products/types";
 import { formatReceiptNo, PAYMENT_LABELS, SPECIAL_LABELS, type Sale } from "@/features/register/types";
 import { code128C } from "../lib/code128";
 
+/** The parts of a receipt the store writes, which a preview can point out while one is being edited. */
+export type ReceiptPart =
+  | "logo"
+  | "name"
+  | "address"
+  | "tin"
+  | "phone"
+  | "receiptHeader"
+  | "machineId"
+  | "serialNo"
+  | "invoiceTitle"
+  | "invoiceNotice"
+  | "providerDetails"
+  | "ptuNo"
+  | "ptuDateIssued"
+  | "showZeroRated"
+  | "receiptFooter";
+
 /** What prints at the bottom when the store hasn't written its own message. */
 export const DEFAULT_RECEIPT_FOOTER = "Thank you! Please come again.";
 
@@ -34,6 +52,7 @@ export function Receipt({
   paperWidth,
   reprint = false,
   sample = false,
+  highlight = null,
   className,
 }: {
   sale: Sale;
@@ -42,6 +61,8 @@ export function Receipt({
   reprint?: boolean;
   /** A preview or test print: marked so it can't pass for a real receipt. */
   sample?: boolean;
+  /** Outlines one part (previews only): the one being edited. */
+  highlight?: ReceiptPart | null;
   className?: string;
 }) {
   const narrow = paperWidth === 58;
@@ -58,6 +79,7 @@ export function Receipt({
   // Under a title like "SALES INVOICE", the number is just "No."; "Receipt #" would contradict it.
   const numberLabel = store.invoiceTitle ? "No. " : "Receipt #";
   const registration = store.invoiceNotice || store.providerDetails || store.ptuNo || store.ptuDateIssued;
+  const at = (part: ReceiptPart) => (highlight === part ? { "data-highlighted": true } : {});
 
   return (
     <div
@@ -65,6 +87,9 @@ export function Receipt({
         "bg-white font-mono leading-snug text-black",
         // The printable width of each roll, leaving the printer's margins.
         narrow ? "w-[48mm] text-[10px]" : "w-[72mm] text-[11.5px]",
+        // The receipt is always white paper whatever the theme, so its preview highlight has a fixed color.
+        // eslint-disable-next-line no-restricted-syntax
+        "[&_[data-highlighted]]:rounded-xs [&_[data-highlighted]]:bg-sky-100 [&_[data-highlighted]]:outline-2 [&_[data-highlighted]]:outline-offset-1 [&_[data-highlighted]]:outline-sky-600",
         className,
       )}
     >
@@ -73,24 +98,25 @@ export function Receipt({
           // Already black and white at the printer's dots (see prepareLogo); next/image adds nothing here.
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            {...at("logo")}
             src={store.logoUrl}
             alt=""
             className={cn("mx-auto mb-1 h-auto object-contain [image-rendering:pixelated]", narrow ? "max-w-[40mm]" : "max-w-[48mm]")}
           />
         )}
-        <div className="text-[1.4em] leading-tight font-bold">{store.name}</div>
-        {store.address && <div className="whitespace-pre-line">{store.address}</div>}
+        <div {...at("name")} className="text-[1.4em] leading-tight font-bold">{store.name}</div>
+        {store.address && <div {...at("address")} className="whitespace-pre-line">{store.address}</div>}
         {store.tin && (
-          <div>
+          <div {...at("tin")}>
             {sale.vatRegistered ? "VAT Reg TIN" : "Non-VAT Reg TIN"}: {store.tin}
           </div>
         )}
-        {store.phone && <div>Tel: {store.phone}</div>}
-        {store.receiptHeader && <div className="whitespace-pre-line">{store.receiptHeader}</div>}
+        {store.phone && <div {...at("phone")}>Tel: {store.phone}</div>}
+        {store.receiptHeader && <div {...at("receiptHeader")} className="whitespace-pre-line">{store.receiptHeader}</div>}
         {/* The machine's registration goes at the top of a POS invoice. */}
-        {store.machineId && <div>MIN: {store.machineId}</div>}
-        {store.serialNo && <div>{narrow ? "SN" : "Serial No."}: {store.serialNo}</div>}
-        {store.invoiceTitle && <div className="mt-1 text-[1.15em] font-bold">{store.invoiceTitle}</div>}
+        {store.machineId && <div {...at("machineId")}>MIN: {store.machineId}</div>}
+        {store.serialNo && <div {...at("serialNo")}>{narrow ? "SN" : "Serial No."}: {store.serialNo}</div>}
+        {store.invoiceTitle && <div {...at("invoiceTitle")} className="mt-1 text-[1.15em] font-bold">{store.invoiceTitle}</div>}
       </div>
       <Stamps stamps={stamps} />
 
@@ -173,7 +199,11 @@ export function Receipt({
           <Line left="VAT (12%)" right={amount(sale.vatAmount)} />
           <Line left={narrow ? "VAT-Exempt" : "VAT-Exempt Sales"} right={amount(sale.vatExemptSales)} />
           {/* The store never has any; whether the line must still show is the store's call (Settings). */}
-          {store.showZeroRated && <Line left={narrow ? "Zero-Rated" : "Zero-Rated Sales"} right={amount(0)} />}
+          {store.showZeroRated && (
+            <div {...at("showZeroRated")}>
+              <Line left={narrow ? "Zero-Rated" : "Zero-Rated Sales"} right={amount(0)} />
+            </div>
+          )}
         </>
       )}
 
@@ -208,16 +238,16 @@ export function Receipt({
         <>
           <Divider />
           <div className="text-center">
-            {store.invoiceNotice && <div className="font-bold whitespace-pre-line">{store.invoiceNotice}</div>}
-            {store.providerDetails && <div className="whitespace-pre-line">{store.providerDetails}</div>}
-            {store.ptuNo && <div>PTU No.: {store.ptuNo}</div>}
-            {store.ptuDateIssued && <div>Date Issued: {store.ptuDateIssued}</div>}
+            {store.invoiceNotice && <div {...at("invoiceNotice")} className="font-bold whitespace-pre-line">{store.invoiceNotice}</div>}
+            {store.providerDetails && <div {...at("providerDetails")} className="whitespace-pre-line">{store.providerDetails}</div>}
+            {store.ptuNo && <div {...at("ptuNo")}>PTU No.: {store.ptuNo}</div>}
+            {store.ptuDateIssued && <div {...at("ptuDateIssued")}>Date Issued: {store.ptuDateIssued}</div>}
           </div>
         </>
       )}
 
       <Divider />
-      <div className="whitespace-pre-line text-center">{store.receiptFooter ?? DEFAULT_RECEIPT_FOOTER}</div>
+      <div {...at("receiptFooter")} className="whitespace-pre-line text-center">{store.receiptFooter ?? DEFAULT_RECEIPT_FOOTER}</div>
       {/* Scanned on the Sales page to find this sale for a refund or reprint. */}
       <ReceiptBarcode receiptNo={formatReceiptNo(sale.receiptNo)} />
       <Stamps stamps={stamps} />

@@ -10,9 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { formatCentavos, formatQuantity } from "@/features/products/lib/format";
 import { quantityError } from "@/features/products/lib/quantity";
 import type { Product, ProductVariant } from "@/features/products/types";
@@ -66,35 +66,37 @@ export function AddItemDialog({
 
         <form onSubmit={add} noValidate className="flex flex-col gap-4">
           {variants.length > 1 && (
-            <div role="radiogroup" aria-label="Options" className="grid grid-cols-2 gap-2">
+            // Choice cards: each option is a radio inside its label, so the whole card picks it.
+            <RadioGroup
+              aria-label="Options"
+              value={variantId}
+              onValueChange={(id) => {
+                const picked = variants.find((v) => v.id === id);
+                if (!picked) return;
+                setVariantId(picked.id);
+                if (picked.unit.precision === 0) setQuantity("1");
+              }}
+              className="grid-cols-2 gap-2"
+            >
               {variants.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={v.id === variantId}
-                  disabled={unavailable(v)}
-                  onClick={() => {
-                    setVariantId(v.id);
-                    if (v.unit.precision === 0) setQuantity("1");
-                  }}
-                  className={cn(
-                    "flex flex-col items-start rounded-lg border p-3 text-left text-sm transition-colors hover:bg-accent/50 disabled:pointer-events-none disabled:opacity-50",
-                    v.id === variantId && "border-primary bg-primary/5",
-                  )}
-                >
-                  <span className="font-medium">{v.name}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatCentavos(v.price)} / {v.unit.symbol}
-                  </span>
-                  {v.stock && (
-                    <span className="text-xs text-muted-foreground">
-                      {isOut(v) ? "Out of stock" : `${formatQuantity(v.stock.quantity, v.unit)} left`}
-                    </span>
-                  )}
-                </button>
+                <FieldLabel key={v.id} htmlFor={`variant-${v.id}`}>
+                  <Field orientation="horizontal" data-disabled={unavailable(v) || undefined}>
+                    <FieldContent>
+                      <FieldTitle>{v.name}</FieldTitle>
+                      <FieldDescription className="tabular-nums">
+                        {formatCentavos(v.price)} / {v.unit.symbol}
+                        {v.stock && (
+                          <span className="block text-xs">
+                            {isOut(v) ? "Out of stock" : `${formatQuantity(v.stock.quantity, v.unit)} left`}
+                          </span>
+                        )}
+                      </FieldDescription>
+                    </FieldContent>
+                    <RadioGroupItem value={v.id} id={`variant-${v.id}`} disabled={unavailable(v)} />
+                  </Field>
+                </FieldLabel>
               ))}
-            </div>
+            </RadioGroup>
           )}
 
           {variant && (

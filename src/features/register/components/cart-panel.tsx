@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { BadgePercent, IdCard, Minus, MoreHorizontal, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
@@ -40,11 +41,7 @@ export type CartFlash = { variantId: string; key: number };
 
 /** A keyboard shortcut's key, shown only where there's a keyboard to press it on. */
 export function Shortcut({ keys }: { keys: string }) {
-  return (
-    <kbd className="ml-auto hidden rounded border border-current/20 px-1 font-sans text-[10px] leading-4 font-medium opacity-70 pointer-fine:inline">
-      {keys}
-    </kbd>
-  );
+  return <Kbd className="ml-auto hidden pointer-fine:inline-flex">{keys}</Kbd>;
 }
 
 export function CartPanel({

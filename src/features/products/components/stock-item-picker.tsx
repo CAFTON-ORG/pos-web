@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ScanBarcode } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Item } from "@/components/ui/item";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useFindByCode } from "@/features/register/hooks/use-checkout";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -93,10 +94,10 @@ export function StockItemPicker({ onPick }: { onPick: (item: StockItem) => void 
         <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
           {matches.map((row) => (
             <li key={row.variant.id}>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-                onClick={() => pick(fromRow(row))}
+              <Item
+                size="xs"
+                render={<button type="button" onClick={() => pick(fromRow(row))} />}
+                className="flex-nowrap justify-between text-left hover:bg-muted focus-visible:bg-muted"
               >
                 <span className="min-w-0 truncate">
                   {row.product.name}
@@ -105,7 +106,7 @@ export function StockItemPicker({ onPick }: { onPick: (item: StockItem) => void 
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {formatQuantity(row.quantity, row.variant.unit)} on hand
                 </span>
-              </button>
+              </Item>
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
+import type { StoreProfile } from "@/features/products/types";
 import type { Sale } from "@/features/register/types";
 import { Receipt } from "../components/receipt";
 import { usePrinterPrefs } from "../lib/printer-prefs";
@@ -18,11 +19,17 @@ import { usePrinterPrefs } from "../lib/printer-prefs";
 export function useReceiptPrinter() {
   const { data: settings } = useStoreSettings();
   const { paperWidth } = usePrinterPrefs();
-  const [job, setJob] = useState<{ sale: Sale; reprint: boolean; sample: boolean } | null>(null);
+  const [job, setJob] = useState<{ sale: Sale; reprint: boolean; sample: boolean; store?: StoreProfile } | null>(
+    null,
+  );
 
-  /** `sample`: a test print, marked so it can't pass for a receipt. */
+  /**
+   * `sample`: a test print, marked so it can't pass for a receipt. `store`: the
+   * details to print instead of the saved ones (Settings' unsaved edits).
+   */
   const print = useCallback(
-    (sale: Sale, { reprint = false, sample = false } = {}) => setJob({ sale, reprint, sample }),
+    (sale: Sale, { reprint = false, sample = false, store }: { reprint?: boolean; sample?: boolean; store?: StoreProfile } = {}) =>
+      setJob({ sale, reprint, sample, store }),
     [],
   );
 
@@ -55,7 +62,7 @@ export function useReceiptPrinter() {
             <style>{`@page { size: ${paperWidth}mm auto; margin: 3mm 0; }`}</style>
             <Receipt
               sale={job.sale}
-              store={settings.store}
+              store={job.store ?? settings.store}
               paperWidth={paperWidth}
               reprint={job.reprint}
               sample={job.sample}

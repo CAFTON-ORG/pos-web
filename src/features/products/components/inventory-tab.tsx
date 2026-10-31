@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toggle } from "@/components/ui/toggle";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -378,7 +379,7 @@ function SummaryCard({
       size="sm"
       className={cn(
         "h-full transition-colors",
-        select && "group-hover:bg-accent/40",
+        select && "group-hover/toggle:bg-accent/40",
         select?.active && "ring-2 ring-primary",
       )}
     >
@@ -391,7 +392,7 @@ function SummaryCard({
           <Icon
             className={cn(
               "size-4 text-muted-foreground",
-              tone === "warn" && "text-amber-600 dark:text-amber-400",
+              tone === "warn" && "text-warning",
               tone === "alert" && "text-destructive",
             )}
           />
@@ -403,14 +404,14 @@ function SummaryCard({
 
   if (!select) return card;
   return (
-    <button
-      type="button"
-      onClick={select.onSelect}
-      aria-pressed={select.active}
+    // A Toggle around the card: pressed while its filter is on (the card shows it with a ring).
+    <Toggle
+      pressed={select.active}
+      onPressedChange={select.onSelect}
       aria-label={select.label}
-      className="group rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="block h-auto rounded-xl p-0 text-left font-normal whitespace-normal hover:bg-transparent aria-pressed:bg-transparent"
     >
       {card}
-    </button>
+    </Toggle>
   );
 }

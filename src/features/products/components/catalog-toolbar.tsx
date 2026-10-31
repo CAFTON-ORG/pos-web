@@ -93,21 +93,23 @@ export function SortableHead<T extends string>({
       className={cn("text-xs text-muted-foreground", className)}
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="xs"
         onClick={() => onSort(column, active ? (dir === "asc" ? "desc" : "asc") : firstDir)}
         className={cn(
-          "inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "-mx-2 text-muted-foreground",
           active && "text-foreground",
           className?.includes("text-right") && "flex-row-reverse",
         )}
       >
         {label}
-        <Arrow className={cn("size-3", !active && "opacity-40")} aria-hidden />
+        <Arrow data-icon="inline-end" className={cn(!active && "opacity-40")} aria-hidden />
         <span className="sr-only">
           {active ? `, sorted ${dir === "asc" ? "ascending" : "descending"}` : ", sort"}
         </span>
-      </button>
+      </Button>
     </TableHead>
   );
 }

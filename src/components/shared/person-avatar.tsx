@@ -2,7 +2,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 // One color assigned per person so avatars are distinguishable. All dark and
-// saturated, so white text always reads. Theme-independent.
+// saturated, so white text always reads. Theme-independent: they identify people, not states.
+/* eslint-disable no-restricted-syntax -- identity colors, not theme colors */
 const AVATAR_COLORS = [
   "bg-[#7A1CAC] text-white",
   "bg-[#6A1E55] text-white",
@@ -10,6 +11,7 @@ const AVATAR_COLORS = [
   "bg-[#408A71] text-white",
   "bg-[#1F7D53] text-white",
 ];
+/* eslint-enable no-restricted-syntax */
 
 function hashString(value: string) {
   let hash = 0;
