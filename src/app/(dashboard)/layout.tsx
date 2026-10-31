@@ -36,7 +36,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
       {sidebarSide === "left" && sidebar}
-      <SidebarInset className={cn("min-w-0", fullScreen ? "p-3" : "p-6 pt-16 md:pt-6")}>
+      <SidebarInset className={cn("min-w-0", fullScreen ? "p-4 md:p-6" : "p-6 pt-16 md:pt-6")}>
         {/* Phones: the sidebar is a drawer, opened from here (on its own side). */}
         {!fullScreen && (
           <SidebarTrigger

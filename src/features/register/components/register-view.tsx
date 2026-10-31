@@ -389,8 +389,8 @@ export function RegisterView() {
     <div
       className={cn(
         "flex flex-col pb-20 lg:pb-0",
-        // The layout's padding: p-6 normally, p-3 in full screen.
-        fullScreen ? "lg:h-[calc(100svh-1.5rem)]" : "lg:h-[calc(100svh-3rem)]",
+        // Exactly the screen, less the layout's p-6 (full screen too), in the style's spacing.
+        "lg:h-[calc(100svh_-_--spacing(12))]",
       )}
     >
       {fullScreen ? (
