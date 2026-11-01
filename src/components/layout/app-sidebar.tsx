@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Store } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { ThemeToggleItem } from "@/components/shared/theme-toggle";
 import { ROUTES } from "@/constants/routes";
 import { useAppearance } from "@/lib/appearance-store";
@@ -26,7 +27,7 @@ import { useTooltipSide } from "./use-tooltip-side";
  * The app's sidebar: shadcn's Sidebar on the side this device picked
  * (Settings → This device). On desktop it collapses to an icon rail, with
  * names in tooltips: the collapse button sits beside the brand, and on the
- * rail the brand icon doubles as the expand button (it swaps to the expand
+ * rail the brand logo doubles as the expand button (it swaps to the expand
  * icon on hover / keyboard focus). Below md it's a drawer opened from the
  * menu button, always expanded.
  */
@@ -52,7 +53,7 @@ export function AppSidebar() {
                 className="justify-center"
                 onClick={toggleSidebar}
               >
-                <Store className="group-hover/menu-button:hidden group-focus-visible/menu-button:hidden" />
+                <CaftonLogo size={32} preload className="group-hover/menu-button:hidden group-focus-visible/menu-button:hidden" />
                 <ExpandIcon className="hidden group-hover/menu-button:block group-focus-visible/menu-button:block" />
               </SidebarMenuButton>
             ) : (
@@ -68,7 +69,7 @@ export function AppSidebar() {
                     />
                   }
                 >
-                  <Store />
+                  <CaftonLogo size={32} preload />
                   <span className="text-lg font-semibold">Cafton POS</span>
                 </SidebarMenuButton>
                 {/* The drawer closes itself; only the desktop sidebar collapses. */}

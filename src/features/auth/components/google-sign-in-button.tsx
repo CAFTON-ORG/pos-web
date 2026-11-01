@@ -29,7 +29,14 @@ declare global {
  * an account from a Google sign-in. Uses the explicit button only: One Tap's
  * auto-select would silently sign in whoever last used Google on a shared
  * register. */
-export function GoogleSignInButton({ onSuccess }: { onSuccess: (result: AuthResult) => void }) {
+export function GoogleSignInButton({
+  onSuccess,
+  onError,
+}: {
+  onSuccess: (result: AuthResult) => void;
+  /** Show the failure on the form; without it, it's a toast. */
+  onError?: (message: string) => void;
+}) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const signInWithGoogle = useSignInWithGoogle();
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -45,7 +52,11 @@ export function GoogleSignInButton({ onSuccess }: { onSuccess: (result: AuthResu
   function handleCredential(response: { credential: string }) {
     signInWithGoogle.mutate(response.credential, {
       onSuccess,
-      onError: (error) => toast.error(error instanceof ApiError ? error.message : "Google sign-in failed."),
+      onError: (error) => {
+        const message = error instanceof ApiError ? error.message : "Google sign-in failed.";
+        if (onError) onError(message);
+        else toast.error(message);
+      },
     });
   }
 
