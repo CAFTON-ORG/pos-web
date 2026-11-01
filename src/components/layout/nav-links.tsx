@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import { LayoutDashboard, Package, ReceiptText, Settings, ShoppingCart, Users, type LucideIcon } from "lucide-react";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { ROUTES } from "@/constants/routes";
@@ -37,8 +39,20 @@ export function NavLinks() {
         const isActive = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <SidebarMenuItem key={href}>
+            {/* One shared highlight that slides to the current page (a
+                layoutId), instead of each item switching its own on and off.
+                It sits under the button; the button's own active fill is off. */}
+            {isActive && (
+              <motion.span
+                layoutId="sidebar-active-page"
+                transition={SPRING}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-xl bg-sidebar-accent group-data-[collapsible=icon]:size-8"
+              />
+            )}
             <SidebarMenuButton
               isActive={isActive}
+              className="relative data-active:bg-transparent"
               tooltip={{ children: label, side: tooltipSide }}
               render={
                 <Link
@@ -50,7 +64,7 @@ export function NavLinks() {
                 />
               }
             >
-              <Icon />
+              <Icon className="transition-transform duration-200 group-hover/menu-button:translate-x-0.5" />
               <span>{label}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -30,18 +30,30 @@ import {
   type SaleStatus,
   type SaleSummary,
 } from "@/features/register/types";
+import type { SalesPageRange } from "@/features/analytics/types";
+import { pick, useUrlState } from "@/hooks/use-url-state";
 import { useSale, useSales } from "../hooks/use-sales";
 import { RefundSaleDialog } from "./refund-sale-dialog";
 import { VoidSaleDialog } from "./void-sale-dialog";
 
-type Range = "today" | "week" | "all";
+type Range = SalesPageRange;
 
-/** Start of today (local time), or of the day six days before. */
+/** The periods, in order, with how many days each covers (today included). */
+const RANGES: { value: Range; label: string; days?: number; empty: string }[] = [
+  { value: "today", label: "Today", days: 1, empty: "today" },
+  { value: "week", label: "7 days", days: 7, empty: "in the last 7 days" },
+  { value: "month", label: "30 days", days: 30, empty: "in the last 30 days" },
+  { value: "quarter", label: "90 days", days: 90, empty: "in the last 90 days" },
+  { value: "all", label: "All time", empty: "yet" },
+];
+
+/** Start of today (local time), or of the first day of the period. */
 function rangeStart(range: Range) {
-  if (range === "all") return undefined;
+  const days = RANGES.find((r) => r.value === range)?.days;
+  if (!days) return undefined;
   const start = new Date();
   start.setHours(0, 0, 0, 0);
-  if (range === "week") start.setDate(start.getDate() - 6);
+  start.setDate(start.getDate() - (days - 1));
   return start.toISOString();
 }
 
@@ -54,7 +66,15 @@ const STATUS_ITEMS = [
 export function SalesView() {
   const { data: me } = useMe();
   const isAdmin = me?.role === "ADMIN";
-  const [range, setRange] = useState<Range>("today");
+  // A link (e.g. a dashboard card) can open a period with `?range=`.
+  const { get } = useUrlState();
+  const [range, setRange] = useState<Range>(() =>
+    pick(
+      get("range"),
+      RANGES.map((r) => r.value),
+      "today",
+    ),
+  );
   const [status, setStatus] = useState<SaleStatus | "ALL">("ALL");
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -85,15 +105,11 @@ export function SalesView() {
           }}
           aria-label="Period"
         >
-          <ToggleGroupItem value="today" className="px-3">
-            Today
-          </ToggleGroupItem>
-          <ToggleGroupItem value="week" className="px-3">
-            Last 7 days
-          </ToggleGroupItem>
-          <ToggleGroupItem value="all" className="px-3">
-            All time
-          </ToggleGroupItem>
+          {RANGES.map((r) => (
+            <ToggleGroupItem key={r.value} value={r.value} className="px-3">
+              {r.label}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
         <Select
           items={STATUS_ITEMS}
@@ -132,7 +148,7 @@ export function SalesView() {
             <EmptyMedia variant="icon">
               <ReceiptText />
             </EmptyMedia>
-            <EmptyTitle>No sales {range === "today" ? "today" : range === "week" ? "this week" : "yet"}</EmptyTitle>
+            <EmptyTitle>No sales {RANGES.find((r) => r.value === range)?.empty}</EmptyTitle>
             <EmptyDescription>Sales rung up on the Register show here.</EmptyDescription>
           </EmptyHeader>
         </Empty>

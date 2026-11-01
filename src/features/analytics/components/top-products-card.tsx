@@ -1,10 +1,20 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "motion/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ROUTES } from "@/constants/routes";
+import { EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { formatCount, formatPeso } from "../lib/format";
 import type { TopProduct } from "../types";
 
-/** A ranked table — the numbers are the point, with a thin bar for quick comparison. */
+const MotionTableRow = motion.create(TableRow);
+
+/** A ranked table — the numbers are the point, with a thin bar for quick
+ * comparison. Rows are keyed by product, so when a new period reorders the
+ * ranking they glide to their new places instead of jumping. */
 export function TopProductsCard({ products, className }: { products: TopProduct[]; className?: string }) {
   const max = Math.max(...products.map((p) => p.revenue), 1);
 
@@ -33,19 +43,34 @@ export function TopProductsCard({ products, className }: { products: TopProduct[
               </TableRow>
             )}
             {products.map((product, i) => (
-              <TableRow key={product.name}>
+              <MotionTableRow
+                key={product.name}
+                layout="position"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE, delay: 0.1 + i * 0.05 } }}
+                transition={{ layout: SPRING }}
+              >
                 <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                 <TableCell className="max-w-56">
-                  <p className="truncate font-medium">{product.name}</p>
+                  <Link
+                    href={`${ROUTES.products}?q=${encodeURIComponent(product.name)}`}
+                    className="block truncate rounded-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    {product.name}
+                  </Link>
                   <p className="truncate text-xs text-muted-foreground">
                     {product.category}
                     {/* "Sold" has its own column from sm up; on phones it rides here. */}
                     <span className="sm:hidden"> · {formatCount(product.quantity)} sold</span>
                   </p>
+                  {/* Full-width bar scaled to its share: a transform, not a width. */}
                   <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-chart-1"
-                      style={{ width: `${(product.revenue / max) * 100}%` }}
+                    <motion.div
+                      className="h-full w-full rounded-full bg-chart-1"
+                      style={{ originX: 0 }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: product.revenue / max }}
+                      transition={{ duration: 0.7, ease: EASE, delay: 0.2 + i * 0.05 }}
                     />
                   </div>
                 </TableCell>
@@ -53,7 +78,7 @@ export function TopProductsCard({ products, className }: { products: TopProduct[
                   {formatCount(product.quantity)}
                 </TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{formatPeso(product.revenue)}</TableCell>
-              </TableRow>
+              </MotionTableRow>
             ))}
           </TableBody>
         </Table>

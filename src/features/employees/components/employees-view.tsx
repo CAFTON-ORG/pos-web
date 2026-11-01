@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, UserPlus } from "lucide-react";
+import { pick, useUrlState } from "@/hooks/use-url-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,8 +33,24 @@ export function EmployeesView() {
   const { allowed } = useRequireRole("ADMIN");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<RoleFilter>("ALL");
-  const [status, setStatus] = useState<StatusFilter>("ALL");
-  const [inviting, setInviting] = useState(false);
+  // Links can open this page filtered (`?status=INVITED`, from the dashboard's
+  // staff tiles) or with the invite dialog up (`?invite=1`, a quick action).
+  const { get, update } = useUrlState();
+  const [status, setStatus] = useState<StatusFilter>(() =>
+    pick(
+      get("status"),
+      STATUS_FILTERS.map((f) => f.value),
+      "ALL",
+    ),
+  );
+  const [inviting, setInviting] = useState(() => get("invite") === "1");
+
+  // Opened from a link: drop `invite` from the URL so Back or a refresh
+  // doesn't open the dialog again.
+  const inviteParam = get("invite");
+  useEffect(() => {
+    if (inviteParam) update({ invite: null });
+  }, [inviteParam, update]);
 
   if (!allowed) return null;
 

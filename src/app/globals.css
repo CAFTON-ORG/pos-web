@@ -686,3 +686,16 @@
     opacity: 0.4;
   }
 }
+
+/* An indeterminate progress bar (e.g. the dashboard while another range
+   loads): the child slides across its track. Still for reduced motion. */
+.cafton-indeterminate {
+  animation: cafton-progress 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cafton-indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
