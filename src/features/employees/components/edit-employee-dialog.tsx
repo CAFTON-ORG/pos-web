@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { User } from "lucide-react";
+import { LogOut, ShieldCheck, User } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,11 +14,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { FloatingLabelInput } from "@/components/shared/floating-label-input";
 import { ApiError } from "@/lib/api/client";
+import { DURATION, EASE } from "@/lib/motion";
 import { useUpdateEmployee } from "../hooks/use-employee-mutations";
 import {
   editEmployeeSchema,
@@ -24,10 +37,26 @@ import {
   samePermissions,
   type EditEmployeeFormValues,
 } from "../schemas/employee.schema";
+import { displayName } from "../lib/format";
+import { PermissionsFieldset } from "./permissions-fieldset";
 import { RoleSelectField } from "./role-select-field";
-import { PERMISSION_OPTIONS, type Employee } from "../types";
+import type { Employee } from "../types";
 
-/** Rendered with a fresh `key` per employee, so the form seeds from the one being edited. */
+const reveal = {
+  initial: { opacity: 0, y: -6 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -6 },
+  transition: { duration: DURATION.base, ease: EASE },
+};
+
+/**
+ * Change someone's name, role and inventory access. Save is off until
+ * something changes; the "they'll be signed out" warning only shows when the
+ * role or access actually changes (a name change doesn't sign anyone out);
+ * closing with unsaved changes asks first.
+ *
+ * Rendered with a fresh `key` per employee, so the form seeds from the one being edited.
+ */
 export function EditEmployeeDialog({
   employee,
   isSelf,
@@ -38,24 +67,32 @@ export function EditEmployeeDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const updateEmployee = useUpdateEmployee();
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<EditEmployeeFormValues>({
     resolver: zodResolver(editEmployeeSchema),
     defaultValues: employee ? employeeToForm(employee) : undefined,
   });
+  const [role, permissions] = useWatch({ control, name: ["role", "permissions"] });
   // Admins have every permission, so the checkboxes only matter for employees.
-  const isEmployee = useWatch({ control, name: "role" }) === "EMPLOYEE";
+  const isEmployee = role === "EMPLOYEE";
+  const signsOut =
+    !!employee &&
+    (role !== employee.role || (isEmployee && !samePermissions(permissions ?? [], employee.permissions)));
+  const name = employee ? displayName(employee) : "";
+
+  function requestClose() {
+    if (isDirty && !updateEmployee.isPending) setConfirmingDiscard(true);
+    else onOpenChange(false);
+  }
 
   const onSubmit = handleSubmit((values) => {
     if (!employee) return;
-    const roleChanged = values.role !== employee.role;
-    const grantsChanged = values.role === "EMPLOYEE" && !samePermissions(values.permissions, employee.permissions);
-
     updateEmployee.mutate(
       {
         id: employee.id,
@@ -67,9 +104,7 @@ export function EditEmployeeDialog({
       },
       {
         onSuccess: () => {
-          toast.success(
-            roleChanged || grantsChanged ? "Saved. They'll need to sign in again for the change to apply." : "Saved.",
-          );
+          toast.success(signsOut ? `Saved. ${values.name} will need to sign in again.` : "Saved.");
           onOpenChange(false);
         },
         onError: (error) => toast.error(error instanceof ApiError ? error.message : "Couldn't save the changes."),
@@ -78,75 +113,94 @@ export function EditEmployeeDialog({
   });
 
   return (
-    <Dialog open={!!employee} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Edit employee</DialogTitle>
-          <DialogDescription>
-            {employee?.email}. Changing someone&apos;s role or access signs them out everywhere so it takes effect
-            right away.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={!!employee} onOpenChange={(open) => (open ? onOpenChange(true) : requestClose())}>
+        <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit {name}</DialogTitle>
+            <DialogDescription>{employee?.email}</DialogDescription>
+          </DialogHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <FloatingLabelInput
-            label="Name"
-            icon={<User className="size-4" />}
-            error={errors.name?.message}
-            {...register("name")}
-          />
-          <RoleSelectField control={control} name="role" error={errors.role?.message} disabled={isSelf} />
-          {isSelf && <p className="text-xs text-muted-foreground">You can&apos;t change your own role.</p>}
-
-          {isEmployee ? (
-            <Controller
-              control={control}
-              name="permissions"
-              render={({ field }) => (
-                <FieldSet>
-                  <FieldLegend variant="label">Inventory access</FieldLegend>
-                  <FieldDescription>Everyone can see products and prices.</FieldDescription>
-                  {PERMISSION_OPTIONS.map((option) => {
-                    const id = `permission-${option.value}`;
-                    return (
-                      <Field key={option.value} orientation="horizontal">
-                        <Checkbox
-                          id={id}
-                          checked={field.value.includes(option.value)}
-                          onCheckedChange={(checked) =>
-                            field.onChange(
-                              checked
-                                ? [...field.value, option.value]
-                                : field.value.filter((p) => p !== option.value),
-                            )
-                          }
-                        />
-                        <FieldContent>
-                          <FieldLabel htmlFor={id} className="font-normal">
-                            {option.label}
-                          </FieldLabel>
-                          <FieldDescription>{option.description}</FieldDescription>
-                        </FieldContent>
-                      </Field>
-                    );
-                  })}
-                </FieldSet>
-              )}
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+            <FloatingLabelInput
+              label="Name"
+              icon={<User className="size-4" />}
+              error={errors.name?.message}
+              {...register("name")}
             />
-          ) : (
-            <p className="text-xs text-muted-foreground">Admins can do everything, including inventory and costs.</p>
-          )}
+            <RoleSelectField
+              control={control}
+              name="role"
+              error={errors.role?.message}
+              lockedReason={isSelf ? "You can't change your own role." : undefined}
+              idPrefix="edit"
+            />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={updateEmployee.isPending}>
-              {updateEmployee.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <AnimatePresence initial={false} mode="wait">
+              {isEmployee ? (
+                <motion.div key="permissions" {...reveal}>
+                  <Controller
+                    control={control}
+                    name="permissions"
+                    render={({ field }) => (
+                      <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
+                    )}
+                  />
+                </motion.div>
+              ) : (
+                <motion.p key="admin" {...reveal} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="size-3.5" />
+                  Admins can do everything, including inventory and costs.
+                </motion.p>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence initial={false}>
+              {signsOut && (
+                <motion.div key="signs-out" {...reveal}>
+                  <Alert>
+                    <LogOut />
+                    <AlertDescription>
+                      Saving signs {name} out of every device, so the change applies right away.
+                    </AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={requestClose}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!isDirty || updateEmployee.isPending}>
+                {updateEmployee.isPending && <Spinner data-icon="inline-start" />}
+                {updateEmployee.isPending ? "Saving…" : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={confirmingDiscard} onOpenChange={setConfirmingDiscard}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
+            <AlertDialogDescription>Your changes to {name} haven&apos;t been saved.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                setConfirmingDiscard(false);
+                onOpenChange(false);
+              }}
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

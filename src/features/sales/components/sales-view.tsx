@@ -1,354 +1,233 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
-import { Ban, ChevronLeft, ChevronRight, Printer, ReceiptText, ScanBarcode, Undo2 } from "lucide-react";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { ApiError } from "@/lib/api/client";
-import { useSession } from "@/features/auth/hooks/use-session";
-import { salesService } from "@/features/register/services/sales.service";
-import { Badge } from "@/components/ui/badge";
+import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { PageHeader } from "@/components/shared/page-header";
 import { useMe } from "@/features/auth/hooks/use-me";
-import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
-import { formatCentavos, formatDateTime } from "@/features/products/lib/format";
-import { Receipt } from "@/features/receipts/components/receipt";
+import { useSession } from "@/features/auth/hooks/use-session";
 import { useReceiptPrinter } from "@/features/receipts/hooks/use-receipt-printer";
-import { usePrinterPrefs } from "@/features/receipts/lib/printer-prefs";
-import {
-  formatReceiptNo,
-  PAYMENT_LABELS,
-  STATUS_LABELS,
-  type Sale,
-  type SaleStatus,
-  type SaleSummary,
-} from "@/features/register/types";
-import type { SalesPageRange } from "@/features/analytics/types";
-import { pick, useUrlState } from "@/hooks/use-url-state";
-import { useSale, useSales } from "../hooks/use-sales";
-import { RefundSaleDialog } from "./refund-sale-dialog";
-import { VoidSaleDialog } from "./void-sale-dialog";
+import { salesService } from "@/features/register/services/sales.service";
+import { ApiError } from "@/lib/api/client";
+import { DURATION, SPRING } from "@/lib/motion";
+import { salesKey, useNewestSale, useSales } from "../hooks/use-sales";
+import { useSalesFilters } from "../hooks/use-sales-filters";
+import { DEFAULT_PERIOD, includesToday, periodPhrase, PERIODS, toApiFilters, toDateKey } from "../lib/filters";
+import { ExportSalesButton } from "./export-sales-button";
+import { ReceiptLookup } from "./receipt-lookup";
+import { SaleSheet } from "./sale-sheet";
+import { SalesFilterBar } from "./sales-filters";
+import { SalesList } from "./sales-list";
+import { SalesPagination } from "./sales-pagination";
+import { SalesEmpty, SalesError, SalesListSkeleton } from "./sales-states";
+import { SalesSummary } from "./sales-summary";
 
-type Range = SalesPageRange;
-
-/** The periods, in order, with how many days each covers (today included). */
-const RANGES: { value: Range; label: string; days?: number; empty: string }[] = [
-  { value: "today", label: "Today", days: 1, empty: "today" },
-  { value: "week", label: "7 days", days: 7, empty: "in the last 7 days" },
-  { value: "month", label: "30 days", days: 30, empty: "in the last 30 days" },
-  { value: "quarter", label: "90 days", days: 90, empty: "in the last 90 days" },
-  { value: "all", label: "All time", empty: "yet" },
-];
-
-/** Start of today (local time), or of the first day of the period. */
-function rangeStart(range: Range) {
-  const days = RANGES.find((r) => r.value === range)?.days;
-  if (!days) return undefined;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - (days - 1));
-  return start.toISOString();
-}
-
-const STATUS_ITEMS = [
-  { value: "ALL", label: "All statuses" },
-  ...(Object.keys(STATUS_LABELS) as SaleStatus[]).map((s) => ({ value: s, label: STATUS_LABELS[s] })),
-];
-
-/** Past sales: find one, see its receipt, print it again. Employees see their own. */
+/**
+ * Past sales: find one, see its receipt, reprint it, refund or void it.
+ * Employees see their own. Every filter, the page and the open receipt live
+ * in the URL. While the view includes today it watches for new sales: on page
+ * 1 at the top they slide in; anywhere else a "N new sales" pill offers them,
+ * so the list never moves under someone reading it.
+ */
 export function SalesView() {
   const { data: me } = useMe();
   const isAdmin = me?.role === "ADMIN";
-  // A link (e.g. a dashboard card) can open a period with `?range=`.
-  const { get } = useUrlState();
-  const [range, setRange] = useState<Range>(() =>
-    pick(
-      get("range"),
-      RANGES.map((r) => r.value),
-      "today",
-    ),
-  );
-  const [status, setStatus] = useState<SaleStatus | "ALL">("ALL");
-  const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const reduce = useReducedMotion();
+  const searchParams = useSearchParams();
+  const sales = useSalesFilters();
+  const { filters, page, pageSize, openSaleId } = sales;
+  const api = useMemo(() => toApiFilters(filters, isAdmin), [filters, isAdmin]);
+  const viewKey = JSON.stringify(api);
 
-  const { data, isLoading } = useSales({
-    page,
-    from: rangeStart(range),
-    status: status === "ALL" ? undefined : status,
-  });
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const list = useSales({ ...api, page, pageSize });
+  const listRef = useRef<HTMLDivElement>(null);
+  const settled = list.data && !list.isPlaceholderData ? list.data : null;
+  const newest = useNewestSale(api, !!settled && includesToday(filters));
+  const newCount =
+    settled && newest.data && newest.dataUpdatedAt > list.dataUpdatedAt
+      ? Math.max(0, newest.data.total - settled.total)
+      : 0;
+
+  // Rows newer than the top one we had before get a highlight when they
+  // arrive (same filters only: a filter change isn't "new sales").
+  const topNo = settled?.items[0]?.receiptNo ?? null;
+  const [seen, setSeen] = useState({ top: topNo, key: viewKey });
+  const [highlightAbove, setHighlightAbove] = useState<number | null>(null);
+  if (topNo !== seen.top || viewKey !== seen.key) {
+    setSeen({ top: topNo, key: viewKey });
+    setHighlightAbove(
+      viewKey === seen.key && seen.top !== null && topNo !== null && topNo > seen.top && page === 1 ? seen.top : null,
+    );
+  }
+
+  const listInView = () => (listRef.current?.getBoundingClientRect().top ?? 0) >= 0;
+  const scrollToList = () =>
+    listRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+
+  // On page 1 with the list's top in view, new sales just come in.
+  const { refetch } = list;
+  useEffect(() => {
+    if (newCount > 0 && page === 1 && listInView()) void refetch();
+  }, [newCount, page, refetch]);
+
+  function showNew() {
+    scrollToList();
+    if (page !== 1) sales.setPage(1);
+    else void list.refetch();
+  }
+
+  // "5 min ago" moves on by itself.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Reprint straight from a row: fetch the full sale (or reuse it), then print.
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const printer = useReceiptPrinter();
+  const [reprintingId, setReprintingId] = useState<string | null>(null);
+  async function reprint(id: string) {
+    setReprintingId(id);
+    try {
+      const sale = await queryClient.fetchQuery({
+        queryKey: [...salesKey, "detail", id],
+        queryFn: () => salesService.get(session!.accessToken, id),
+      });
+      printer.print(sale, { reprint: true });
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Couldn't load the receipt to print.");
+    } finally {
+      setReprintingId(null);
+    }
+  }
+
+  const hrefWith = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
+    const query = next.toString();
+    return query ? `?${query}` : "?";
+  };
+
+  const otherFilters = !!(filters.status || filters.cashier || filters.method);
+  const presetIndex = PERIODS.findIndex((p) => p.value === filters.period);
+  const longer =
+    filters.period !== "custom" && filters.period !== "all" ? PERIODS[presetIndex + 1]?.value : undefined;
+  const switching = list.isPlaceholderData && list.isFetching;
 
   return (
-    <div>
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Sales"
-        description={isAdmin ? "Every sale, newest first. Open one to see or reprint its receipt." : "Your sales, newest first."}
+        description={isAdmin ? "Every sale, newest first. Open one to see, reprint or refund it." : "Your sales, newest first."}
+        action={<ExportSalesButton filters={api} fileLabel={`${toDateKey(new Date())}-${filters.period}`} />}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <ToggleGroup
-          variant="outline"
-          spacing={0}
-          value={[range]}
-          onValueChange={(value) => {
-            if (!value[0]) return;
-            setRange(value[0] as Range);
-            setPage(1);
-          }}
-          aria-label="Period"
-        >
-          {RANGES.map((r) => (
-            <ToggleGroupItem key={r.value} value={r.value} className="px-3">
-              {r.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <Select
-          items={STATUS_ITEMS}
-          value={status}
-          onValueChange={(value) => {
-            if (!value) return;
-            setStatus(value as SaleStatus | "ALL");
-            setPage(1);
-          }}
-        >
-          <SelectTrigger className="w-40" aria-label="Status">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {STATUS_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <ReceiptLookup isAdmin={isAdmin} onFound={setOpenId} />
+      <SalesFilterBar
+        filters={filters}
+        onChange={sales.setFilters}
+        onClear={sales.clearFilters}
+        isAdmin={isAdmin}
+        activeCount={sales.activeCount}
+        trailing={<ReceiptLookup isAdmin={isAdmin} onFound={sales.openSale} />}
+      />
+
+      <SalesSummary filters={api} status={filters.status} onStatus={(status) => sales.setFilters({ status })} />
+
+      <div ref={listRef} className="relative flex scroll-mt-4 flex-col gap-3">
+        {/* Progress line while the next page or filter loads over this one. */}
+        <div className="relative h-0.5 overflow-hidden rounded-full" aria-hidden>
+          <AnimatePresence>
+            {switching && (
+              <motion.div
+                key="loading"
+                className="absolute inset-0 bg-muted"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <div className="cafton-indeterminate absolute inset-y-0 left-0 w-1/3 rounded-full bg-primary" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* New sales arrived while reading further down: offer them, don't push them in. */}
+        <AnimatePresence>
+          {newCount > 0 && (
+            <motion.div
+              key="new"
+              className="pointer-events-none sticky top-2 z-20 -mb-11 flex justify-center"
+              initial={{ opacity: 0, y: -16, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.95 }}
+              transition={SPRING}
+            >
+              <Button size="sm" className="pointer-events-auto rounded-full shadow-md" onClick={showNew}>
+                <ArrowUp data-icon="inline-start" />
+                {newCount} new {newCount === 1 ? "sale" : "sales"}
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {list.isLoading ? (
+          <SalesListSkeleton />
+        ) : list.isError && !list.data ? (
+          <SalesError onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        ) : !list.data || list.data.items.length === 0 ? (
+          <SalesEmpty
+            title={otherFilters ? "No sales match these filters" : `No sales ${periodPhrase(filters)}`}
+            description={
+              otherFilters
+                ? `Nothing ${periodPhrase(filters)} with these filters. Try removing one.`
+                : "Sales rung up on the Register show here as they happen."
+            }
+            onClear={otherFilters || filters.period === "custom" ? sales.clearFilters : undefined}
+            onLonger={longer ? () => sales.setFilters({ period: longer }) : undefined}
+            showRegister={filters.period === DEFAULT_PERIOD && !otherFilters}
+          />
+        ) : (
+          <motion.div
+            className="flex flex-col gap-4"
+            animate={{ opacity: switching ? 0.55 : 1 }}
+            transition={{ duration: DURATION.fast }}
+          >
+            <SalesList
+              sales={list.data.items}
+              showCashier={isAdmin}
+              openId={openSaleId}
+              hrefFor={(id) => hrefWith({ sale: id })}
+              highlightAbove={highlightAbove}
+              onReprint={(id) => void reprint(id)}
+              reprintingId={reprintingId}
+              now={now}
+            />
+            <SalesPagination
+              page={page}
+              pageSize={pageSize}
+              total={list.data.total}
+              hrefFor={(p) => hrefWith({ page: p > 1 ? String(p) : null, sale: null })}
+              onPage={(p) => {
+                sales.setPage(p);
+                scrollToList();
+              }}
+              onPageSize={sales.setPageSize}
+            />
+          </motion.div>
+        )}
       </div>
 
-      {isLoading ? (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : !data || data.items.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ReceiptText />
-            </EmptyMedia>
-            <EmptyTitle>No sales {RANGES.find((r) => r.value === range)?.empty}</EmptyTitle>
-            <EmptyDescription>Sales rung up on the Register show here.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Receipt</TableHead>
-                  <TableHead>When</TableHead>
-                  {isAdmin && <TableHead>Cashier</TableHead>}
-                  <TableHead className="hidden sm:table-cell">Paid by</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((sale) => (
-                  <SaleRow key={sale.id} sale={sale} showCashier={isAdmin} onOpen={() => setOpenId(sale.id)} />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          {pages > 1 && (
-            <div className="mt-3 flex items-center justify-end gap-2 text-sm text-muted-foreground">
-              <Button size="icon-sm" variant="outline" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                <ChevronLeft />
-              </Button>
-              Page {page} of {pages}
-              <Button size="icon-sm" variant="outline" aria-label="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                <ChevronRight />
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-
-      <SaleSheet id={openId} onOpenChange={(open) => !open && setOpenId(null)} />
+      <SaleSheet id={openSaleId} siblings={list.data?.items.map((s) => s.id) ?? []} onNavigate={sales.openSale} />
+      {printer.printArea}
     </div>
-  );
-}
-
-/**
- * Finds a sale by its receipt number: typed, or scanned off the receipt's
- * barcode (a USB scanner types the digits and presses Enter). Ignores the
- * period and status filters, since a returned receipt can be from any day.
- */
-function ReceiptLookup({ isAdmin, onFound }: { isAdmin: boolean; onFound: (id: string) => void }) {
-  const { data: session } = useSession();
-  const [value, setValue] = useState("");
-  const [looking, setLooking] = useState(false);
-
-  async function lookUp() {
-    const receiptNo = value.trim().replace(/^#/, "");
-    if (!receiptNo || looking) return;
-    if (!/^\d+$/.test(receiptNo)) {
-      toast.error("Receipt numbers are digits only, like 000123.");
-      return;
-    }
-    setLooking(true);
-    try {
-      const sale = await salesService.getByReceiptNo(session!.accessToken, receiptNo);
-      onFound(sale.id);
-      setValue("");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        toast.error(`No receipt #${receiptNo.padStart(6, "0")}${isAdmin ? "" : " among your sales"}.`);
-      } else {
-        toast.error(error instanceof ApiError ? error.message : "Couldn't look that up. Check your connection.");
-      }
-    } finally {
-      setLooking(false);
-    }
-  }
-
-  return (
-    <InputGroup className="w-full sm:ml-auto sm:w-64">
-      <InputGroupInput
-        value={value}
-        inputMode="numeric"
-        placeholder="Scan or type a receipt no."
-        aria-label="Find a receipt by number"
-        onChange={(event) => setValue(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            void lookUp();
-          }
-        }}
-      />
-      <InputGroupAddon>
-        <ScanBarcode />
-      </InputGroupAddon>
-    </InputGroup>
-  );
-}
-
-function SaleRow({ sale, showCashier, onOpen }: { sale: SaleSummary; showCashier: boolean; onOpen: () => void }) {
-  return (
-    <TableRow className="cursor-pointer" onClick={onOpen}>
-      <TableCell className="font-medium tabular-nums">
-        <Button variant="link" size="sm" className="h-auto p-0 text-foreground" onClick={onOpen}>
-          #{formatReceiptNo(sale.receiptNo)}
-        </Button>
-      </TableCell>
-      <TableCell className="text-muted-foreground">{formatDateTime(sale.createdAt)}</TableCell>
-      {showCashier && <TableCell>{sale.cashier.name}</TableCell>}
-      <TableCell className="hidden text-muted-foreground sm:table-cell">
-        {sale.paymentMethods.map((m) => PAYMENT_LABELS[m]).join(" + ")}
-      </TableCell>
-      <TableCell>
-        {sale.status === "COMPLETED" ? (
-          <span className="text-muted-foreground">{STATUS_LABELS[sale.status]}</span>
-        ) : (
-          <Badge variant={sale.status === "VOIDED" ? "destructive" : "secondary"}>{STATUS_LABELS[sale.status]}</Badge>
-        )}
-      </TableCell>
-      <TableCell className="text-right font-medium tabular-nums">{formatCentavos(sale.total)}</TableCell>
-    </TableRow>
-  );
-}
-
-/** One sale's receipt, as it prints, with Reprint — and for admins, Void and Refund. */
-function SaleSheet({ id, onOpenChange }: { id: string | null; onOpenChange: (open: boolean) => void }) {
-  const { data: sale, isLoading } = useSale(id);
-  const { data: settings } = useStoreSettings();
-  const { data: me } = useMe();
-  const { paperWidth } = usePrinterPrefs();
-  const printer = useReceiptPrinter();
-  const [voiding, setVoiding] = useState(false);
-  const [refunding, setRefunding] = useState(false);
-  const isAdmin = me?.role === "ADMIN";
-  const canVoid = isAdmin && sale?.status === "COMPLETED";
-  const canRefund = isAdmin && (sale?.status === "COMPLETED" || sale?.status === "PARTIALLY_REFUNDED");
-
-  /** Say what to hand back, and offer the updated receipt. */
-  function changed(updated: Sale, message: string) {
-    toast.success(message, {
-      action: { label: "Print receipt", onClick: () => printer.print(updated, { reprint: true }) },
-    });
-  }
-
-  return (
-    <Sheet open={!!id} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-        <SheetHeader className="border-b">
-          <SheetTitle>{sale ? `Receipt #${formatReceiptNo(sale.receiptNo)}` : "Receipt"}</SheetTitle>
-          <SheetDescription>{sale ? `${formatDateTime(sale.createdAt)} · ${sale.cashier.name}` : " "}</SheetDescription>
-        </SheetHeader>
-        <div className="flex-1 overflow-y-auto bg-muted p-4">
-          {isLoading || !sale || !settings ? (
-            <Skeleton className="mx-auto h-96 w-[72mm]" />
-          ) : (
-            <Receipt sale={sale} store={settings.store} paperWidth={paperWidth} className="mx-auto p-3 shadow-sm" />
-          )}
-        </div>
-        <SheetFooter className="border-t">
-          {(canVoid || canRefund) && (
-            <div className="flex gap-2">
-              {canRefund && (
-                <Button variant="outline" className="flex-1" onClick={() => setRefunding(true)}>
-                  <Undo2 data-icon="inline-start" />
-                  Refund
-                </Button>
-              )}
-              {canVoid && (
-                <Button variant="outline" className="flex-1 text-destructive" onClick={() => setVoiding(true)}>
-                  <Ban data-icon="inline-start" />
-                  Void
-                </Button>
-              )}
-            </div>
-          )}
-          <Button disabled={!sale || !printer.ready} onClick={() => sale && printer.print(sale, { reprint: true })}>
-            <Printer data-icon="inline-start" />
-            Reprint
-          </Button>
-        </SheetFooter>
-        {printer.printArea}
-      </SheetContent>
-
-      <VoidSaleDialog
-        key={voiding ? `void-${sale?.id}` : "void-closed"}
-        sale={voiding && sale ? sale : null}
-        onVoided={(updated) => {
-          setVoiding(false);
-          changed(updated, `Voided. Give back ${formatCentavos(updated.total)}.`);
-        }}
-        onOpenChange={setVoiding}
-      />
-      <RefundSaleDialog
-        key={refunding ? `refund-${sale?.id}-${sale?.refunds.length}` : "refund-closed"}
-        sale={refunding && sale ? sale : null}
-        onRefunded={(updated, amount) => {
-          setRefunding(false);
-          changed(updated, `Refunded. Give back ${formatCentavos(amount)}.`);
-        }}
-        onOpenChange={setRefunding}
-      />
-    </Sheet>
   );
 }
