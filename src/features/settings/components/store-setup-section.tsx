@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,8 +16,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api/client";
+import { DURATION, EASE } from "@/lib/motion";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { catalogKey } from "@/features/products/hooks/use-products";
 import { formatDateTime } from "@/features/products/lib/format";
@@ -45,11 +48,16 @@ const SWITCHES: Record<Key, { label: string; detail: string; on: string; off: st
  * How the store sells: two switches, in the database, changed only by admins
  * here. Each change is confirmed first and applies from the next sale; past
  * sales and their receipts keep what they were rung up with.
+ *
+ * Motion: while a change saves, a spinner sits by its switch; once saved, the
+ * row flashes and "Last changed" cross-fades to the new line.
  */
 export function StoreSetupSection({ settings }: { settings: StoreSettings }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<{ key: Key; value: boolean } | null>(null);
+  // The row just changed: flashed once (`n` restarts the flash for a second change to the same row).
+  const [flash, setFlash] = useState<{ key: Key; n: number } | null>(null);
 
   const change = useMutation({
     mutationFn: (input: Partial<StoreSetup>) => settingsService.updateSetup(session!.accessToken, input),
@@ -69,6 +77,7 @@ export function StoreSetupSection({ settings }: { settings: StoreSettings }) {
         onSuccess: () => {
           toast.success(`${SWITCHES[key].label}: ${value ? "on" : "off"}. It applies from the next sale.`);
           setConfirming(null);
+          setFlash((f) => ({ key, n: (f?.n ?? 0) + 1 }));
         },
         onError: (error) =>
           toast.error(error instanceof ApiError ? error.message : "Couldn't change the setting. Please try again."),
@@ -87,16 +96,40 @@ export function StoreSetupSection({ settings }: { settings: StoreSettings }) {
         <CardTitle>Store setup</CardTitle>
         <CardDescription>
           How the store sells. Changes apply from the next sale; past sales keep what they were rung up with.
-          <span className="mt-1 block text-xs">{lastChanged}</span>
+          <span className="mt-1 grid text-xs">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={lastChanged}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: DURATION.base, ease: EASE }}
+                className="col-start-1 row-start-1"
+              >
+                {lastChanged}
+              </motion.span>
+            </AnimatePresence>
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col divide-y">
         {(Object.keys(SWITCHES) as Key[]).map((key) => (
-          <Field key={key} orientation="horizontal" className="py-4 first:pt-0 last:pb-0">
+          <Field key={key} orientation="horizontal" className="relative py-4 first:pt-0 last:pb-0">
+            {flash?.key === key && (
+              <motion.span
+                key={flash.n}
+                aria-hidden
+                className="pointer-events-none absolute -inset-x-2 inset-y-1 rounded-xl bg-primary/10"
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 0 }}
+                transition={{ duration: 1.2, delay: 0.3 }}
+              />
+            )}
             <FieldContent>
               <FieldLabel htmlFor={`setup-${key}`}>{SWITCHES[key].label}</FieldLabel>
               <FieldDescription>{SWITCHES[key].detail}</FieldDescription>
             </FieldContent>
+            {change.isPending && confirming?.key === key && <Spinner aria-label="Saving" />}
             <Switch
               id={`setup-${key}`}
               checked={settings[key]}

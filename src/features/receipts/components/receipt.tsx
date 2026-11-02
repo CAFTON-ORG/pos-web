@@ -52,7 +52,7 @@ export function Receipt({
   paperWidth,
   reprint = false,
   sample = false,
-  highlight = null,
+  highlight,
   className,
 }: {
   sale: Sale;
@@ -61,7 +61,10 @@ export function Receipt({
   reprint?: boolean;
   /** A preview or test print: marked so it can't pass for a real receipt. */
   sample?: boolean;
-  /** Outlines one part (previews only): the one being edited. */
+  /**
+   * Previews only: the part being edited, outlined (null: none right now). When given at all, every
+   * part is marked so the outline fades between them; left out (printing, the Register), nothing is.
+   */
   highlight?: ReceiptPart | null;
   className?: string;
 }) {
@@ -79,7 +82,8 @@ export function Receipt({
   // Under a title like "SALES INVOICE", the number is just "No."; "Receipt #" would contradict it.
   const numberLabel = store.invoiceTitle ? "No. " : "Receipt #";
   const registration = store.invoiceNotice || store.providerDetails || store.ptuNo || store.ptuDateIssued;
-  const at = (part: ReceiptPart) => (highlight === part ? { "data-highlighted": true } : {});
+  const at = (part: ReceiptPart) =>
+    highlight === undefined ? {} : { "data-receipt-part": part, ...(highlight === part && { "data-highlighted": true }) };
 
   return (
     <div
@@ -88,8 +92,14 @@ export function Receipt({
         // The printable width of each roll, leaving the printer's margins.
         narrow ? "w-[48mm] text-[10px]" : "w-[72mm] text-[11.5px]",
         // The receipt is always white paper whatever the theme, so its preview highlight has a fixed color.
+        // Each part holds the highlight behind it at opacity 0; the edited one fades it in (opacity only).
         // eslint-disable-next-line no-restricted-syntax
-        "[&_[data-highlighted]]:rounded-xs [&_[data-highlighted]]:bg-sky-100 [&_[data-highlighted]]:outline-2 [&_[data-highlighted]]:outline-offset-1 [&_[data-highlighted]]:outline-sky-600",
+        "[&_div[data-receipt-part]]:relative [&_div[data-receipt-part]]:isolate [&_div[data-receipt-part]]:after:pointer-events-none [&_div[data-receipt-part]]:after:absolute [&_div[data-receipt-part]]:after:-inset-0.5 [&_div[data-receipt-part]]:after:-z-10 [&_div[data-receipt-part]]:after:rounded-xs [&_div[data-receipt-part]]:after:bg-sky-100 [&_div[data-receipt-part]]:after:outline-2 [&_div[data-receipt-part]]:after:outline-sky-600 [&_div[data-receipt-part]]:after:opacity-0 [&_div[data-receipt-part]]:after:transition-opacity [&_div[data-receipt-part]]:after:duration-200",
+        // Two attributes, so it outranks the opacity-0 above whatever order the CSS comes out in.
+        "[&_div[data-receipt-part][data-highlighted]]:after:opacity-100",
+        // An image can't hold a ::after, so the logo is outlined directly.
+        // eslint-disable-next-line no-restricted-syntax
+        "[&_img[data-highlighted]]:rounded-xs [&_img[data-highlighted]]:outline-2 [&_img[data-highlighted]]:outline-offset-1 [&_img[data-highlighted]]:outline-sky-600",
         className,
       )}
     >

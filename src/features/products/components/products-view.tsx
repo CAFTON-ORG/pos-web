@@ -1,7 +1,8 @@
 "use client";
 
 import { Boxes, Package, Tags } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsList } from "@/components/ui/tabs";
+import { MotionTabs, MotionTabsContent, MotionTabsTrigger } from "@/components/shared/motion/motion-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { pick, useUrlState } from "@/hooks/use-url-state";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
@@ -16,7 +17,8 @@ type Tab = (typeof TABS)[number];
  * The catalog, its stock and its categories. Everyone signed in sees products
  * and categories; the Inventory tab needs INVENTORY_VIEW, and each action
  * inside it its own permission. The open tab and every tab's filters live in
- * the URL, so refresh, Back and shared links keep the view.
+ * the URL, so refresh, Back and shared links keep the view. The tabs move like
+ * every other tabbed page (`MotionTabs`): the pill glides, panels slide in.
  */
 export function ProductsView() {
   const { ready, canViewInventory, canManageCatalog } = useCatalogAccess();
@@ -39,40 +41,40 @@ export function ProductsView() {
         }
       />
 
-      <Tabs value={tab} onValueChange={(value) => openTab(value as Tab)}>
+      <MotionTabs value={tab} order={TABS} onValueChange={(value) => openTab(value as Tab)}>
         <TabsList>
-          <TabsTrigger value="products" className="px-3">
+          <MotionTabsTrigger value="products" className="px-3">
             <Package />
             Products
-          </TabsTrigger>
+          </MotionTabsTrigger>
           {canViewInventory && (
-            <TabsTrigger value="inventory" className="px-3">
+            <MotionTabsTrigger value="inventory" className="px-3">
               <Boxes />
               Inventory
-            </TabsTrigger>
+            </MotionTabsTrigger>
           )}
-          <TabsTrigger value="categories" className="px-3">
+          <MotionTabsTrigger value="categories" className="px-3">
             <Tags />
             Categories
-          </TabsTrigger>
+          </MotionTabsTrigger>
         </TabsList>
-        <TabsContent value="products" className="pt-2">
+        <MotionTabsContent value="products" className="pt-2">
           <ProductsTab />
-        </TabsContent>
+        </MotionTabsContent>
         {canViewInventory && (
-          <TabsContent value="inventory" className="pt-2">
+          <MotionTabsContent value="inventory" className="pt-2">
             <InventoryTab />
-          </TabsContent>
+          </MotionTabsContent>
         )}
-        <TabsContent value="categories" className="pt-2">
+        <MotionTabsContent value="categories" className="pt-2">
           <CategoriesTab
             onShowProducts={(categoryId) =>
               // The Products tab, showing just this category (and only that filter).
               update({ tab: null, category: categoryId, status: null, q: null, page: null }, { push: true })
             }
           />
-        </TabsContent>
-      </Tabs>
+        </MotionTabsContent>
+      </MotionTabs>
     </div>
   );
 }
