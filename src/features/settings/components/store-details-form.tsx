@@ -1,7 +1,17 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
-import { ChevronDown, Eye, MonitorSmartphone, Receipt as ReceiptIcon, ScrollText, Settings2, Store } from "lucide-react";
+import { AnimatePresence, motion, useAnimate } from "motion/react";
+import {
+  Check,
+  ChevronDown,
+  Eye,
+  MonitorSmartphone,
+  Receipt as ReceiptIcon,
+  ScrollText,
+  Settings2,
+  Store,
+} from "lucide-react";
 import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,9 +27,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsList } from "@/components/ui/tabs";
+import { MotionTabs, MotionTabsContent, MotionTabsTrigger } from "@/components/shared/motion/motion-tabs";
+import { Spinner } from "@/components/ui/spinner";
+import { AnimatedNumber } from "@/components/shared/motion/animated-number";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { ApiError } from "@/lib/api/client";
 import { useLeaveGuard } from "@/lib/leave-guard";
+import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
@@ -226,6 +241,15 @@ export function StoreDetailsTabs({
   const [saved, setSaved] = useState(settings.store);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Fields a Discard just put back, flashed so it's clear what was undone.
+  const [scope, animateFields] = useAnimate<HTMLDivElement>();
+
+  // ✓ Saved shows on the tab just saved for a moment before its save bar leaves.
+  const [justSaved, setJustSaved] = useState<Section | null>(null);
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(savedTimer.current), []);
+  // From lg up the save bar only shows with changes; below it's always there (with Preview).
+  const wide = useMediaQuery("(min-width: 1024px)");
 
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(schema),
@@ -359,6 +383,9 @@ export function StoreDetailsTabs({
         settle(store, fields);
         if (section === "store") setLogo({ fileId: store.logoFileId, url: store.logoUrl });
         setConflict(null);
+        setJustSaved(section);
+        clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => setJustSaved(null), 1500);
         toast.success("Saved. New receipts will show it.");
       },
       onError: (error) => {
@@ -369,7 +396,15 @@ export function StoreDetailsTabs({
   }
 
   function discard(section: Section) {
+    const undone = SECTION_FIELDS[section].filter((key) => dirtyFields[key]);
     for (const key of SECTION_FIELDS[section]) resetField(key);
+    // A short fade on each field that went back, so it's clear what Discard undid.
+    if (undone.length > 0) {
+      const targets = scope.current?.querySelectorAll(
+        undone.map((key) => `[data-part="${key}"] :is(input, textarea, [role="switch"])`).join(", "),
+      );
+      if (targets?.length) void animateFields(targets, { opacity: [0.3, 1] }, { duration: 0.45, ease: EASE });
+    }
     if (section === "store") {
       logoUpload.cancel();
       setLogo({ fileId: saved.logoFileId, url: saved.logoUrl });
@@ -427,17 +462,29 @@ export function StoreDetailsTabs({
           >
             <FieldGroup>{fields}</FieldGroup>
             {extra}
-            {conflict?.section === name && (
-              <ConflictNotice
-                conflict={conflict}
-                saving={save.isPending}
-                onTakeTheirs={() => discard(name)}
-                onKeepMine={() => void saveSection(name)}
-              />
-            )}
+            <AnimatePresence initial={false}>
+              {conflict?.section === name && (
+                <motion.div
+                  key="conflict"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: DURATION.base, ease: EASE }}
+                >
+                  <ConflictNotice
+                    conflict={conflict}
+                    saving={save.isPending}
+                    onTakeTheirs={() => discard(name)}
+                    onKeepMine={() => void saveSection(name)}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
             <SaveBar
               changes={changes(name)}
               saving={save.isPending || logoUpload.uploading}
+              justSaved={justSaved === name}
+              wide={wide}
               onDiscard={() => discard(name)}
               onPreview={() => setPreviewOpen(true)}
             />
@@ -488,21 +535,40 @@ export function StoreDetailsTabs({
   const tabTrigger = (value: SettingsTab, icon: ReactNode, label: string) => {
     const unsaved = isSection(value) ? changes(value) : 0;
     return (
-      <TabsTrigger value={value} className="px-3 pointer-coarse:px-4">
+      <MotionTabsTrigger value={value} className="px-3 pointer-coarse:px-4">
         {icon}
         {label}
-        {unsaved > 0 && (
-          <Badge>
-            {unsaved}
-            <span className="sr-only"> unsaved {unsaved === 1 ? "change" : "changes"}</span>
-          </Badge>
-        )}
-      </TabsTrigger>
+        <AnimatePresence initial={false}>
+          {unsaved > 0 && (
+            <motion.span
+              key="unsaved"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ duration: DURATION.fast }}
+              className="flex"
+            >
+              <Badge className="tabular-nums">
+                {/* The number pops a little each time it changes. */}
+                <motion.span key={unsaved} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={SPRING}>
+                  {unsaved}
+                </motion.span>
+                <span className="sr-only"> unsaved {unsaved === 1 ? "change" : "changes"}</span>
+              </Badge>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </MotionTabsTrigger>
     );
   };
 
   return (
-    <Tabs value={tab} onValueChange={(value) => onTabChange(value as SettingsTab)}>
+    <MotionTabs
+      ref={scope}
+      value={tab}
+      order={SETTINGS_TABS}
+      onValueChange={(value) => onTabChange(value as SettingsTab)}
+    >
       {/* Edits are kept when switching tabs; a badge counts each tab's unsaved ones. Scrolls sideways on phones. */}
       <div className="-mx-1 overflow-x-auto px-1 pb-1">
         <TabsList aria-label="Settings sections" className="pointer-coarse:h-11!">
@@ -514,7 +580,7 @@ export function StoreDetailsTabs({
         </TabsList>
       </div>
 
-      <TabsContent value="store" className="pt-2">
+      <MotionTabsContent value="store" className="pt-2">
         {section(
           "store",
           "Store",
@@ -540,9 +606,9 @@ export function StoreDetailsTabs({
             </div>
           </>,
         )}
-      </TabsContent>
+      </MotionTabsContent>
 
-      <TabsContent value="receipt" className="pt-2">
+      <MotionTabsContent value="receipt" className="pt-2">
         {section(
           "receipt",
           "Receipt",
@@ -556,9 +622,9 @@ export function StoreDetailsTabs({
             {textField("receiptFooter", "Message at the bottom", { rows: 2, placeholder: DEFAULT_RECEIPT_FOOTER })}
           </>,
         )}
-      </TabsContent>
+      </MotionTabsContent>
 
-      <TabsContent value="bir" className="pt-2">
+      <MotionTabsContent value="bir" className="pt-2">
         {section(
           "bir",
           "BIR registration",
@@ -603,23 +669,31 @@ export function StoreDetailsTabs({
               <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open:rotate-180" />
             </CollapsibleTrigger>
             <CollapsibleContent>
+              {/* Mounted on open, so the items come in one after another each time (no height animation). */}
               <ul className="flex list-disc flex-col gap-1 px-4 pb-3 pl-8 text-sm text-muted-foreground">
-                {ACCOUNTANT_CHECKLIST.map((item) => (
-                  <li key={item}>{item}</li>
+                {ACCOUNTANT_CHECKLIST.map((item, i) => (
+                  <motion.li
+                    key={item}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: DURATION.base, ease: EASE, delay: i * 0.05 }}
+                  >
+                    {item}
+                  </motion.li>
                 ))}
               </ul>
             </CollapsibleContent>
           </Collapsible>,
         )}
-      </TabsContent>
+      </MotionTabsContent>
 
-      <TabsContent value="setup" className="pt-2">
+      <MotionTabsContent value="setup" className="pt-2">
         <StoreSetupSection settings={settings} />
-      </TabsContent>
+      </MotionTabsContent>
 
-      <TabsContent value="device" className="pt-2">
+      <MotionTabsContent value="device" className="pt-2">
         {device}
-      </TabsContent>
+      </MotionTabsContent>
 
       {/* Phones and tablets: the preview is a sheet, opened from the bar at the bottom. */}
       <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
@@ -633,7 +707,7 @@ export function StoreDetailsTabs({
         </SheetContent>
       </Sheet>
       {printer.printArea}
-    </Tabs>
+    </MotionTabs>
   );
 }
 
@@ -689,49 +763,104 @@ function ConflictNotice({
   );
 }
 
+const popIn = {
+  initial: { opacity: 0, scale: 0.9 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.9 },
+  transition: { duration: DURATION.fast },
+};
+
 /**
  * Sticks to the bottom of the tab: how many changes, Discard and Save once
- * there are some. On phones and tablets it's always there, with the Preview.
+ * there are some. On phones and tablets it's always there, with the Preview;
+ * from lg up it slides in with the first change and away once saved, after
+ * showing ✓ Saved for a moment. Saving starts on the click; only the
+ * confirmation animates.
  */
 function SaveBar({
   changes,
   saving,
+  justSaved,
+  wide,
   onDiscard,
   onPreview,
 }: {
   changes: number;
   saving: boolean;
+  justSaved: boolean;
+  wide: boolean;
   onDiscard: () => void;
   onPreview: () => void;
 }) {
+  const visible = !wide || changes > 0 || justSaved;
+  const status =
+    changes === 0 ? (
+      "All changes saved"
+    ) : (
+      <>
+        <AnimatedNumber value={changes} format={String} duration={0.3} /> unsaved{" "}
+        {changes === 1 ? "change" : "changes"}
+      </>
+    );
+
   return (
-    // Edge to edge of the card (its padding is --card-spacing), so it reads as the card's footer.
-    <div
-      className={cn(
-        "sticky bottom-0 z-10 -mx-(--card-spacing) mt-6 flex flex-wrap items-center justify-between gap-3 border-t bg-card/95 px-(--card-spacing) py-3 backdrop-blur",
-        changes === 0 && "lg:hidden",
+    <AnimatePresence initial={false}>
+      {visible && (
+        // Edge to edge of the card (its padding is --card-spacing), so it reads as the card's footer.
+        <motion.div
+          key="save-bar"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: DURATION.base, ease: EASE }}
+          className="sticky bottom-0 z-10 -mx-(--card-spacing) mt-6 flex flex-wrap items-center justify-between gap-3 border-t bg-card/95 px-(--card-spacing) py-3 backdrop-blur"
+        >
+          <span className="text-sm text-muted-foreground" role="status">
+            {status}
+          </span>
+          <div className="flex gap-2">
+            {!wide && (
+              <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={onPreview}>
+                <Eye data-icon="inline-start" />
+                Preview
+              </Button>
+            )}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {changes > 0 ? (
+                <motion.div key="actions" {...popIn} className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="pointer-coarse:h-11"
+                    disabled={saving}
+                    onClick={onDiscard}
+                  >
+                    Discard
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="pointer-coarse:h-11"
+                    disabled={saving}
+                    aria-keyshortcuts="Control+S Meta+S"
+                  >
+                    {saving && <Spinner data-icon="inline-start" />}
+                    {saving ? "Saving…" : "Save"}
+                  </Button>
+                </motion.div>
+              ) : justSaved ? (
+                <motion.span
+                  key="saved"
+                  {...popIn}
+                  className="flex h-8 items-center gap-1.5 px-2 text-sm font-medium text-success pointer-coarse:h-11"
+                >
+                  <Check className="size-4" />
+                  Saved
+                </motion.span>
+              ) : null}
+            </AnimatePresence>
+          </div>
+        </motion.div>
       )}
-    >
-      {/* Always in the page, so screen readers hear the count change. */}
-      <span className="text-sm text-muted-foreground" role="status">
-        {changes === 0 ? "All changes saved" : changes === 1 ? "1 unsaved change" : `${changes} unsaved changes`}
-      </span>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" className="pointer-coarse:h-11 lg:hidden" onClick={onPreview}>
-          <Eye data-icon="inline-start" />
-          Preview
-        </Button>
-        {changes > 0 && (
-          <>
-            <Button type="button" variant="ghost" className="pointer-coarse:h-11" disabled={saving} onClick={onDiscard}>
-              Discard
-            </Button>
-            <Button type="submit" className="pointer-coarse:h-11" disabled={saving} aria-keyshortcuts="Control+S Meta+S">
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </>
-        )}
-      </div>
-    </div>
+    </AnimatePresence>
   );
 }

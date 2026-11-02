@@ -8,12 +8,54 @@ export type RefundInput = {
   method: PaymentMethod;
 };
 
-export type ListSalesParams = { page: number; status?: SaleStatus; from?: string; to?: string };
+/** What the sales list, its summary and its export are narrowed to. `to` is exclusive. */
+export type SalesFilterParams = {
+  status?: SaleStatus;
+  cashierId?: string;
+  method?: PaymentMethod;
+  from?: string;
+  to?: string;
+};
 
-function toQuery(params: ListSalesParams) {
+export type ListSalesParams = SalesFilterParams & { page: number; pageSize?: number };
+
+/** Totals for the filtered sales, in centavos. `net` = sales minus refunds; voided sales are only counted. */
+export type SalesSummaryTotals = {
+  sales: number;
+  gross: number;
+  refunded: number;
+  refunds: number;
+  net: number;
+  average: number;
+  voided: number;
+  voidedTotal: number;
+};
+
+export type SalesExport = {
+  /** More sales matched than one export holds. */
+  truncated: boolean;
+  rows: {
+    receiptNo: number;
+    createdAt: string;
+    cashier: string;
+    items: number;
+    paymentMethods: PaymentMethod[];
+    status: SaleStatus;
+    subtotal: number;
+    discount: number;
+    vat: number;
+    total: number;
+    refunded: number;
+  }[];
+};
+
+function toQuery(params: SalesFilterParams & { page?: number; pageSize?: number }) {
   const qs = new URLSearchParams();
-  if (params.page > 1) qs.set("page", String(params.page));
+  if (params.page && params.page > 1) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("pageSize", String(params.pageSize));
   if (params.status) qs.set("status", params.status);
+  if (params.cashierId) qs.set("cashierId", params.cashierId);
+  if (params.method) qs.set("method", params.method);
   if (params.from) qs.set("from", params.from);
   if (params.to) qs.set("to", params.to);
   const s = qs.toString();
@@ -24,6 +66,14 @@ export const salesService = {
   /** Newest first. Employees get only their own sales; pos-api decides that. */
   list: (accessToken: string, params: ListSalesParams) =>
     apiClient.get<Paginated<SaleSummary>>(`/api/sales${toQuery(params)}`, { accessToken }),
+
+  /** Totals for the same filters as `list`. Employees get their own sales' totals. */
+  summary: (accessToken: string, filters: SalesFilterParams) =>
+    apiClient.get<SalesSummaryTotals>(`/api/sales/summary${toQuery(filters)}`, { accessToken }),
+
+  /** Every sale matching the filters (up to pos-api's limit), as rows for a spreadsheet. */
+  export: (accessToken: string, filters: SalesFilterParams) =>
+    apiClient.get<SalesExport>(`/api/sales/export${toQuery(filters)}`, { accessToken }),
 
   /**
    * Prices come from pos-api's catalog, not from here. Sending the same

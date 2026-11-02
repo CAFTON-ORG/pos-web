@@ -1,20 +1,18 @@
 "use client";
 
-import { PageHeader } from "@/components/shared/page-header";
-import { useMe } from "@/features/auth/hooks/use-me";
+import { Stagger, StaggerItem } from "@/components/shared/motion/stagger";
+import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
 import { DashboardOverview } from "@/features/dashboard/components/dashboard-overview";
 
+/** Reveals top to bottom once per visit: the header, then each section
+ * (which then reveals its own rows as its data arrives). */
 export default function DashboardPage() {
-  const { data: me } = useMe();
-  const firstName = me?.name.trim().split(/\s+/)[0];
-
   return (
-    <div>
-      <PageHeader
-        title={`Welcome${firstName ? `, ${firstName}` : ""}`}
-        description={me?.role === "ADMIN" ? "Here's how the store is doing." : "Here's how your sales are going."}
-      />
+    <Stagger className="flex flex-col gap-8" childDelay={0.08}>
+      <StaggerItem>
+        <DashboardHeader />
+      </StaggerItem>
       <DashboardOverview />
-    </div>
+    </Stagger>
   );
 }

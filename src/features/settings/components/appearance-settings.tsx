@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { ChevronsUpDown, Lock, Monitor, Moon, PanelLeft, PanelRight, RotateCcw, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
   type Appearance,
 } from "@/lib/appearance";
 import { resetAppearance, setAppearance, useAppearance } from "@/lib/appearance-store";
+import { DURATION, EASE, SPRING } from "@/lib/motion";
 
 const MODES = {
   light: { label: "Light", icon: Sun },
@@ -111,7 +113,9 @@ type Option = {
 /**
  * One setting: a row with its name, the current choice and a preview, which
  * opens the list of choices. Picking one applies it straight away. `indicator`
- * replaces the row's preview when the options don't carry one.
+ * replaces the row's preview when the options don't carry one. When the choice
+ * changes, the row's label cross-fades and its preview pops, so it's clear
+ * which row changed (the whole app restyles at once anyway).
  */
 function SettingRow({
   label,
@@ -141,12 +145,37 @@ function SettingRow({
       >
         <ItemContent className="min-w-0 gap-0">
           <ItemDescription className="text-xs">{label}</ItemDescription>
-          <ItemTitle className="truncate" style={current.style}>
-            {current.label}
+          <ItemTitle className="grid min-w-0" style={current.style}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={current.value}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: DURATION.base, ease: EASE }}
+                className="col-start-1 row-start-1 truncate"
+              >
+                {current.label}
+              </motion.span>
+            </AnimatePresence>
           </ItemTitle>
         </ItemContent>
         <ItemActions className="text-muted-foreground">
-          {indicator ?? current.preview}
+          {/* Pops on a change only: the presence skips the first mount. */}
+          <span className="grid">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={current.value}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={SPRING}
+                className="col-start-1 row-start-1 flex"
+              >
+                {indicator ?? current.preview}
+              </motion.span>
+            </AnimatePresence>
+          </span>
           <ChevronsUpDown className="size-4" />
         </ItemActions>
       </DropdownMenuTrigger>

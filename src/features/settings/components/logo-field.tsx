@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ImageUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { PHOTO_TYPES } from "@/features/products/lib/image";
+import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** The first image among dropped or pasted files, if any. */
@@ -73,12 +75,50 @@ export function LogoField({
           if (image) onPick(image);
         }}
       >
-        {printed && (
-          <div className="flex flex-wrap gap-4">
-            {original && <LogoImage src={original} caption="Your image" />}
-            <LogoImage src={printed} caption={original ? "As the printer prints it" : "Printed logo"} />
-          </div>
-        )}
+        {/* A new logo scales in over the old one; removing it fades it out before the slot empties. */}
+        <AnimatePresence initial={false}>
+          {printed && (
+            <motion.div
+              key="logos"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.base, ease: EASE }}
+              className="flex flex-col gap-2"
+            >
+              <div className="flex flex-wrap gap-4">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {original && <LogoImage key={`original-${original}`} src={original} caption="Your image" />}
+                  <LogoImage
+                    key={`printed-${printed}`}
+                    src={printed}
+                    caption={original ? "As the printer prints it" : "Printed logo"}
+                  />
+                </AnimatePresence>
+              </div>
+              {/* Upload progress as a thin bar (scaleX), as well as the button's text. */}
+              <AnimatePresence>
+                {uploading && (
+                  <motion.div
+                    key="progress"
+                    aria-hidden
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="h-1 w-48 max-w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <motion.div
+                      className="h-full origin-left rounded-full bg-primary"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: (progress ?? 0) / 100 }}
+                      transition={{ duration: DURATION.base, ease: EASE }}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -121,12 +161,19 @@ export function LogoField({
   );
 }
 
-function LogoImage({ src, caption }: { src: string; caption: string }) {
+function LogoImage({ src, caption, ref }: { src: string; caption: string; ref?: Ref<HTMLElement> }) {
   return (
-    <figure className="flex flex-col gap-1">
+    <motion.figure
+      ref={ref}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ duration: DURATION.base, ease: EASE }}
+      className="flex flex-col gap-1"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" className="h-16 max-w-48 rounded border bg-white object-contain p-1" />
       <figcaption className="text-xs text-muted-foreground">{caption}</figcaption>
-    </figure>
+    </motion.figure>
   );
 }

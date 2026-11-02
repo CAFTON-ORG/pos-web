@@ -3,7 +3,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { catalogKey } from "@/features/products/hooks/use-products";
-import { salesService, type ListSalesParams, type RefundInput } from "@/features/register/services/sales.service";
+import {
+  salesService,
+  type ListSalesParams,
+  type RefundInput,
+  type SalesFilterParams,
+} from "@/features/register/services/sales.service";
 import type { Sale } from "@/features/register/types";
 
 /** Prefix key for every sales query. */
@@ -15,6 +20,38 @@ export function useSales(params: ListSalesParams) {
   return useQuery({
     queryKey: [...salesKey, "list", params],
     queryFn: () => salesService.list(session!.accessToken, params),
+    enabled: !!session,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** How often to look for new sales while the view includes today. */
+const WATCH_INTERVAL_MS = 20_000;
+
+/**
+ * Watches for new sales under the same filters without touching the list on
+ * screen: one tiny page (the newest sale and the total), polled while the tab
+ * is visible. The page compares its total with the list's to offer "N new".
+ */
+export function useNewestSale(filters: SalesFilterParams, watch: boolean) {
+  const { data: session } = useSession();
+
+  return useQuery({
+    queryKey: [...salesKey, "newest", filters],
+    queryFn: () => salesService.list(session!.accessToken, { ...filters, page: 1, pageSize: 1 }),
+    enabled: !!session && watch,
+    refetchInterval: watch ? WATCH_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
+  });
+}
+
+/** Totals for the filtered sales (the summary strip). */
+export function useSalesSummary(filters: SalesFilterParams) {
+  const { data: session } = useSession();
+
+  return useQuery({
+    queryKey: [...salesKey, "summary", filters],
+    queryFn: () => salesService.summary(session!.accessToken, filters),
     enabled: !!session,
     placeholderData: keepPreviousData,
   });
@@ -37,6 +74,7 @@ function useAfterChange() {
     queryClient.setQueryData([...salesKey, "detail", sale.id], sale);
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: [...salesKey, "list"] }),
+      queryClient.invalidateQueries({ queryKey: [...salesKey, "summary"] }),
       queryClient.invalidateQueries({ queryKey: catalogKey }),
     ]);
   };

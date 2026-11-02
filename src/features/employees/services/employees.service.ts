@@ -3,6 +3,7 @@ import type { Role, UserStatus } from "@/features/auth/types";
 import type {
   Employee,
   EmployeeListResult,
+  EmployeeStatusCounts,
   InviteEmployeeInput,
   InviteEmployeeResult,
   UpdateEmployeeInput,
@@ -10,14 +11,27 @@ import type {
 
 const BASE = "/api/admin/employees";
 
-export type ListEmployeesParams = { page?: number; search?: string; role?: Role; status?: UserStatus };
+export type EmployeeSortField = "created" | "name" | "lastLogin";
 
-function toQuery({ page, search, role, status }: ListEmployeesParams): string {
+export type ListEmployeesParams = {
+  page?: number;
+  /** Up to 100; the API's default otherwise. */
+  pageSize?: number;
+  search?: string;
+  role?: Role;
+  status?: UserStatus;
+  /** The API's default is newest first. */
+  sort?: EmployeeSortField;
+  dir?: "asc" | "desc";
+};
+
+function toQuery(params: Record<string, string | number | undefined>): string {
   const qs = new URLSearchParams();
-  if (page && page > 1) qs.set("page", String(page));
-  if (search) qs.set("search", search);
-  if (role) qs.set("role", role);
-  if (status) qs.set("status", status);
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "") continue;
+    if (key === "page" && value === 1) continue;
+    qs.set(key, String(value));
+  }
   const s = qs.toString();
   return s ? `?${s}` : "";
 }
@@ -25,6 +39,12 @@ function toQuery({ page, search, role, status }: ListEmployeesParams): string {
 export const employeesService = {
   list: (accessToken: string, params: ListEmployeesParams = {}) =>
     apiClient.get<EmployeeListResult>(`${BASE}${toQuery(params)}`, { accessToken }),
+
+  /** `{ INVITED, ACTIVE, DISABLED }` for the same search and role as the list. */
+  counts: (accessToken: string, params: { search?: string; role?: Role } = {}) =>
+    apiClient.get<EmployeeStatusCounts>(`${BASE}/counts${toQuery(params)}`, { accessToken }),
+
+  get: (accessToken: string, id: string) => apiClient.get<Employee>(`${BASE}/${id}`, { accessToken }),
 
   /** Creates the account as INVITED and emails a set-password link. */
   invite: (accessToken: string, input: InviteEmployeeInput) =>

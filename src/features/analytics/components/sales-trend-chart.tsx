@@ -2,6 +2,7 @@
 
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { useChartHover } from "../hooks/use-chart-hover";
 import { formatCount, formatLongDate, formatPeso, formatPesoCompact, formatShortDate } from "../lib/format";
 import type { DailySales } from "../types";
 import { ChartCard, TooltipValue } from "./chart-card";
@@ -11,6 +12,7 @@ const config = { revenue: { label: "Sales", color: "var(--chart-1)" } } satisfie
 
 export function SalesTrendChart({ data, className }: { data: DailySales[]; className?: string }) {
   const best = data.reduce((top, day) => (day.revenue > top.revenue ? day : top), data[0]);
+  const { animation } = useChartHover();
 
   return (
     <ChartCard
@@ -47,7 +49,9 @@ export function SalesTrendChart({ data, className }: { data: DailySales[]; class
             tickFormatter={formatShortDate}
           />
           <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={formatPesoCompact} />
+          {/* A dashed guide follows the pointer to the day under it. */}
           <ChartTooltip
+            cursor={{ stroke: "var(--color-revenue)", strokeOpacity: 0.35, strokeDasharray: "4 4" }}
             content={
               <ChartTooltipContent
                 indicator="line"
@@ -56,15 +60,15 @@ export function SalesTrendChart({ data, className }: { data: DailySales[]; class
               />
             }
           />
-          {/* No entry animation: switching the range updates the line in place. */}
+          {/* Draws in left to right; on a range switch it morphs to the new line. */}
           <Area
             dataKey="revenue"
             type="monotone"
             fill="url(#fill-revenue)"
             stroke="var(--color-revenue)"
             strokeWidth={2}
-            activeDot={{ r: 4 }}
-            isAnimationActive={false}
+            activeDot={{ r: 5, strokeWidth: 2, className: "stroke-card" }}
+            {...animation}
           />
         </AreaChart>
       </ChartContainer>

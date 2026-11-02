@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Printer } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useWatch, type Control } from "react-hook-form";
-import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { StoreProfile } from "@/features/products/types";
 import { Receipt, type ReceiptPart } from "@/features/receipts/components/receipt";
 import { usePrinterPrefs } from "@/features/receipts/lib/printer-prefs";
 import { SAMPLE_KINDS, SAMPLE_LABELS, sampleSale, type SampleKind } from "@/features/receipts/lib/sample-sale";
 import type { Sale } from "@/features/register/types";
+import { DURATION, EASE } from "@/lib/motion";
+import { PrintTestButton } from "./print-test-button";
 import type { StoreFormValues } from "./store-details-form";
 
 const blankToNull = (value: string | undefined) => (value ?? "").trim() || null;
@@ -18,6 +19,10 @@ const blankToNull = (value: string | undefined) => (value ?? "").trim() || null;
  * The receipt as the edits so far would print it, on this device's roll or the
  * other, for one of a few made-up sales. Shown beside the form on wide screens
  * and in a sheet on smaller ones; both are this.
+ *
+ * Motion: switching the sample cross-fades the receipt; switching the paper
+ * width resizes it (a layout animation) while its text fades back in; the
+ * highlight on the part being edited fades between parts (in `Receipt`).
  */
 export function ReceiptPreview({
   control,
@@ -43,6 +48,7 @@ export function ReceiptPreview({
   const paperWidth = previewWidth ?? devicePaper;
   const [kind, setKind] = useState<SampleKind>("simple");
   const receiptRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
 
   const preview: StoreProfile = {
     ...store,
@@ -67,8 +73,8 @@ export function ReceiptPreview({
 
   // Brings the part being edited into view when the receipt is taller than the panel.
   useEffect(() => {
-    receiptRef.current?.querySelector("[data-highlighted]")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [highlight]);
+    receiptRef.current?.querySelector("[data-highlighted]")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [highlight, reduce]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -105,19 +111,28 @@ export function ReceiptPreview({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <div ref={receiptRef} className="flex justify-center rounded-lg bg-muted p-4">
-        <Receipt
-          sale={sale}
-          store={preview}
-          paperWidth={paperWidth}
-          highlight={highlight}
-          className="p-3 shadow-sm"
-        />
+      <div ref={receiptRef} className="flex justify-center overflow-hidden rounded-lg bg-muted p-4">
+        {/* The paper resizes when the width changes (only then: typing never triggers a layout animation). */}
+        <motion.div
+          layout
+          layoutDependency={paperWidth}
+          transition={{ duration: DURATION.base, ease: EASE }}
+          className="shadow-sm"
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={`${kind}-${paperWidth}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.base, ease: EASE }}
+            >
+              <Receipt sale={sale} store={preview} paperWidth={paperWidth} highlight={highlight} className="p-3" />
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
       </div>
-      <Button variant="outline" className="pointer-coarse:h-11" onClick={() => onTestPrint(sale, preview)}>
-        <Printer data-icon="inline-start" />
-        Print test receipt
-      </Button>
+      <PrintTestButton className="pointer-coarse:h-11" onPrint={() => onTestPrint(sale, preview)} />
       <p className="text-center text-xs text-muted-foreground">
         Prints this sample, edits included, on this device&apos;s {devicePaper} mm printer.
       </p>

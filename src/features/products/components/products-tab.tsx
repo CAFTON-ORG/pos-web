@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, MoreHorizontal, Package, Pencil, Pin, PinOff, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,8 +69,16 @@ export function ProductsTab() {
     dir,
   });
 
-  // `null` = closed, `"new"` = adding, a product = editing it.
-  const [editing, setEditing] = useState<Product | "new" | null>(null);
+  // `null` = closed, `"new"` = adding, a product = editing it. A link can open
+  // the add form with `?new=1` (the dashboard's "Add product").
+  const [editing, setEditing] = useState<Product | "new" | null>(() =>
+    canManageCatalog && get("new") === "1" ? "new" : null,
+  );
+  // Then drop `new` from the URL, so Back or a refresh doesn't reopen it.
+  const newParam = get("new");
+  useEffect(() => {
+    if (newParam) update({ new: null });
+  }, [newParam, update]);
   const [archiving, setArchiving] = useState<Product | null>(null);
   const setProductStatus = useSetProductStatus();
   const { data: pinned } = usePinnedProducts();
