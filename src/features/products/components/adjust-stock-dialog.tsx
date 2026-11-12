@@ -16,7 +16,8 @@ import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useAdjustStock } from "../hooks/use-product-mutations";
 import { formatQuantity, formatSignedQuantity } from "../lib/format";
 import { fromMilli, quantityError, toMilli } from "../lib/quantity";
-import type { AdjustmentInput, InventoryRow } from "../types";
+import type { AdjustmentInput, InventoryRow, StockReasonCode } from "../types";
+import { ReasonCodeSelect } from "./reason-code-select";
 
 type Mode = "COUNT" | "ADJUSTMENT" | "WASTE";
 type Direction = "add" | "remove";
@@ -42,6 +43,7 @@ export function AdjustStockDialog({
   const [direction, setDirection] = useState<Direction>("remove");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState<StockReasonCode | null>(null);
   const [override, setOverride] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -50,7 +52,8 @@ export function AdjustStockDialog({
   const current = toMilli(row.quantity);
 
   const amountProblem = quantityError(amount, unit, { allowZero: mode === "COUNT" });
-  const reasonProblem = reason.trim() ? null : "Say why, so the history makes sense later.";
+  const reasonProblem = reason.trim() ? null : "Add a note, so the history makes sense later.";
+  const codeProblem = reasonCode ? null : "Pick a reason.";
 
   let delta: number | null = null;
   if (!amountProblem) {
@@ -64,7 +67,7 @@ export function AdjustStockDialog({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setSubmitted(true);
-    if (amountProblem || reasonProblem || delta === null || !row) return;
+    if (amountProblem || reasonProblem || codeProblem || delta === null || !row) return;
     if (delta === 0) {
       toast.info("That count matches what's on hand. Nothing to record.");
       return;
@@ -73,11 +76,12 @@ export function AdjustStockDialog({
 
     const input: AdjustmentInput =
       mode === "COUNT"
-        ? { type: "COUNT", countedQty: amount.trim(), reason: reason.trim(), override }
+        ? { type: "COUNT", countedQty: amount.trim(), reason: reason.trim(), reasonCode, override }
         : {
             type: mode,
             quantity: fromMilli(delta, unit.precision),
             reason: reason.trim(),
+            reasonCode,
             override,
           };
 
@@ -173,8 +177,19 @@ export function AdjustStockDialog({
               )}
             </Field>
 
+            <Field data-invalid={submitted && !!codeProblem}>
+              <FieldLabel htmlFor="adjust-reason-code">Reason</FieldLabel>
+              <ReasonCodeSelect
+                id="adjust-reason-code"
+                value={reasonCode}
+                onChange={setReasonCode}
+                invalid={submitted && !!codeProblem}
+              />
+              {submitted && codeProblem && <FieldError>{codeProblem}</FieldError>}
+            </Field>
+
             <Field data-invalid={submitted && !!reasonProblem}>
-              <FieldLabel htmlFor="adjust-reason">Reason</FieldLabel>
+              <FieldLabel htmlFor="adjust-reason">Note</FieldLabel>
               <Input
                 id="adjust-reason"
                 placeholder={mode === "COUNT" ? "Weekly stocktake" : mode === "WASTE" ? "Expired" : "Found in back room"}

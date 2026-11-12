@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 
 /**
  * A thin reading-progress bar along the top edge of the screen: how far the
- * page has scrolled. It stands in for the page's scrollbar, which globals.css
+ * page has scrolled. "The page" is whatever scrolls: the app's main content
+ * panel (`[data-app-scroll]`, md and up) or else the document (phones, sign-in). It stands in for the page's scrollbar, which globals.css
  * hides. The fill is the theme color (blue when the theme is a gray) on a track
  * of the base color, so it follows the device's appearance. It hides on pages
  * that don't scroll (e.g. the Register, whose panels scroll on their own).
@@ -22,29 +23,49 @@ export function ScrollProgress() {
     if (!bar || !fill) return;
 
     let frame = 0;
+    // What's been watched for size changes: the document's body, then each main panel's content.
+    const observer = new ResizeObserver(() => schedule());
+    const watched = new Set<Element>();
+    const watch = (el: Element | null | undefined) => {
+      if (el && !watched.has(el)) {
+        watched.add(el);
+        observer.observe(el);
+      }
+    };
+
+    /** The element that scrolls: the main panel when it's the one scrolling (md and up), else the document. */
+    const scroller = () => {
+      const panel = document.querySelector<HTMLElement>("[data-app-scroll]");
+      if (panel && /auto|scroll/.test(getComputedStyle(panel).overflowY)) {
+        watch(panel.lastElementChild);
+        return panel;
+      }
+      return document.documentElement;
+    };
+
     const update = () => {
       frame = 0;
-      const root = document.documentElement;
-      const scrollable = root.scrollHeight - root.clientHeight;
+      const el = scroller();
+      const scrollable = el.scrollHeight - el.clientHeight;
       // Under a pixel is rounding, not a page that scrolls.
       const scrolls = scrollable >= 1;
       bar.dataset.visible = String(scrolls);
-      fill.style.transform = `scaleX(${scrolls ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0})`;
+      fill.style.transform = `scaleX(${scrolls ? Math.min(1, Math.max(0, el.scrollTop / scrollable)) : 0})`;
     };
-    const schedule = () => {
+    function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
-    };
+    }
 
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Capture: an element's scroll event doesn't bubble, but it does pass through the document.
+    document.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     // The page grows or shrinks without a scroll: navigation, data loading in, a row expanding.
-    const observer = new ResizeObserver(schedule);
-    observer.observe(document.body);
+    watch(document.body);
 
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      document.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       observer.disconnect();
     };

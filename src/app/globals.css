@@ -520,6 +520,13 @@
   html::-webkit-scrollbar {
     display: none;
   }
+  /* The main content panel scrolls instead of the page (md and up): same rule. */
+  [data-app-scroll] {
+    scrollbar-width: none;
+  }
+  [data-app-scroll]::-webkit-scrollbar {
+    display: none;
+  }
   h1,
   h2,
   h3,

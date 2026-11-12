@@ -1,13 +1,14 @@
 "use client";
 
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -19,8 +20,9 @@ import { ThemeToggleItem } from "@/components/shared/theme-toggle";
 import { ROUTES } from "@/constants/routes";
 import { useAppearance } from "@/lib/appearance-store";
 import { confirmLeave } from "@/lib/leave-guard";
-import { NavLinks } from "./nav-links";
-import { SidebarUserMenu } from "./sidebar-user-menu";
+import { LocationSwitcher } from "./location-switcher";
+import { NavSections } from "./nav-links";
+import { NavSearch } from "./nav-search";
 import { useTooltipSide } from "./use-tooltip-side";
 
 /**
@@ -29,7 +31,13 @@ import { useTooltipSide } from "./use-tooltip-side";
  * names in tooltips: the collapse button sits beside the brand, and on the
  * rail the brand logo doubles as the expand button (it swaps to the expand
  * icon on hover / keyboard focus). Below md it's a drawer opened from the
- * menu button, always expanded.
+ * top bar's menu button, always expanded.
+ *
+ * It sits beside the main content, never inside it (see the dashboard
+ * layout): it stays put while pages scroll, and its own list scrolls when it
+ * outgrows the screen. Top to bottom: brand, location switcher (several
+ * locations only), page search, the pages, then the theme switch. Account
+ * controls live in the header (AppTopBar), not here.
  */
 export function AppSidebar() {
   const { sidebarSide } = useAppearance();
@@ -40,8 +48,17 @@ export function AppSidebar() {
   const CollapseIcon = right ? PanelRightClose : PanelLeftClose;
   const ExpandIcon = right ? PanelRightOpen : PanelLeftOpen;
 
+  // The page search; cleared once a page is opened.
+  const pathname = usePathname();
+  const [query, setQuery] = useState("");
+  const [searchedOn, setSearchedOn] = useState(pathname);
+  if (pathname !== searchedOn) {
+    setSearchedOn(pathname);
+    setQuery("");
+  }
+
   return (
-    <Sidebar side={sidebarSide} collapsible="icon">
+    <Sidebar side={sidebarSide} variant="inset" collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem className="flex items-center gap-1">
@@ -88,21 +105,24 @@ export function AppSidebar() {
               </>
             )}
           </SidebarMenuItem>
+          <LocationSwitcher />
         </SidebarMenu>
+        <NavSearch query={query} onQuery={setQuery} />
       </SidebarHeader>
 
+      {/* Header and footer stay put; only the pages scroll when they outgrow the screen. */}
       <SidebarContent>
-        <SidebarGroup>
-          <nav aria-label="Main">
-            <NavLinks />
-          </nav>
-        </SidebarGroup>
+        <nav aria-label="Main" className="flex flex-col">
+          {/* The nav reads the URL's query (tabbed pages); it only ever renders on the client. */}
+          <Suspense fallback={null}>
+            <NavSections query={query} />
+          </Suspense>
+        </nav>
       </SidebarContent>
 
       <SidebarFooter>
         <SidebarMenu>
           <ThemeToggleItem />
-          <SidebarUserMenu />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

@@ -38,6 +38,7 @@ import {
   type EditEmployeeFormValues,
 } from "../schemas/employee.schema";
 import { displayName } from "../lib/format";
+import { LocationAccessFieldset } from "./location-access-fieldset";
 import { PermissionsFieldset } from "./permissions-fieldset";
 import { RoleSelectField } from "./role-select-field";
 import type { Employee } from "../types";
@@ -99,7 +100,7 @@ export function EditEmployeeDialog({
         input: {
           name: values.name,
           role: values.role,
-          ...(values.role === "EMPLOYEE" && { permissions: values.permissions }),
+          ...(values.role === "EMPLOYEE" && { permissions: values.permissions, locationIds: values.locationIds }),
         },
       },
       {
@@ -138,7 +139,7 @@ export function EditEmployeeDialog({
 
             <AnimatePresence initial={false} mode="wait">
               {isEmployee ? (
-                <motion.div key="permissions" {...reveal}>
+                <motion.div key="permissions" {...reveal} className="flex flex-col gap-5">
                   <Controller
                     control={control}
                     name="permissions"
@@ -146,11 +147,18 @@ export function EditEmployeeDialog({
                       <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
                     )}
                   />
+                  <Controller
+                    control={control}
+                    name="locationIds"
+                    render={({ field }) => (
+                      <LocationAccessFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
+                    )}
+                  />
                 </motion.div>
               ) : (
                 <motion.p key="admin" {...reveal} className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <ShieldCheck className="size-3.5" />
-                  Admins can do everything, including inventory and costs.
+                  Admins can do everything, everywhere, including inventory, purchasing and costs.
                 </motion.p>
               )}
             </AnimatePresence>

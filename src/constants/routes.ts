@@ -22,11 +22,37 @@ export const ROUTES = {
   register: "/register",
   /** Past sales and receipts. Employees see their own. */
   sales: "/sales",
-  /** Catalog and stock. Everyone sees products; inventory needs a permission. */
+  /** The catalog: products, variants, prices. Everyone sees it; admins change it. */
   products: "/products",
+  /** Product categories. */
+  categories: "/categories",
+
+  /** Storage / Inventory. All need INVENTORY_VIEW (transfers INVENTORY_TRANSFER, reports REPORTS_VIEW too). */
+  inventory: "/inventory",
+  inventoryMovements: "/inventory/movements",
+  inventoryAdjustments: "/inventory/adjustments",
+  inventoryTransfers: "/inventory/transfers",
+  inventoryReports: "/inventory/reports",
+
+  /**
+   * Purchasing. Orders and receipts need PURCHASING_VIEW (changing them PURCHASING_MANAGE), returns
+   * PURCHASING_MANAGE, invoices and payments SUPPLIER_PAYMENTS, reports REPORTS_VIEW too.
+   */
+  purchaseOrders: "/purchasing/orders",
+  goodsReceipts: "/purchasing/receipts",
+  supplierInvoices: "/purchasing/invoices",
+  supplierPayments: "/purchasing/payments",
+  purchaseReturns: "/purchasing/returns",
+  purchaseReports: "/purchasing/reports",
 
   /** Admin only. */
   employees: "/employees",
+  /** Who the store buys from. Needs PURCHASING_VIEW. */
+  suppliers: "/suppliers",
+  /** Who buys from the store. Needs CUSTOMERS_MANAGE. */
+  customers: "/customers",
+  /** Admin only: stores and warehouses. */
+  locations: "/locations",
   /** Admin only: store details for receipts, and how the store is set up. */
   settings: "/settings",
 } as const;

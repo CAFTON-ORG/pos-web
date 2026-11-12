@@ -6,7 +6,33 @@
 
 export type CatalogStatus = "ACTIVE" | "ARCHIVED";
 
-export type StockMovementType = "INITIAL" | "RESTOCK" | "ADJUSTMENT" | "COUNT" | "WASTE" | "SALE";
+export type StockMovementType =
+  | "INITIAL"
+  | "RESTOCK"
+  | "ADJUSTMENT"
+  | "COUNT"
+  | "WASTE"
+  | "SALE"
+  | "RETURN"
+  | "TRANSFER_OUT"
+  | "TRANSFER_IN"
+  | "RECEIPT"
+  | "PURCHASE_RETURN";
+
+/** Why stock was corrected by hand (adjustments, counts, waste). */
+export type StockReasonCode = "DAMAGED" | "MISSING" | "EXPIRED" | "CORRECTION" | "FOUND" | "OTHER";
+
+export const REASON_CODES: { value: StockReasonCode; label: string; description: string }[] = [
+  { value: "DAMAGED", label: "Damaged", description: "Broken, spoiled or unsellable" },
+  { value: "MISSING", label: "Missing", description: "Can't be found: lost or stolen" },
+  { value: "EXPIRED", label: "Expired", description: "Past its date" },
+  { value: "CORRECTION", label: "Correction", description: "Fixing a mistake in the count or a delivery" },
+  { value: "FOUND", label: "Found", description: "Turned up after being written off" },
+  { value: "OTHER", label: "Other", description: "Explained in the note" },
+];
+
+export const reasonLabel = (code: StockReasonCode | null) =>
+  code ? (REASON_CODES.find((r) => r.value === code)?.label ?? code) : null;
 
 /** Store-wide settings from GET /api/settings. */
 /** The store's own details, printed on receipts. Admins edit them in Settings. */
@@ -130,6 +156,10 @@ export type InventorySummary = {
   outOfStock: number;
   /** Absent without COST_VIEW. */
   stockValue?: number;
+  /** Everything on hand added up, whatever its unit: a rough size, not a count. */
+  unitsOnHand: number;
+  /** Items in stock per category, most valuable first; `value` only with COST_VIEW. */
+  byCategory: { category: string | null; items: number; value?: number }[];
 };
 
 export type StockMovement = {
@@ -140,6 +170,8 @@ export type StockMovement = {
   balance: string;
   unitCost: number | null;
   reason: string | null;
+  /** Where it happened: history covers every location. */
+  location: { id: string; name: string };
   createdBy: string;
   approvedBy: string | null;
   createdAt: string;
@@ -171,9 +203,9 @@ export type ProductInput = {
 
 export type RestockInput = { quantity: string; unitCost: number | null; reason: string | null };
 
-export type AdjustmentInput =
-  | { type: "ADJUSTMENT" | "WASTE"; quantity: string; reason: string; override?: boolean }
-  | { type: "COUNT"; countedQty: string; reason: string; override?: boolean };
+export type AdjustmentInput = { reason: string; reasonCode: StockReasonCode | null; override?: boolean } & (
+  { type: "ADJUSTMENT" | "WASTE"; quantity: string } | { type: "COUNT"; countedQty: string }
+);
 
 export const MOVEMENT_LABELS: Record<StockMovementType, string> = {
   INITIAL: "Opening stock",
@@ -182,4 +214,9 @@ export const MOVEMENT_LABELS: Record<StockMovementType, string> = {
   COUNT: "Count",
   WASTE: "Waste",
   SALE: "Sale",
+  RETURN: "Return",
+  TRANSFER_OUT: "Transfer out",
+  TRANSFER_IN: "Transfer in",
+  RECEIPT: "Goods received",
+  PURCHASE_RETURN: "Returned to supplier",
 };

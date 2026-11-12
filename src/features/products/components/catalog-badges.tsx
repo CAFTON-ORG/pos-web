@@ -26,6 +26,11 @@ export function ProductStatusBadge({ status }: { status: CatalogStatus }) {
 }
 
 export function MovementTypeBadge({ type }: { type: StockMovementType }) {
-  const variant = type === "WASTE" ? "destructive" : type === "RESTOCK" || type === "INITIAL" ? "secondary" : "outline";
+  const variant =
+    type === "WASTE"
+      ? "destructive"
+      : type === "RESTOCK" || type === "RECEIPT" || type === "INITIAL"
+        ? "secondary"
+        : "outline";
   return <Badge variant={variant}>{MOVEMENT_LABELS[type]}</Badge>;
 }

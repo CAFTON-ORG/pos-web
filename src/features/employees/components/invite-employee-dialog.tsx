@@ -23,6 +23,7 @@ import { DURATION, EASE } from "@/lib/motion";
 import { useInviteEmployee, useResendInvite } from "../hooks/use-employee-mutations";
 import { emptyInviteForm, inviteEmployeeSchema, type InviteEmployeeFormValues } from "../schemas/employee.schema";
 import { displayName } from "../lib/format";
+import { LocationAccessFieldset } from "./location-access-fieldset";
 import { PermissionsFieldset } from "./permissions-fieldset";
 import { RoleSelectField } from "./role-select-field";
 import type { Employee } from "../types";
@@ -73,7 +74,11 @@ export function InviteEmployeeDialog({
     const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter;
     const another = submitter?.getAttribute("value") === "another";
     inviteEmployee.mutate(
-      { ...values, permissions: values.role === "EMPLOYEE" ? values.permissions : undefined },
+      {
+        ...values,
+        permissions: values.role === "EMPLOYEE" ? values.permissions : undefined,
+        locationIds: values.role === "EMPLOYEE" ? values.locationIds : undefined,
+      },
       {
         onSuccess: ({ user, inviteSent }) => {
           onInvited?.(user);
@@ -83,7 +88,12 @@ export function InviteEmployeeDialog({
           }
           toast.success(`Invite sent to ${user.email}.`);
           if (another) {
-            reset({ ...emptyInviteForm, role: values.role, permissions: values.permissions });
+            reset({
+              ...emptyInviteForm,
+              role: values.role,
+              permissions: values.permissions,
+              locationIds: values.locationIds,
+            });
             setTimeout(() => setFocus("name"));
           } else close();
         },
@@ -169,6 +179,7 @@ export function InviteEmployeeDialog({
                 {isEmployee && (
                   <motion.div
                     key="permissions"
+                    className="flex flex-col gap-5"
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
@@ -179,6 +190,13 @@ export function InviteEmployeeDialog({
                       name="permissions"
                       render={({ field }) => (
                         <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
+                      )}
+                    />
+                    <Controller
+                      control={control}
+                      name="locationIds"
+                      render={({ field }) => (
+                        <LocationAccessFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
                       )}
                     />
                   </motion.div>

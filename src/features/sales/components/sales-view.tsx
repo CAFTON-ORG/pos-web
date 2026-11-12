@@ -165,7 +165,7 @@ export function SalesView() {
           {newCount > 0 && (
             <motion.div
               key="new"
-              className="pointer-events-none sticky top-2 z-20 -mb-11 flex justify-center"
+              className="pointer-events-none sticky top-[calc(var(--app-header-height,0px)_+_0.5rem)] z-20 -mb-11 flex justify-center"
               initial={{ opacity: 0, y: -16, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}

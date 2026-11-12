@@ -194,11 +194,14 @@ function Details({ employee, isSelf, now }: { employee: Employee; isSelf: boolea
         {employee.role === "ADMIN" ? (
           <p className="flex items-start gap-2 text-sm">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            Full access, including employees, inventory, costs and store settings.
+            Full access at every location, including employees, inventory, purchasing, costs and store settings.
           </p>
         ) : (
           <ul className="flex flex-col gap-2.5">
             <AccessLine granted label="Register" description="Ring up sales and see their own sales." />
+            {employee.locations.length > 0 && (
+              <AccessLine granted label="Works at" description={employee.locations.map((l) => l.name).join(", ")} />
+            )}
             {PERMISSION_OPTIONS.map((option) => (
               <AccessLine
                 key={option.value}

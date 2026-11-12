@@ -8,7 +8,17 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 /** What an admin can grant an employee on top of their role. Admins have all of them. */
-export type Permission = "INVENTORY_VIEW" | "INVENTORY_RESTOCK" | "INVENTORY_ADJUST" | "COST_VIEW";
+export type Permission =
+  | "INVENTORY_VIEW"
+  | "INVENTORY_RESTOCK"
+  | "INVENTORY_ADJUST"
+  | "INVENTORY_TRANSFER"
+  | "COST_VIEW"
+  | "PURCHASING_VIEW"
+  | "PURCHASING_MANAGE"
+  | "SUPPLIER_PAYMENTS"
+  | "CUSTOMERS_MANAGE"
+  | "REPORTS_VIEW";
 
 /** The in-memory auth state. Never persisted — a hard reload re-derives it via
  * a silent `/auth/refresh` call using the httpOnly cookie (see use-session.ts).

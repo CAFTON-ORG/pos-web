@@ -63,6 +63,7 @@ export function AccountView() {
   );
 }
 
+/** `#security` (the header's Account settings) lands here. */
 function ChangePasswordCard({ me }: { me: Me }) {
   const hasPassword = me.providers.includes("LOCAL");
   const changePassword = useChangePassword();
@@ -95,7 +96,7 @@ function ChangePasswordCard({ me }: { me: Me }) {
   });
 
   return (
-    <Card>
+    <Card id="security" className="scroll-mt-20">
       <CardHeader>
         <CardTitle>{hasPassword ? "Change password" : "Set a password"}</CardTitle>
         <CardDescription>

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth/hooks/use-session";
-import { productsService, type CountInput, type ReceiptInput } from "../services/products.service";
+import { productsService, type CountInput } from "../services/products.service";
 import type { AdjustmentInput, CatalogStatus, ProductInput, RestockInput } from "../types";
 import { catalogKey } from "./use-products";
 
@@ -87,16 +87,6 @@ export function useAdjustStock() {
   return useMutation({
     mutationFn: ({ variantId, input }: { variantId: string; input: AdjustmentInput }) =>
       productsService.adjust(session!.accessToken, variantId, input),
-    onSuccess: invalidate,
-  });
-}
-
-export function useReceiveDelivery() {
-  const { data: session } = useSession();
-  const invalidate = useInvalidate();
-
-  return useMutation({
-    mutationFn: (input: ReceiptInput) => productsService.receive(session!.accessToken, input),
     onSuccess: invalidate,
   });
 }

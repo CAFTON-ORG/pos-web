@@ -494,7 +494,7 @@ export function StoreDetailsTabs({
       {/* Beside the form on wide screens, staying in view (and scrolling on its own when taller than it). */}
       <aside
         aria-label="Receipt preview"
-        className="hidden w-[calc(72mm+3.5rem)] lg:sticky lg:top-6 lg:block lg:max-h-[calc(100svh-3rem)] lg:overflow-y-auto"
+        className="hidden w-[calc(72mm+3.5rem)] lg:sticky lg:top-[calc(var(--app-header-height,0px)_+_1.5rem)] lg:block lg:max-h-[calc(var(--page-height,100svh)_-_1.5rem)] lg:overflow-y-auto"
       >
         {preview}
       </aside>

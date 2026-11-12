@@ -183,7 +183,7 @@ export function SalesList({
         const subtotal = kept.reduce((sum, s) => sum + s.total, 0);
         return (
           <section key={group.key} aria-label={dayLabel(group.key, todayKey, yesterdayKey)} className="flex flex-col">
-            <h3 className="sticky top-0 z-10 -mx-1 flex items-baseline justify-between gap-2 bg-background/95 px-1 py-2 text-sm font-semibold backdrop-blur supports-backdrop-filter:bg-background/80">
+            <h3 className="sticky top-[var(--app-header-height,0px)] z-10 -mx-1 flex items-baseline justify-between gap-2 bg-background/95 px-1 py-2 text-sm font-semibold backdrop-blur supports-backdrop-filter:bg-background/80">
               {dayLabel(group.key, todayKey, yesterdayKey)}
               <span className="text-xs font-normal text-muted-foreground tabular-nums">
                 {group.sales.length} {group.sales.length === 1 ? "sale" : "sales"} · {formatCentavos(subtotal)}

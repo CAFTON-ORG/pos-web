@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
+import Link from "next/link";
 import {
   Boxes,
   CircleSlash,
@@ -29,22 +30,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { pageFrom, pick, useUrlSearch, useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/constants/routes";
+import { useMe } from "@/features/auth/hooks/use-me";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useInventory, useInventorySummary } from "../hooks/use-products";
 import { formatCentavos, formatQuantity } from "../lib/format";
-import {
-  INVENTORY_SORTS,
-  type InventoryFilter,
-  type InventorySort,
-  type SortDir,
-} from "../services/products.service";
+import { INVENTORY_SORTS, type InventoryFilter, type InventorySort, type SortDir } from "../services/products.service";
 import type { InventoryRow } from "../types";
+import { useCurrentLocation } from "@/features/locations/hooks/use-current-location";
 import { StockStatusBadge } from "./catalog-badges";
 import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, SortableHead, TablePagination } from "./catalog-toolbar";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { RestockDialog } from "./restock-dialog";
 import { StockHistorySheet } from "./stock-history-sheet";
-import { ReceiveDeliverySheet } from "./receive-delivery-sheet";
 import { CountStockSheet } from "./count-stock-sheet";
 
 const FILTERS: { value: InventoryFilter; label: string }[] = [
@@ -63,6 +61,11 @@ const DIRS = ["asc", "desc"] as const;
  */
 export function InventoryTab() {
   const { canViewCost, canRestock, canAdjust } = useCatalogAccess();
+  // Deliveries are counted in Purchasing → Goods Received (against an order or without one).
+  const { data: me } = useMe();
+  const canReceive = !!me?.permissions.includes("PURCHASING_MANAGE");
+  // Stock is read and changed at the location this device works at (the sidebar's switcher).
+  const { current: location } = useCurrentLocation();
   const { get, update } = useUrlState();
   const search = useUrlSearch("iq", "ipage");
   const categoryId = get("icategory") ?? ALL_CATEGORIES;
@@ -98,7 +101,6 @@ export function InventoryTab() {
   const [restocking, setRestocking] = useState<InventoryRow | null>(null);
   const [adjusting, setAdjusting] = useState<InventoryRow | null>(null);
   const [viewingHistory, setViewingHistory] = useState<InventoryRow | null>(null);
-  const [receiving, setReceiving] = useState(false);
   const [counting, setCounting] = useState(false);
   // A new key each time a sheet opens, so it starts empty.
   const [sheetKey, setSheetKey] = useState(0);
@@ -116,7 +118,11 @@ export function InventoryTab() {
           label="Tracked items"
           icon={Boxes}
           value={summary?.trackedItems}
-          note="Variants with stock tracking on"
+          note={
+            summary
+              ? `${summary.unitsOnHand.toLocaleString(undefined, { maximumFractionDigits: 3 })} units on hand`
+              : "Variants with stock tracking on"
+          }
           select={{ active: filter === "all", label: "Show all tracked items", onSelect: () => setFilter("all") }}
         />
         <SummaryCard
@@ -154,7 +160,12 @@ export function InventoryTab() {
       </div>
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <CatalogSearch value={search.text} onChange={search.setText} placeholder="Search item or SKU" label="Search stock" />
+        <CatalogSearch
+          value={search.text}
+          onChange={search.setText}
+          placeholder="Search item or SKU"
+          label="Search stock"
+        />
         <div className="flex flex-wrap items-center gap-2">
           <CategoryFilter
             value={categoryId}
@@ -175,15 +186,15 @@ export function InventoryTab() {
           </ToggleGroup>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <span className="text-xs text-muted-foreground">Location: Main store</span>
+          {location && <span className="text-xs text-muted-foreground">Location: {location.name}</span>}
           {canAdjust && (
             <Button variant="outline" onClick={() => openSheet(setCounting)}>
               <ClipboardList data-icon="inline-start" />
               Count stock
             </Button>
           )}
-          {canRestock && (
-            <Button onClick={() => openSheet(setReceiving)}>
+          {canReceive && (
+            <Button render={<Link href={`${ROUTES.goodsReceipts}?receipt=new`} />} nativeButton={false}>
               <Truck data-icon="inline-start" />
               Receive delivery
             </Button>
@@ -277,7 +288,9 @@ export function InventoryTab() {
                           {row.cost ? `${formatCentavos(row.cost)} / ${row.variant.unit.symbol}` : "—"}
                         </TableCell>
                         <TableCell className="py-3 text-right tabular-nums">
-                          {row.stockValue === null || row.stockValue === undefined ? "—" : formatCentavos(row.stockValue)}
+                          {row.stockValue === null || row.stockValue === undefined
+                            ? "—"
+                            : formatCentavos(row.stockValue)}
                         </TableCell>
                       </>
                     )}
@@ -346,9 +359,6 @@ export function InventoryTab() {
         onOpenChange={(open) => !open && setAdjusting(null)}
       />
       <StockHistorySheet row={viewingHistory} onOpenChange={(open) => !open && setViewingHistory(null)} />
-      {canRestock && (
-        <ReceiveDeliverySheet key={`receive-${sheetKey}`} open={receiving} onOpenChange={setReceiving} />
-      )}
       {canAdjust && <CountStockSheet key={`count-${sheetKey}`} open={counting} onOpenChange={setCounting} />}
     </div>
   );

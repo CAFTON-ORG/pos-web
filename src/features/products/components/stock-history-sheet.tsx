@@ -78,7 +78,9 @@ export function StockHistorySheet({
                       <TableCell className="py-3 align-top whitespace-normal">
                         <div className="flex min-w-48 flex-col gap-0.5 text-xs">
                           {movement.reason && <span className="text-foreground">{movement.reason}</span>}
-                          <span className="text-muted-foreground">by {movement.createdBy}</span>
+                          <span className="text-muted-foreground">
+                            by {movement.createdBy} · {movement.location.name}
+                          </span>
                           {movement.approvedBy && (
                             <span className="text-destructive">Below-zero override by {movement.approvedBy}</span>
                           )}

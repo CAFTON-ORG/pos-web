@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { withLocation } from "@/lib/current-location";
 import type { Paginated } from "@/features/products/types";
 import type { CheckoutInput, PaymentMethod, Sale, SaleStatus, SaleSummary } from "../types";
 
@@ -79,7 +80,9 @@ export const salesService = {
    * Prices come from pos-api's catalog, not from here. Sending the same
    * `clientRequestId` again returns the first sale instead of charging twice.
    */
-  checkout: (accessToken: string, input: CheckoutInput) => apiClient.post<Sale>("/api/sales", input, { accessToken }),
+  /** Rung up at the store this device works at (the sidebar's switcher); pos-api uses the default otherwise. */
+  checkout: (accessToken: string, input: CheckoutInput) =>
+    apiClient.post<Sale>("/api/sales", withLocation(input), { accessToken }),
 
   get: (accessToken: string, id: string) => apiClient.get<Sale>(`/api/sales/${id}`, { accessToken }),
 

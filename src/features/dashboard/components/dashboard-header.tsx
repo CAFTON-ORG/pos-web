@@ -80,7 +80,7 @@ function QuickActions() {
   const actions: Action[] = [
     { href: ROUTES.register, label: "Open register", icon: ShoppingCart, primary: true },
     ...(canManageCatalog ? [{ href: `${ROUTES.products}?new=1`, label: "Add product", icon: PackagePlus }] : []),
-    ...(canRestock ? [{ href: `${ROUTES.products}?tab=inventory`, label: "Restock", icon: PackageOpen }] : []),
+    ...(canRestock ? [{ href: ROUTES.inventory, label: "Restock", icon: PackageOpen }] : []),
     ...(isAdmin ? [{ href: `${ROUTES.employees}?invite=1`, label: "Invite employee", icon: UserPlus }] : []),
   ];
 

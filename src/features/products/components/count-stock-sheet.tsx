@@ -29,6 +29,8 @@ import { fromMilli, quantityError, toMilli } from "../lib/quantity";
 import { MAX_PAGE_SIZE, productsService } from "../services/products.service";
 import { ALL_CATEGORIES, CategoryFilter } from "./catalog-toolbar";
 import { fromRow, StockItemPicker, type StockItem } from "./stock-item-picker";
+import { ReasonCodeSelect } from "./reason-code-select";
+import type { StockReasonCode } from "../types";
 
 type Line = { item: StockItem; counted: string };
 
@@ -52,6 +54,8 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
   const [loading, setLoading] = useState(false);
   const [blind, setBlind] = useState(false);
   const [reason, setReason] = useState("");
+  // A count mostly fixes the record; change it when the differences have one clear cause.
+  const [reasonCode, setReasonCode] = useState<StockReasonCode>("CORRECTION");
   const [submitted, setSubmitted] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
 
@@ -105,6 +109,7 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
     countStock.mutate(
       {
         reason: reason.trim(),
+        reasonCode,
         lines: counted.map((l) => ({ variantId: l.item.variantId, countedQty: l.counted.trim() })),
       },
       {
@@ -298,6 +303,10 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
                   onChange={(e) => setReason(e.target.value)}
                 />
                 {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="count-reason-code">Reason for the differences</FieldLabel>
+                <ReasonCodeSelect id="count-reason-code" value={reasonCode} onChange={setReasonCode} />
               </Field>
             </div>
           )}
