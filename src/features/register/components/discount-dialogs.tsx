@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -16,7 +17,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { centavosToPesos, pesosToCentavos } from "@/features/products/lib/format";
-import { SPECIAL_LABELS, type CartLine, type OrderDiscount, type SpecialDiscount, type SpecialDiscountType } from "../types";
+import { modifiersText, SPECIAL_LABELS, type CartLine, type OrderDiscount, type SpecialDiscount, type SpecialDiscountType } from "../types";
 
 const PESOS = /^\d{1,7}(\.\d{1,2})?$/;
 const QUICK_PERCENTS = [5, 10, 20];
@@ -77,37 +78,39 @@ export function LineDiscountDialog({
 
   return (
     <Dialog open={!!line} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Discount on {line?.productName}</DialogTitle>
           <DialogDescription>An amount off this item only.</DialogDescription>
         </DialogHeader>
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="contents"
           onSubmit={(event) => {
             event.preventDefault();
             if (problem) return;
             onSave(pesosToCentavos(amount) ?? 0);
           }}
         >
-          <Field data-invalid={!!problem}>
-            <FieldLabel htmlFor="line-discount">Amount off</FieldLabel>
-            <InputGroup>
-              <InputGroupAddon>
-                <InputGroupText>₱</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                id="line-discount"
-                inputMode="decimal"
-                autoFocus
-                placeholder="0.00"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-            </InputGroup>
-            {problem && <FieldError>{problem}</FieldError>}
-          </Field>
+          <DialogBody>
+            <Field data-invalid={!!problem}>
+              <FieldLabel htmlFor="line-discount">Amount off</FieldLabel>
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>₱</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="line-discount"
+                  inputMode="decimal"
+                  autoFocus
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+              </InputGroup>
+              {problem && <FieldError>{problem}</FieldError>}
+            </Field>
+          </DialogBody>
           <DialogFooter>
             {!!line?.lineDiscount && (
               <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onSave(0)}>
@@ -165,74 +168,76 @@ export function OrderDiscountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Discount on the sale</DialogTitle>
           <DialogDescription>Comes off the whole sale. The reason is kept with the receipt.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} noValidate className="flex flex-col gap-4">
-          <ToggleGroup
-            variant="outline"
-            spacing={0}
-            value={[type]}
-            onValueChange={(next) => next[0] && setType(next[0] as OrderDiscount["type"])}
-            aria-label="Discount type"
-          >
-            <ToggleGroupItem value="PERCENT" className="px-3">
-              Percent
-            </ToggleGroupItem>
-            <ToggleGroupItem value="AMOUNT" className="px-3">
-              Amount
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <Field data-invalid={submitted && !!valueProblem}>
-            <FieldLabel htmlFor="order-discount">{type === "PERCENT" ? "Percent off" : "Amount off"}</FieldLabel>
-            <InputGroup>
-              {type === "AMOUNT" && (
-                <InputGroupAddon>
-                  <InputGroupText>₱</InputGroupText>
-                </InputGroupAddon>
-              )}
-              <InputGroupInput
-                id="order-discount"
-                inputMode="decimal"
-                autoFocus
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-              />
+        <form onSubmit={save} noValidate className="contents">
+          <DialogBody>
+            <ToggleGroup
+              variant="outline"
+              spacing={0}
+              value={[type]}
+              onValueChange={(next) => next[0] && setType(next[0] as OrderDiscount["type"])}
+              aria-label="Discount type"
+            >
+              <ToggleGroupItem value="PERCENT" className="px-3">
+                Percent
+              </ToggleGroupItem>
+              <ToggleGroupItem value="AMOUNT" className="px-3">
+                Amount
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Field data-invalid={submitted && !!valueProblem}>
+              <FieldLabel htmlFor="order-discount">{type === "PERCENT" ? "Percent off" : "Amount off"}</FieldLabel>
+              <InputGroup>
+                {type === "AMOUNT" && (
+                  <InputGroupAddon>
+                    <InputGroupText>₱</InputGroupText>
+                  </InputGroupAddon>
+                )}
+                <InputGroupInput
+                  id="order-discount"
+                  inputMode="decimal"
+                  autoFocus
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                />
+                {type === "PERCENT" && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>%</InputGroupText>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
               {type === "PERCENT" && (
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>%</InputGroupText>
-                </InputGroupAddon>
+                <QuickPicks
+                  label="Common percentages"
+                  options={QUICK_PERCENTS.map((p) => ({ value: String(p), label: `${p}%` }))}
+                  current={value.trim()}
+                  onPick={setValue}
+                />
               )}
-            </InputGroup>
-            {type === "PERCENT" && (
-              <QuickPicks
-                label="Common percentages"
-                options={QUICK_PERCENTS.map((p) => ({ value: String(p), label: `${p}%` }))}
-                current={value.trim()}
-                onPick={setValue}
+              {submitted && valueProblem && <FieldError>{valueProblem}</FieldError>}
+            </Field>
+            <Field data-invalid={submitted && !!reasonProblem}>
+              <FieldLabel htmlFor="order-discount-reason">Reason</FieldLabel>
+              <Input
+                id="order-discount-reason"
+                placeholder="Promo, loyal customer, damaged box…"
+                maxLength={200}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
               />
-            )}
-            {submitted && valueProblem && <FieldError>{valueProblem}</FieldError>}
-          </Field>
-          <Field data-invalid={submitted && !!reasonProblem}>
-            <FieldLabel htmlFor="order-discount-reason">Reason</FieldLabel>
-            <Input
-              id="order-discount-reason"
-              placeholder="Promo, loyal customer, damaged box…"
-              maxLength={200}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <QuickPicks
-              label="Common reasons"
-              options={QUICK_REASONS.map((r) => ({ value: r, label: r }))}
-              current={reason.trim()}
-              onPick={setReason}
-            />
-            {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
-          </Field>
+              <QuickPicks
+                label="Common reasons"
+                options={QUICK_REASONS.map((r) => ({ value: r, label: r }))}
+                current={reason.trim()}
+                onPick={setReason}
+              />
+              {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
+            </Field>
+          </DialogBody>
           <DialogFooter>
             {current && (
               <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onSave(null)}>
@@ -261,14 +266,15 @@ export function SpecialDiscountDialog({
   open: boolean;
   lines: CartLine[];
   current: SpecialDiscount | null;
-  onSave: (discount: SpecialDiscount | null, variantIds: string[]) => void;
+  /** The keys of the lines that get it. */
+  onSave: (discount: SpecialDiscount | null, keys: string[]) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const [type, setType] = useState<SpecialDiscountType>(current?.type ?? "SENIOR");
   const [idNumber, setIdNumber] = useState(current?.idNumber ?? "");
   const [name, setName] = useState(current?.name ?? "");
   const [selected, setSelected] = useState<string[]>(
-    current ? lines.filter((l) => l.special).map((l) => l.variantId) : lines.map((l) => l.variantId),
+    current ? lines.filter((l) => l.special).map((l) => l.key) : lines.map((l) => l.key),
   );
   const [submitted, setSubmitted] = useState(false);
   const problems = {
@@ -294,56 +300,59 @@ export function SpecialDiscountDialog({
             sale can&apos;t also have a discount on the whole sale.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} noValidate className="flex flex-col gap-4">
-          <ToggleGroup
-            variant="outline"
-            spacing={0}
-            value={[type]}
-            onValueChange={(next) => next[0] && setType(next[0] as SpecialDiscountType)}
-            aria-label="Discount type"
-          >
-            {(Object.keys(SPECIAL_LABELS) as SpecialDiscountType[]).map((t) => (
-              <ToggleGroupItem key={t} value={t} className="px-3">
-                {SPECIAL_LABELS[t]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field data-invalid={submitted && !!problems.idNumber}>
-              <FieldLabel htmlFor="special-id">ID number</FieldLabel>
-              <Input id="special-id" autoFocus maxLength={40} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
-              {submitted && problems.idNumber && <FieldError>{problems.idNumber}</FieldError>}
-            </Field>
-            <Field data-invalid={submitted && !!problems.name}>
-              <FieldLabel htmlFor="special-name">Name on the ID</FieldLabel>
-              <Input id="special-name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-              {submitted && problems.name && <FieldError>{problems.name}</FieldError>}
-            </Field>
-          </div>
-          <FieldSet>
-            <FieldLegend variant="label">Items for the cardholder</FieldLegend>
-            {lines.map((line) => {
-              const id = `special-${line.variantId}`;
-              return (
-                <Field key={line.variantId} orientation="horizontal">
-                  <Checkbox
-                    id={id}
-                    checked={selected.includes(line.variantId)}
-                    onCheckedChange={(checked) =>
-                      setSelected(
-                        checked ? [...selected, line.variantId] : selected.filter((v) => v !== line.variantId),
-                      )
-                    }
-                  />
-                  <FieldLabel htmlFor={id} className="font-normal">
-                    {line.productName}
-                    {line.variantName && <span className="text-muted-foreground"> · {line.variantName}</span>}
-                  </FieldLabel>
-                </Field>
-              );
-            })}
-            {submitted && problems.items && <FieldError>{problems.items}</FieldError>}
-          </FieldSet>
+        <form onSubmit={save} noValidate className="contents">
+          <DialogBody>
+            <ToggleGroup
+              variant="outline"
+              spacing={0}
+              value={[type]}
+              onValueChange={(next) => next[0] && setType(next[0] as SpecialDiscountType)}
+              aria-label="Discount type"
+            >
+              {(Object.keys(SPECIAL_LABELS) as SpecialDiscountType[]).map((t) => (
+                <ToggleGroupItem key={t} value={t} className="px-3">
+                  {SPECIAL_LABELS[t]}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={submitted && !!problems.idNumber}>
+                <FieldLabel htmlFor="special-id">ID number</FieldLabel>
+                <Input id="special-id" autoFocus maxLength={40} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+                {submitted && problems.idNumber && <FieldError>{problems.idNumber}</FieldError>}
+              </Field>
+              <Field data-invalid={submitted && !!problems.name}>
+                <FieldLabel htmlFor="special-name">Name on the ID</FieldLabel>
+                <Input id="special-name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+                {submitted && problems.name && <FieldError>{problems.name}</FieldError>}
+              </Field>
+            </div>
+            <FieldSet>
+              <FieldLegend variant="label">Items for the cardholder</FieldLegend>
+              {lines.map((line) => {
+                const id = `special-${line.key}`;
+                return (
+                  <Field key={line.key} orientation="horizontal">
+                    <Checkbox
+                      id={id}
+                      checked={selected.includes(line.key)}
+                      onCheckedChange={(checked) =>
+                        setSelected(checked ? [...selected, line.key] : selected.filter((v) => v !== line.key))
+                      }
+                    />
+                    <FieldLabel htmlFor={id} className="font-normal">
+                      {line.productName}
+                      {line.variantName && <span className="text-muted-foreground"> · {line.variantName}</span>}
+                      {line.modifiers.length > 0 && (
+                        <span className="text-muted-foreground"> · {modifiersText(line.modifiers)}</span>
+                      )}
+                    </FieldLabel>
+                  </Field>
+                );
+              })}
+              {submitted && problems.items && <FieldError>{problems.items}</FieldError>}
+            </FieldSet>
+          </DialogBody>
           <DialogFooter>
             {current && (
               <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onSave(null, [])}>

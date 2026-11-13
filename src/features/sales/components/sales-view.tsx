@@ -16,7 +16,16 @@ import { ApiError } from "@/lib/api/client";
 import { DURATION, SPRING } from "@/lib/motion";
 import { salesKey, useNewestSale, useSales } from "../hooks/use-sales";
 import { useSalesFilters } from "../hooks/use-sales-filters";
-import { DEFAULT_PERIOD, includesToday, periodPhrase, PERIODS, toApiFilters, toDateKey } from "../lib/filters";
+import { PAYMENT_LABELS, STATUS_LABELS } from "@/features/register/types";
+import {
+  DEFAULT_PERIOD,
+  formatCustomRange,
+  includesToday,
+  periodPhrase,
+  PERIODS,
+  toApiFilters,
+  toDateKey,
+} from "../lib/filters";
 import { ExportSalesButton } from "./export-sales-button";
 import { ReceiptLookup } from "./receipt-lookup";
 import { SaleSheet } from "./sale-sheet";
@@ -117,7 +126,13 @@ export function SalesView() {
     return query ? `?${query}` : "?";
   };
 
-  const otherFilters = !!(filters.status || filters.cashier || filters.method);
+  const otherFilters = !!(
+    filters.status ||
+    filters.cashier ||
+    filters.customer ||
+    filters.location ||
+    filters.method
+  );
   const presetIndex = PERIODS.findIndex((p) => p.value === filters.period);
   const longer =
     filters.period !== "custom" && filters.period !== "all" ? PERIODS[presetIndex + 1]?.value : undefined;
@@ -126,9 +141,25 @@ export function SalesView() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Sales"
+        title="Sales Transactions"
         description={isAdmin ? "Every sale, newest first. Open one to see, reprint or refund it." : "Your sales, newest first."}
-        action={<ExportSalesButton filters={api} fileLabel={`${toDateKey(new Date())}-${filters.period}`} />}
+        action={
+          <ExportSalesButton
+            filters={api}
+            fileLabel={`${toDateKey(new Date())}-${filters.period}`}
+            describe={[
+              {
+                label: "Period",
+                value:
+                  filters.period === "custom"
+                    ? formatCustomRange(filters.from, filters.to)
+                    : (PERIODS.find((p) => p.value === filters.period)?.label ?? ""),
+              },
+              ...(filters.status ? [{ label: "Status", value: STATUS_LABELS[filters.status] }] : []),
+              ...(filters.method ? [{ label: "Paid by", value: PAYMENT_LABELS[filters.method] }] : []),
+            ]}
+          />
+        }
       />
 
       <SalesFilterBar
@@ -165,7 +196,7 @@ export function SalesView() {
           {newCount > 0 && (
             <motion.div
               key="new"
-              className="pointer-events-none sticky top-2 z-20 -mb-11 flex justify-center"
+              className="pointer-events-none sticky top-[calc(var(--app-header-height,0px)_+_0.5rem)] z-20 -mb-11 flex justify-center"
               initial={{ opacity: 0, y: -16, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}

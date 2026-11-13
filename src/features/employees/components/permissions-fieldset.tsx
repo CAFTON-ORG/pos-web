@@ -9,15 +9,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Permission } from "@/features/auth/types";
 import { DURATION, EASE } from "@/lib/motion";
 import { samePermissions } from "../schemas/employee.schema";
-import { PERMISSION_OPTIONS, PERMISSION_PRESETS } from "../types";
+import { PERMISSION_GROUPS, PERMISSION_OPTIONS, PERMISSION_PRESETS } from "../types";
 
 const labelOf = (p: Permission) => PERMISSION_OPTIONS.find((o) => o.value === p)?.label ?? p;
 
 /**
- * An employee's inventory access: one-click presets, then a checkbox per
- * grant. Grants that need another (Restock and Adjust need View stock) turn
- * it on with them; turning View stock off turns them off too, says so, and
- * offers Undo. Shared by Add employee and Edit employee.
+ * What an employee can do beyond the Register: one-click presets, then a
+ * checkbox per grant, grouped by module. Grants that need another (Restock
+ * needs View stock; supplier payments need purchasing and costs) turn it on
+ * with them; turning that one off turns them off too, says so, and offers
+ * Undo. Shared by Add employee and Edit employee.
  */
 export function PermissionsFieldset({
   value,
@@ -29,7 +30,11 @@ export function PermissionsFieldset({
   idPrefix: string;
 }) {
   // What turning a grant off also took away, so it can be put back.
-  const [dropped, setDropped] = useState<{ before: Permission[]; removed: Permission[] } | null>(null);
+  const [dropped, setDropped] = useState<{
+    before: Permission[];
+    removed: Permission[];
+    because: Permission;
+  } | null>(null);
   const preset = PERMISSION_PRESETS.find((p) => samePermissions(p.permissions, value))?.value ?? null;
 
   function toggle(permission: Permission, checked: boolean) {
@@ -42,13 +47,13 @@ export function PermissionsFieldset({
     const dependents = PERMISSION_OPTIONS.filter(
       (o) => o.requires?.includes(permission) && value.includes(o.value),
     ).map((o) => o.value);
-    setDropped(dependents.length > 0 ? { before: value, removed: dependents } : null);
+    setDropped(dependents.length > 0 ? { before: value, removed: dependents, because: permission } : null);
     onChange(value.filter((p) => p !== permission && !dependents.includes(p)));
   }
 
   return (
     <FieldSet>
-      <FieldLegend variant="label">Inventory access</FieldLegend>
+      <FieldLegend variant="label">Access</FieldLegend>
       <FieldDescription>Everyone can use the Register and see products and prices.</FieldDescription>
 
       <ToggleGroup
@@ -72,27 +77,32 @@ export function PermissionsFieldset({
         ))}
       </ToggleGroup>
 
-      {PERMISSION_OPTIONS.map((option) => {
-        const id = `${idPrefix}-permission-${option.value}`;
-        return (
-          <Field key={option.value} orientation="horizontal">
-            <Checkbox
-              id={id}
-              checked={value.includes(option.value)}
-              onCheckedChange={(checked) => toggle(option.value, !!checked)}
-            />
-            <FieldContent>
-              <FieldLabel htmlFor={id} className="font-normal">
-                {option.label}
-              </FieldLabel>
-              <FieldDescription>
-                {option.description}
-                {option.requires && <> Turns on {option.requires.map(labelOf).join(", ")} too.</>}
-              </FieldDescription>
-            </FieldContent>
-          </Field>
-        );
-      })}
+      {PERMISSION_GROUPS.map((group) => (
+        <div key={group} role="group" aria-label={group} className="flex flex-col gap-3">
+          <p className="text-xs font-medium text-muted-foreground">{group}</p>
+          {PERMISSION_OPTIONS.filter((option) => option.group === group).map((option) => {
+            const id = `${idPrefix}-permission-${option.value}`;
+            return (
+              <Field key={option.value} orientation="horizontal">
+                <Checkbox
+                  id={id}
+                  checked={value.includes(option.value)}
+                  onCheckedChange={(checked) => toggle(option.value, !!checked)}
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor={id} className="font-normal">
+                    {option.label}
+                  </FieldLabel>
+                  <FieldDescription>
+                    {option.description}
+                    {option.requires && <> Turns on {option.requires.map(labelOf).join(", ")} too.</>}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            );
+          })}
+        </div>
+      ))}
 
       <AnimatePresence initial={false}>
         {dropped && (
@@ -105,7 +115,7 @@ export function PermissionsFieldset({
             transition={{ duration: DURATION.fast, ease: EASE }}
             className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
           >
-            {dropped.removed.map(labelOf).join(" and ")} turned off too: they need View stock.
+            {dropped.removed.map(labelOf).join(" and ")} turned off too: they need {labelOf(dropped.because)}.
             <Button
               type="button"
               variant="link"

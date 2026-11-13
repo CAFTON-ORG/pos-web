@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -328,24 +329,26 @@ function AddCategoryDialog({ open, onOpenChange }: { open: boolean; onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Add a category</DialogTitle>
           <DialogDescription>Products can be filed under it from the product form.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={add} noValidate className="flex flex-col gap-4">
-          <Field data-invalid={submitted && !!problem}>
-            <FieldLabel htmlFor="new-category">Name</FieldLabel>
-            <Input
-              id="new-category"
-              autoFocus
-              placeholder="Beverages"
-              maxLength={MAX_NAME + 20}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-            {submitted && problem && <FieldError>{problem}</FieldError>}
-          </Field>
+        <form onSubmit={add} noValidate className="contents">
+          <DialogBody>
+            <Field data-invalid={submitted && !!problem}>
+              <FieldLabel htmlFor="new-category">Name</FieldLabel>
+              <Input
+                id="new-category"
+                autoFocus
+                placeholder="Beverages"
+                maxLength={MAX_NAME + 20}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              {submitted && problem && <FieldError>{problem}</FieldError>}
+            </Field>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
+import Link from "next/link";
 import {
   Boxes,
   CircleSlash,
@@ -29,22 +30,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { pageFrom, pick, useUrlSearch, useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/constants/routes";
+import { useMe } from "@/features/auth/hooks/use-me";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useInventory, useInventorySummary } from "../hooks/use-products";
 import { formatCentavos, formatQuantity } from "../lib/format";
-import {
-  INVENTORY_SORTS,
-  type InventoryFilter,
-  type InventorySort,
-  type SortDir,
-} from "../services/products.service";
+import { INVENTORY_SORTS, type InventoryFilter, type InventorySort, type SortDir } from "../services/products.service";
 import type { InventoryRow } from "../types";
+import { useCurrentLocation } from "@/features/locations/hooks/use-current-location";
 import { StockStatusBadge } from "./catalog-badges";
 import { ALL_CATEGORIES, CatalogSearch, CategoryFilter, SortableHead, TablePagination } from "./catalog-toolbar";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { RestockDialog } from "./restock-dialog";
 import { StockHistorySheet } from "./stock-history-sheet";
-import { ReceiveDeliverySheet } from "./receive-delivery-sheet";
 import { CountStockSheet } from "./count-stock-sheet";
 
 const FILTERS: { value: InventoryFilter; label: string }[] = [
@@ -63,6 +61,11 @@ const DIRS = ["asc", "desc"] as const;
  */
 export function InventoryTab() {
   const { canViewCost, canRestock, canAdjust } = useCatalogAccess();
+  // Deliveries are counted in Purchasing → Goods Received (against an order or without one).
+  const { data: me } = useMe();
+  const canReceive = !!me?.permissions.includes("PURCHASING_MANAGE");
+  // Stock is read and changed at the location this device works at (the sidebar's switcher).
+  const { current: location } = useCurrentLocation();
   const { get, update } = useUrlState();
   const search = useUrlSearch("iq", "ipage");
   const categoryId = get("icategory") ?? ALL_CATEGORIES;
@@ -98,7 +101,6 @@ export function InventoryTab() {
   const [restocking, setRestocking] = useState<InventoryRow | null>(null);
   const [adjusting, setAdjusting] = useState<InventoryRow | null>(null);
   const [viewingHistory, setViewingHistory] = useState<InventoryRow | null>(null);
-  const [receiving, setReceiving] = useState(false);
   const [counting, setCounting] = useState(false);
   // A new key each time a sheet opens, so it starts empty.
   const [sheetKey, setSheetKey] = useState(0);
@@ -116,7 +118,11 @@ export function InventoryTab() {
           label="Tracked items"
           icon={Boxes}
           value={summary?.trackedItems}
-          note="Variants with stock tracking on"
+          note={
+            summary
+              ? `${summary.unitsOnHand.toLocaleString(undefined, { maximumFractionDigits: 3 })} units on hand`
+              : "Variants with stock tracking on"
+          }
           select={{ active: filter === "all", label: "Show all tracked items", onSelect: () => setFilter("all") }}
         />
         <SummaryCard
@@ -124,7 +130,6 @@ export function InventoryTab() {
           icon={TriangleAlert}
           value={summary?.lowStock}
           note="At or below their alert level"
-          tone={summary?.lowStock ? "warn" : undefined}
           select={{
             active: filter === "low",
             label: `Show ${summary?.lowStock ?? ""} low-stock items`,
@@ -136,7 +141,6 @@ export function InventoryTab() {
           icon={CircleSlash}
           value={summary?.outOfStock}
           note="Nothing left on hand"
-          tone={summary?.outOfStock ? "alert" : undefined}
           select={{
             active: filter === "out",
             label: `Show ${summary?.outOfStock ?? ""} out-of-stock items`,
@@ -154,7 +158,12 @@ export function InventoryTab() {
       </div>
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <CatalogSearch value={search.text} onChange={search.setText} placeholder="Search item or SKU" label="Search stock" />
+        <CatalogSearch
+          value={search.text}
+          onChange={search.setText}
+          placeholder="Search item or SKU"
+          label="Search stock"
+        />
         <div className="flex flex-wrap items-center gap-2">
           <CategoryFilter
             value={categoryId}
@@ -175,15 +184,15 @@ export function InventoryTab() {
           </ToggleGroup>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <span className="text-xs text-muted-foreground">Location: Main store</span>
+          {location && <span className="text-xs text-muted-foreground">Location: {location.name}</span>}
           {canAdjust && (
             <Button variant="outline" onClick={() => openSheet(setCounting)}>
               <ClipboardList data-icon="inline-start" />
               Count stock
             </Button>
           )}
-          {canRestock && (
-            <Button onClick={() => openSheet(setReceiving)}>
+          {canReceive && (
+            <Button render={<Link href={`${ROUTES.goodsReceipts}?receipt=new`} />} nativeButton={false}>
               <Truck data-icon="inline-start" />
               Receive delivery
             </Button>
@@ -277,7 +286,9 @@ export function InventoryTab() {
                           {row.cost ? `${formatCentavos(row.cost)} / ${row.variant.unit.symbol}` : "—"}
                         </TableCell>
                         <TableCell className="py-3 text-right tabular-nums">
-                          {row.stockValue === null || row.stockValue === undefined ? "—" : formatCentavos(row.stockValue)}
+                          {row.stockValue === null || row.stockValue === undefined
+                            ? "—"
+                            : formatCentavos(row.stockValue)}
                         </TableCell>
                       </>
                     )}
@@ -346,9 +357,6 @@ export function InventoryTab() {
         onOpenChange={(open) => !open && setAdjusting(null)}
       />
       <StockHistorySheet row={viewingHistory} onOpenChange={(open) => !open && setViewingHistory(null)} />
-      {canRestock && (
-        <ReceiveDeliverySheet key={`receive-${sheetKey}`} open={receiving} onOpenChange={setReceiving} />
-      )}
       {canAdjust && <CountStockSheet key={`count-${sheetKey}`} open={counting} onOpenChange={setCounting} />}
     </div>
   );
@@ -356,22 +364,19 @@ export function InventoryTab() {
 
 /**
  * A summary number. With `select` the whole tile is a filter button: pressed
- * while its filter is on. A non-zero low/out count gets a quiet colored icon;
- * the number itself stays neutral, and a zero never looks alarming.
+ * while its filter is on. Every tile's icon is the same muted color.
  */
 function SummaryCard({
   label,
   icon: Icon,
   value,
   note,
-  tone,
   select,
 }: {
   label: string;
   icon: ComponentType<{ className?: string }>;
   value: number | string | undefined;
   note: string;
-  tone?: "warn" | "alert";
   select?: { active: boolean; label: string; onSelect: () => void };
 }) {
   const card = (
@@ -389,13 +394,7 @@ function SummaryCard({
           {value === undefined ? <Skeleton className="h-8 w-16" /> : value}
         </CardTitle>
         <CardAction>
-          <Icon
-            className={cn(
-              "size-4 text-muted-foreground",
-              tone === "warn" && "text-warning",
-              tone === "alert" && "text-destructive",
-            )}
-          />
+          <Icon className="size-4 text-muted-foreground" />
         </CardAction>
       </CardHeader>
       <CardFooter className="text-xs text-muted-foreground">{note}</CardFooter>

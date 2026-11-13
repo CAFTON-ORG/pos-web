@@ -27,10 +27,17 @@ export function applyCatalog(lines: CartLine[], fresh: Map<string, Product | nul
       return [];
     }
     const onHand = variant.stock?.quantity ?? null;
-    if (onHand === line.onHand && variant.price === line.unitPrice) return [line];
-    if (variant.price !== line.unitPrice) repriced.push(line);
+    // The modifiers' current prices too; one no longer offered keeps its old price (pos-api will say so at checkout).
+    const offered = (product.modifierGroups ?? []).flatMap((g) => g.modifiers);
+    const modifiers = line.modifiers.map((m) => {
+      const now = offered.find((o) => o.id === m.id);
+      return now && now.priceDelta !== m.priceDelta ? { ...m, priceDelta: now.priceDelta } : m;
+    });
+    const unitPrice = modifiers.reduce((sum, m) => sum + m.priceDelta, variant.price);
+    if (onHand === line.onHand && unitPrice === line.unitPrice) return [line];
+    if (unitPrice !== line.unitPrice) repriced.push(line);
     changed = true;
-    return [{ ...line, onHand, unitPrice: variant.price }];
+    return [{ ...line, onHand, unitPrice, modifiers }];
   });
 
   return { lines: next, removed, repriced, changed };

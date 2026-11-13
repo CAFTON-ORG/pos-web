@@ -38,6 +38,8 @@ export function useSalesFilters() {
       to: isDateKey(get("to")) ? get("to") : null,
       status: pick(get("status"), [...STATUS_OPTIONS.map((s) => s.value), ""] as const, "") || null,
       cashier: get("cashier") || null,
+      customer: get("customer") || null,
+      location: get("location") || null,
       method: pick(get("method"), [...METHOD_OPTIONS.map((m) => m.value), ""] as const, "") || null,
     }),
     [get],
@@ -59,6 +61,8 @@ export function useSalesFilters() {
       if ("to" in patch) url.to = patch.to ?? null;
       if ("status" in patch) url.status = patch.status ?? null;
       if ("cashier" in patch) url.cashier = patch.cashier ?? null;
+      if ("customer" in patch) url.customer = patch.customer ?? null;
+      if ("location" in patch) url.location = patch.location ?? null;
       if ("method" in patch) url.method = patch.method ?? null;
       update(url);
     },
@@ -66,7 +70,18 @@ export function useSalesFilters() {
   );
 
   const clearFilters = useCallback(
-    () => update({ range: null, from: null, to: null, status: null, cashier: null, method: null, page: null }),
+    () =>
+      update({
+        range: null,
+        from: null,
+        to: null,
+        status: null,
+        cashier: null,
+        customer: null,
+        location: null,
+        method: null,
+        page: null,
+      }),
     [update],
   );
 
@@ -79,7 +94,8 @@ export function useSalesFilters() {
 
   /** How many filters differ from the default view (period counts when not "Today"). */
   const activeCount =
-    (filters.period !== DEFAULT_PERIOD ? 1 : 0) + [filters.status, filters.cashier, filters.method].filter(Boolean).length;
+    (filters.period !== DEFAULT_PERIOD ? 1 : 0) +
+    [filters.status, filters.cashier, filters.customer, filters.location, filters.method].filter(Boolean).length;
 
   return {
     filters,

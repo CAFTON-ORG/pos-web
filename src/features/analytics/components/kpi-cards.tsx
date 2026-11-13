@@ -1,113 +1,43 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Info,
-  Minus,
-  Package,
-  PiggyBank,
-  Receipt,
-  ShoppingBasket,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Info, Minus, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatedNumber } from "@/components/shared/motion/animated-number";
 import { Pressable } from "@/components/shared/motion/pressable";
-import { ROUTES } from "@/constants/routes";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { formatCount, formatPeso, formatPesoCents, percentChange } from "../lib/format";
-import { rangeOption, type AnalyticsRange, type DailySales, type Metric, type SalesSummary } from "../types";
+import { percentChange } from "../lib/format";
+import type { Metric } from "../types";
 import { Sparkline } from "./sparkline";
 
-/** The headline numbers, plus gross profit for anyone who can see costs. Each is
- * a stat tile, not a chart — the number is the point. Every tile opens the
- * list behind its number. */
-export function KpiCards({ summary, daily, range }: { summary: SalesSummary; daily: DailySales[]; range: AnalyticsRange }) {
-  const option = rangeOption(range);
-  const missingCosts = summary.itemsWithoutCost ?? 0;
-  const salesHref = `${ROUTES.sales}?range=${option.sales}`;
-
-  return (
-    <div
-      className={cn(
-        "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0",
-        summary.grossProfit ? "xl:grid-cols-5" : "xl:grid-cols-4",
-      )}
-    >
-      <KpiCard
-        label="Sales"
-        icon={Wallet}
-        metric={summary.revenue}
-        format={formatPeso}
-        previousLabel={option.previous}
-        trend={daily.map((d) => d.revenue)}
-        href={salesHref}
-        linkLabel={`Sales: see the sales from ${option.period}`}
-      />
-      <KpiCard
-        label="Transactions"
-        icon={Receipt}
-        metric={summary.transactions}
-        format={formatCount}
-        previousLabel={option.previous}
-        trend={daily.map((d) => d.transactions)}
-        href={salesHref}
-        linkLabel={`Transactions: see the sales from ${option.period}`}
-      />
-      <KpiCard
-        label="Average sale"
-        icon={ShoppingBasket}
-        metric={summary.averageSale}
-        format={formatPesoCents}
-        decimals={2}
-        previousLabel={option.previous}
-        trend={daily.map((d) => (d.transactions ? d.revenue / d.transactions : 0))}
-        href={salesHref}
-        linkLabel={`Average sale: see the sales from ${option.period}`}
-      />
-      <KpiCard
-        label="Items sold"
-        icon={Package}
-        metric={summary.itemsSold}
-        format={formatCount}
-        previousLabel={option.previous}
-        href={ROUTES.products}
-        linkLabel="Items sold: see the products"
-      />
-      {summary.grossProfit && (
-        <KpiCard
-          label="Gross profit"
-          icon={PiggyBank}
-          metric={summary.grossProfit}
-          format={formatPeso}
-          previousLabel={option.previous}
-          href={salesHref}
-          linkLabel={`Gross profit: see the sales from ${option.period}`}
-          note={
-            missingCosts > 0
-              ? `Leaves out ${formatCount(missingCosts)} ${missingCosts === 1 ? "item" : "items"} sold without a cost.`
-              : undefined
-          }
-        />
-      )}
-    </div>
-  );
-}
-
-function KpiCard({
+/**
+ * One stat tile: the number is the point, not a chart. With a `metric` it
+ * shows the change against the period before; otherwise `footnote` says what
+ * the number is (a stock count is "now", not "this week"). The whole tile
+ * opens the list behind its number. Every tile's icon is the same muted color.
+ */
+export function KpiCard({
   label,
   icon: Icon,
+  value,
   metric,
   format,
   decimals = 0,
   previousLabel,
+  footnote,
   trend,
   href,
   linkLabel,
@@ -115,16 +45,20 @@ function KpiCard({
 }: {
   label: string;
   icon: LucideIcon;
-  metric: Metric;
+  /** The figure when there's nothing to compare it with; else `metric.value`. */
+  value?: number;
+  metric?: Metric;
   format: (value: number) => string;
   decimals?: number;
-  previousLabel: string;
+  /** "yesterday", "previous 5 days": what `metric.previous` covers. */
+  previousLabel?: string;
+  footnote?: ReactNode;
   trend?: number[];
   href: string;
   linkLabel: string;
   note?: string;
 }) {
-  const change = percentChange(metric.value, metric.previous);
+  const figure = metric?.value ?? value ?? 0;
 
   return (
     <Pressable className="h-full">
@@ -138,7 +72,7 @@ function KpiCard({
           <CardDescription>{label}</CardDescription>
           {/* Proportional figures on a standalone number; tabular-nums only while it counts. */}
           <CardTitle className="text-2xl font-semibold">
-            <AnimatedNumber value={metric.value} format={format} decimals={decimals} />
+            <AnimatedNumber value={figure} format={format} decimals={decimals} />
           </CardTitle>
           <CardAction>
             <Icon className="size-4 text-muted-foreground" />
@@ -150,8 +84,13 @@ function KpiCard({
           </CardContent>
         )}
         <CardFooter className="mt-auto flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          <Delta change={change} />
-          <span>vs {previousLabel}</span>
+          {metric && (
+            <>
+              <Delta change={percentChange(metric.value, metric.previous)} />
+              {previousLabel && <span>vs {previousLabel}</span>}
+            </>
+          )}
+          {footnote && <span>{footnote}</span>}
           {note && (
             <Tooltip>
               <TooltipTrigger

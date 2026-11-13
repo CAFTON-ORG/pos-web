@@ -9,7 +9,15 @@ import { Switch } from "@/components/ui/switch";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +37,8 @@ import { fromMilli, quantityError, toMilli } from "../lib/quantity";
 import { MAX_PAGE_SIZE, productsService } from "../services/products.service";
 import { ALL_CATEGORIES, CategoryFilter } from "./catalog-toolbar";
 import { fromRow, StockItemPicker, type StockItem } from "./stock-item-picker";
+import { ReasonCodeSelect } from "./reason-code-select";
+import type { StockReasonCode } from "../types";
 
 type Line = { item: StockItem; counted: string };
 
@@ -52,6 +62,8 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
   const [loading, setLoading] = useState(false);
   const [blind, setBlind] = useState(false);
   const [reason, setReason] = useState("");
+  // A count mostly fixes the record; change it when the differences have one clear cause.
+  const [reasonCode, setReasonCode] = useState<StockReasonCode>("CORRECTION");
   const [submitted, setSubmitted] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
 
@@ -105,6 +117,7 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
     countStock.mutate(
       {
         reason: reason.trim(),
+        reasonCode,
         lines: counted.map((l) => ({ variantId: l.item.variantId, countedQty: l.counted.trim() })),
       },
       {
@@ -132,19 +145,19 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
 
   return (
     <>
-      <Sheet open={open} onOpenChange={requestClose}>
-        <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
-          <SheetHeader className="border-b">
-            <SheetTitle>{step === "count" ? "Count stock" : "Review the differences"}</SheetTitle>
-            <SheetDescription>
+      <Dialog open={open} onOpenChange={requestClose}>
+        <DialogContent size="3xl">
+          <DialogHeader>
+            <DialogTitle>{step === "count" ? "Count stock" : "Review the differences"}</DialogTitle>
+            <DialogDescription>
               {step === "count"
                 ? "List the items, type what's on the shelf, then review. Items you leave blank aren't counted."
                 : "Only items whose count differs are changed. Sales made while you counted are taken into account."}
-            </SheetDescription>
-          </SheetHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           {step === "count" ? (
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
+            <DialogBody className="gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <CategoryFilter value={categoryId} onChange={setCategoryId} />
                 <Button variant="outline" disabled={loading} onClick={() => void loadItems()}>
@@ -235,9 +248,9 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
                   </Table>
                 </div>
               )}
-            </div>
+            </DialogBody>
           ) : (
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
+            <DialogBody className="gap-4">
               {changes.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                   Everything you counted matches. Saving records nothing.
@@ -299,10 +312,14 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
                 />
                 {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
               </Field>
-            </div>
+              <Field>
+                <FieldLabel htmlFor="count-reason-code">Reason for the differences</FieldLabel>
+                <ReasonCodeSelect id="count-reason-code" value={reasonCode} onChange={setReasonCode} />
+              </Field>
+            </DialogBody>
           )}
 
-          <SheetFooter className="flex-row items-center justify-between border-t">
+          <DialogFooter className="flex-row items-center justify-between">
             {step === "count" ? (
               <>
                 <span className="text-sm text-muted-foreground">
@@ -323,9 +340,9 @@ export function CountStockSheet({ open, onOpenChange }: { open: boolean; onOpenC
                 </Button>
               </>
             )}
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
         <AlertDialogContent>

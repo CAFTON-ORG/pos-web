@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { getCurrentLocationId, withLocation } from "@/lib/current-location";
 import type {
   AdjustmentInput,
   CatalogStatus,
@@ -10,6 +11,7 @@ import type {
   ProductInput,
   RestockInput,
   StockMovement,
+  StockReasonCode,
   StoreSettings,
   Unit,
 } from "../types";
@@ -56,16 +58,12 @@ export type ListInventoryParams = {
   pageSize?: number;
 };
 
-/** A delivery: many restocks in one save. Unit costs are centavos, applied only with COST_VIEW. */
-export type ReceiptInput = {
-  reference: string | null;
-  note: string | null;
-  lines: { variantId: string; quantity: string; unitCost: number | null }[];
-};
-export type ReceiptResult = { lines: { variantId: string; quantity: string; balance: string }[] };
-
 /** A stock count: what was counted, item by item. pos-api records only the differences. */
-export type CountInput = { reason: string; lines: { variantId: string; countedQty: string }[] };
+export type CountInput = {
+  reason: string;
+  reasonCode: StockReasonCode | null;
+  lines: { variantId: string; countedQty: string }[];
+};
 export type CountResult = {
   adjusted: number;
   lines: { variantId: string; before: string; counted: string; difference: string }[];
@@ -119,7 +117,8 @@ export const productsService = {
   setPinned: (accessToken: string, productIds: string[]) =>
     apiClient.put<Product[]>("/api/products/pinned", { productIds }, { accessToken }),
 
-  create: (accessToken: string, input: ProductInput) => apiClient.post<Product>("/api/products", input, { accessToken }),
+  create: (accessToken: string, input: ProductInput) =>
+    apiClient.post<Product>("/api/products", input, { accessToken }),
 
   /** Sends the full variant list: ones left out are archived by the API. */
   update: (accessToken: string, id: string, input: ProductInput) =>
@@ -130,11 +129,19 @@ export const productsService = {
       accessToken,
     }),
 
+  // Stock is read and changed at the location this device works at (the
+  // sidebar's switcher; see lib/current-location). Left out, pos-api uses the default.
   inventorySummary: (accessToken: string) =>
-    apiClient.get<InventorySummary>("/api/inventory/summary", { accessToken }),
+    apiClient.get<InventorySummary>(
+      `/api/inventory/summary${toQuery({ locationId: getCurrentLocationId() ?? undefined })}`,
+      { accessToken },
+    ),
 
   inventory: (accessToken: string, params: ListInventoryParams) =>
-    apiClient.get<Paginated<InventoryRow>>(`/api/inventory${toQuery(params)}`, { accessToken }),
+    apiClient.get<Paginated<InventoryRow>>(
+      `/api/inventory${toQuery({ ...params, locationId: getCurrentLocationId() ?? undefined })}`,
+      { accessToken },
+    ),
 
   /** One page of an item's stock history, newest first. */
   movements: (accessToken: string, variantId: string, page: number, pageSize: number) =>
@@ -144,19 +151,19 @@ export const productsService = {
     ),
 
   restock: (accessToken: string, variantId: string, input: RestockInput) =>
-    apiClient.post<RecordedMovement>(`/api/inventory/variants/${variantId}/restock`, input, { accessToken }),
-
-  /** All lines or none: a bad line fails the whole delivery, and the error names it. */
-  receive: (accessToken: string, input: ReceiptInput) =>
-    apiClient.post<ReceiptResult>("/api/inventory/receipts", input, { accessToken }),
+    apiClient.post<RecordedMovement>(`/api/inventory/variants/${variantId}/restock`, withLocation(input), {
+      accessToken,
+    }),
 
   /** Differences are worked out against what's on hand when this is saved. */
   count: (accessToken: string, input: CountInput) =>
-    apiClient.post<CountResult>("/api/inventory/counts", input, { accessToken }),
+    apiClient.post<CountResult>("/api/inventory/counts", withLocation(input), { accessToken }),
 
   /** Below zero is refused (409) unless the store allows it or an admin sends `override`. */
   adjust: (accessToken: string, variantId: string, input: AdjustmentInput) =>
-    apiClient.post<RecordedMovement>(`/api/inventory/variants/${variantId}/adjust`, input, { accessToken }),
+    apiClient.post<RecordedMovement>(`/api/inventory/variants/${variantId}/adjust`, withLocation(input), {
+      accessToken,
+    }),
 
   settings: (accessToken: string) => apiClient.get<StoreSettings>("/api/settings", { accessToken }),
 };

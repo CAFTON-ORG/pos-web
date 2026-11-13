@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BadgePercent, IdCard, Minus, MoreHorizontal, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { BadgePercent, IdCard, Minus, MoreHorizontal, Plus, ShoppingCart, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -21,7 +21,7 @@ import { fromMilli, isQuantity, quantityError, toMilli } from "@/features/produc
 import { lineShort } from "../lib/cart-stock";
 import type { Cart } from "../hooks/use-cart";
 import type { CartTotals } from "../lib/pricing";
-import { SPECIAL_LABELS, type CartLine } from "../types";
+import { modifiersText, SPECIAL_LABELS, type CartLine } from "../types";
 
 /** Why this line can't be charged as it is, or null. */
 export const lineProblem = (line: CartLine) => quantityError(line.quantity, line.unit, { allowZero: false });
@@ -37,7 +37,7 @@ export const cartBlocked = (cart: Cart, totals: CartTotals, allowNegativeStock: 
 export const itemCount = (n: number) => (n === 1 ? "1 item" : `${n} items`);
 
 /** The line just added or counted up, to point it out. `key` changes on every add, even of the same item. */
-export type CartFlash = { variantId: string; key: number };
+export type CartFlash = { lineKey: string; key: number };
 
 /** A keyboard shortcut's key, shown only where there's a keyboard to press it on. */
 export function Shortcut({ keys }: { keys: string }) {
@@ -55,6 +55,7 @@ export function CartPanel({
   onRemoveLine,
   onOrderDiscount,
   onSpecialDiscount,
+  onCustomer,
   onCharge,
   className,
 }: {
@@ -70,6 +71,8 @@ export function CartPanel({
   onRemoveLine: (line: CartLine) => void;
   onOrderDiscount: () => void;
   onSpecialDiscount: () => void;
+  /** Find, add or remove the sale's customer. */
+  onCustomer: () => void;
   onCharge: () => void;
   className?: string;
 }) {
@@ -92,12 +95,12 @@ export function CartPanel({
       <ul className="flex-1 divide-y overflow-y-auto">
         {cart.lines.map((line, index) => (
           <CartRow
-            key={line.variantId}
+            key={line.key}
             line={line}
             lineTotal={totals.lines[index]?.lineTotal ?? 0}
             cart={cart}
             allowNegativeStock={allowNegativeStock}
-            flashKey={flash?.variantId === line.variantId ? flash.key : null}
+            flashKey={flash?.lineKey === line.key ? flash.key : null}
             onDiscount={() => onLineDiscount(line)}
             onRemove={() => onRemoveLine(line)}
           />
@@ -105,6 +108,26 @@ export function CartPanel({
       </ul>
 
       <div className="flex flex-col gap-3 border-t p-4">
+        <Button
+          variant={cart.customer ? "secondary" : "outline"}
+          size="sm"
+          className="justify-start pointer-coarse:h-10"
+          onClick={onCustomer}
+          aria-label={cart.customer ? `Customer: ${cart.customer.name}. Change` : "Attach a customer"}
+        >
+          <UserRound data-icon="inline-start" />
+          {cart.customer ? (
+            <span className="min-w-0 truncate">
+              {cart.customer.name}
+              {cart.customer.phone && (
+                <span className="font-normal text-muted-foreground"> · {cart.customer.phone}</span>
+              )}
+            </span>
+          ) : (
+            "Customer"
+          )}
+          <Shortcut keys="F6" />
+        </Button>
         <div className="flex flex-col gap-1.5">
           <div className="flex gap-2">
             <Button
@@ -216,7 +239,7 @@ function CartRow({
   const atOne = !isQuantity(line.quantity) || toMilli(line.quantity) <= 1000;
   const step = (delta: number) => {
     const next = Math.max(1000, toMilli(line.quantity) + delta * 1000);
-    cart.setQuantity(line.variantId, fromMilli(next, 0));
+    cart.setQuantity(line.key, fromMilli(next, 0));
   };
 
   // New lines go to the bottom of the list: bring this one into view when it changes.
@@ -241,6 +264,9 @@ function CartRow({
             {line.productName}
             {line.variantName && <span className="text-muted-foreground"> · {line.variantName}</span>}
           </div>
+          {line.modifiers.length > 0 && (
+            <div className="truncate text-xs text-muted-foreground">{modifiersText(line.modifiers)}</div>
+          )}
           <div className="text-xs tabular-nums text-muted-foreground">
             {formatCentavos(line.unitPrice)} / {line.unit.symbol}
           </div>
@@ -306,7 +332,7 @@ function CartRow({
                 className="text-center"
                 value={line.quantity}
                 aria-invalid={!!problem}
-                onChange={(event) => cart.setQuantity(line.variantId, event.target.value)}
+                onChange={(event) => cart.setQuantity(line.key, event.target.value)}
               />
             </InputGroup>
             <Button
@@ -326,7 +352,7 @@ function CartRow({
               inputMode="decimal"
               value={line.quantity}
               aria-invalid={!!problem}
-              onChange={(event) => cart.setQuantity(line.variantId, event.target.value)}
+              onChange={(event) => cart.setQuantity(line.key, event.target.value)}
             />
             <InputGroupAddon align="inline-end">
               <InputGroupText>{line.unit.symbol}</InputGroupText>

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,12 +31,22 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ApiError } from "@/lib/api/client";
 import { useSaveProduct } from "../hooks/use-product-mutations";
 import { usePhotoUpload } from "../hooks/use-photo-upload";
 import { useCategories, useUnits } from "../hooks/use-products";
-import { formatQuantity } from "../lib/format";
+import { useModifierGroups } from "../hooks/use-modifier-groups";
+import { useStoreSettings } from "../hooks/use-store-settings";
+import { formatCentavos, formatQuantity } from "../lib/format";
 import { PHOTO_TYPES, PhotoError } from "../lib/image";
 import { PhotoUploadError } from "../services/product-photo.service";
 import {
@@ -64,11 +75,14 @@ export function ProductFormSheet({
   const existing = product && product !== "new" ? product : null;
   const { data: units = [] } = useUnits();
   const { data: categories = [] } = useCategories();
+  const { data: storeSettings } = useStoreSettings();
   const saveProduct = useSaveProduct();
   const photo = usePhotoUpload();
   const fileInput = useRef<HTMLInputElement>(null);
   const localPreview = useRef<string | null>(null);
   const startingUnitId = defaultUnitId(units);
+  // New items start with the store's low-stock line (Settings), if it has one.
+  const lowStockLine = storeSettings?.preferences.defaultLowStockThreshold ?? "";
 
   const {
     register,
@@ -79,7 +93,7 @@ export function ProductFormSheet({
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(makeProductSchema(units)),
-    defaultValues: existing ? productToForm(existing) : emptyProductForm(startingUnitId),
+    defaultValues: existing ? productToForm(existing) : emptyProductForm(startingUnitId, lowStockLine),
   });
 
   // Units can arrive after the sheet opens; give any variant still without one the default.
@@ -155,17 +169,17 @@ export function ProductFormSheet({
   });
 
   return (
-    <Sheet open={!!product} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="border-b">
-          <SheetTitle>{isNew ? "Add a product" : `Edit ${existing?.name}`}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={!!product} onOpenChange={onOpenChange}>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>{isNew ? "Add a product" : `Edit ${existing?.name}`}</DialogTitle>
+          <DialogDescription>
             A product can have several variants: sizes, colors, packs, or the same item sold by weight.
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto p-6">
+        <form onSubmit={onSubmit} noValidate className="contents">
+          <DialogBody className="gap-5">
             <FieldGroup>
               <Field orientation="horizontal">
                 <ProductThumb name={name || "New product"} imageUrl={imageUrl} className="size-16 text-base" />
@@ -292,17 +306,25 @@ export function ProductFormSheet({
                   type="button"
                   variant="outline"
                   className="self-start"
-                  onClick={() => append(emptyVariant(startingUnitId, ""))}
+                  onClick={() => append(emptyVariant(startingUnitId, "", lowStockLine))}
                 >
                   <Plus data-icon="inline-start" />
                   Add variant
                 </Button>
                 <FieldError errors={[errors.variants?.root ?? errors.variants]} />
               </FieldSet>
-            </FieldGroup>
-          </div>
 
-          <SheetFooter className="flex-row justify-end border-t">
+              <Separator />
+
+              <Controller
+                control={control}
+                name="modifierGroupIds"
+                render={({ field }) => <ModifierGroupsField value={field.value} onChange={field.onChange} />}
+              />
+            </FieldGroup>
+          </DialogBody>
+
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -310,10 +332,10 @@ export function ProductFormSheet({
             <Button type="submit" disabled={saveProduct.isPending || photo.uploading}>
               {saveProduct.isPending ? "Saving…" : photo.uploading ? "Uploading photo…" : isNew ? "Add product" : "Save changes"}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -506,6 +528,57 @@ function VariantFields({
         </FieldGroup>
       )}
     </div>
+  );
+}
+
+/**
+ * Which modifier groups the register asks for when this product is added,
+ * in the order they were ticked. Groups are managed on the Modifiers page.
+ */
+function ModifierGroupsField({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+  const { data: groups = [], isPending } = useModifierGroups();
+  const summary = (g: (typeof groups)[number]) =>
+    g.modifiers
+      .slice(0, 4)
+      .map((m) => (m.priceDelta > 0 ? `${m.name} +${formatCentavos(m.priceDelta)}` : m.name))
+      .join(", ") + (g.modifiers.length > 4 ? `, +${g.modifiers.length - 4} more` : "");
+
+  return (
+    <FieldSet>
+      <FieldLegend>Modifiers</FieldLegend>
+      <FieldDescription>
+        Choices the register asks for when this is added, like milk or extra shots. They&apos;re asked in the order you
+        tick them.
+      </FieldDescription>
+      {!isPending && groups.length === 0 && (
+        <p className="text-sm text-muted-foreground">No modifier groups yet. Add them under Modifiers.</p>
+      )}
+      {groups.map((g) => {
+        const id = `modifier-group-${g.id}`;
+        const position = value.indexOf(g.id);
+        return (
+          <Field key={g.id} orientation="horizontal">
+            <Checkbox
+              id={id}
+              checked={position >= 0}
+              onCheckedChange={(checked) => onChange(checked ? [...value, g.id] : value.filter((v) => v !== g.id))}
+            />
+            <FieldContent>
+              <FieldLabel htmlFor={id}>
+                {g.name}
+                {position >= 0 && value.length > 1 && (
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    · asked {position + 1} of {value.length}
+                  </span>
+                )}
+              </FieldLabel>
+              <FieldDescription>{summary(g)}</FieldDescription>
+            </FieldContent>
+          </Field>
+        );
+      })}
+    </FieldSet>
   );
 }
 

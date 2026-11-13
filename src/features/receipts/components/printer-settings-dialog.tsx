@@ -3,6 +3,7 @@
 import { Printer } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -28,12 +29,14 @@ export function PrinterSettingsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Receipt printer</DialogTitle>
           <DialogDescription>Saved on this device only. Each register can have its own printer.</DialogDescription>
         </DialogHeader>
-        <PrinterPrefsFields />
+        <DialogBody>
+          <PrinterPrefsFields />
+        </DialogBody>
         <DialogFooter>
           {onTestPrint && (
             <Button variant="outline" className="sm:mr-auto" onClick={onTestPrint}>

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { LogOut, ShieldCheck, User } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -38,6 +39,7 @@ import {
   type EditEmployeeFormValues,
 } from "../schemas/employee.schema";
 import { displayName } from "../lib/format";
+import { LocationAccessFieldset } from "./location-access-fieldset";
 import { PermissionsFieldset } from "./permissions-fieldset";
 import { RoleSelectField } from "./role-select-field";
 import type { Employee } from "../types";
@@ -99,7 +101,7 @@ export function EditEmployeeDialog({
         input: {
           name: values.name,
           role: values.role,
-          ...(values.role === "EMPLOYEE" && { permissions: values.permissions }),
+          ...(values.role === "EMPLOYEE" && { permissions: values.permissions, locationIds: values.locationIds }),
         },
       },
       {
@@ -115,58 +117,67 @@ export function EditEmployeeDialog({
   return (
     <>
       <Dialog open={!!employee} onOpenChange={(open) => (open ? onOpenChange(true) : requestClose())}>
-        <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>Edit {name}</DialogTitle>
             <DialogDescription>{employee?.email}</DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-            <FloatingLabelInput
-              label="Name"
-              icon={<User className="size-4" />}
-              error={errors.name?.message}
-              {...register("name")}
-            />
-            <RoleSelectField
-              control={control}
-              name="role"
-              error={errors.role?.message}
-              lockedReason={isSelf ? "You can't change your own role." : undefined}
-              idPrefix="edit"
-            />
+          <form onSubmit={onSubmit} noValidate className="contents">
+            <DialogBody>
+              <FloatingLabelInput
+                label="Name"
+                icon={<User className="size-4" />}
+                error={errors.name?.message}
+                {...register("name")}
+              />
+              <RoleSelectField
+                control={control}
+                name="role"
+                error={errors.role?.message}
+                lockedReason={isSelf ? "You can't change your own role." : undefined}
+                idPrefix="edit"
+              />
 
-            <AnimatePresence initial={false} mode="wait">
-              {isEmployee ? (
-                <motion.div key="permissions" {...reveal}>
-                  <Controller
-                    control={control}
-                    name="permissions"
-                    render={({ field }) => (
-                      <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
-                    )}
-                  />
-                </motion.div>
-              ) : (
-                <motion.p key="admin" {...reveal} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <ShieldCheck className="size-3.5" />
-                  Admins can do everything, including inventory and costs.
-                </motion.p>
-              )}
-            </AnimatePresence>
+              <AnimatePresence initial={false} mode="wait">
+                {isEmployee ? (
+                  <motion.div key="permissions" {...reveal} className="flex flex-col gap-5">
+                    <Controller
+                      control={control}
+                      name="permissions"
+                      render={({ field }) => (
+                        <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
+                      )}
+                    />
+                    <Controller
+                      control={control}
+                      name="locationIds"
+                      render={({ field }) => (
+                        <LocationAccessFieldset value={field.value} onChange={field.onChange} idPrefix="edit" />
+                      )}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.p key="admin" {...reveal} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ShieldCheck className="size-3.5" />
+                    Admins can do everything, everywhere, including inventory, purchasing and costs.
+                  </motion.p>
+                )}
+              </AnimatePresence>
 
-            <AnimatePresence initial={false}>
-              {signsOut && (
-                <motion.div key="signs-out" {...reveal}>
-                  <Alert>
-                    <LogOut />
-                    <AlertDescription>
-                      Saving signs {name} out of every device, so the change applies right away.
-                    </AlertDescription>
-                  </Alert>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {signsOut && (
+                  <motion.div key="signs-out" {...reveal}>
+                    <Alert>
+                      <LogOut />
+                      <AlertDescription>
+                        Saving signs {name} out of every device, so the change applies right away.
+                      </AlertDescription>
+                    </Alert>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </DialogBody>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={requestClose}>

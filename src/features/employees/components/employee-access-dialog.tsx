@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -111,18 +112,20 @@ export function EmployeeAccessDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {employee && (
-          <div className="flex items-center gap-3 rounded-2xl border p-3">
-            <PersonAvatar name={employee.name} email={employee.email} seed={employee.id} />
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate font-medium">{displayName(employee)}</span>
-              <span className="truncate text-xs text-muted-foreground">{employee.email}</span>
-              <span className="text-xs text-muted-foreground">
-                {employee.lastLoginAt ? `Last signed in ${fullDate(employee.lastLoginAt)}` : "Never signed in"}
-              </span>
+        <DialogBody>
+          {employee && (
+            <div className="flex items-center gap-3 rounded-2xl border p-3">
+              <PersonAvatar name={employee.name} email={employee.email} seed={employee.id} />
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{displayName(employee)}</span>
+                <span className="truncate text-xs text-muted-foreground">{employee.email}</span>
+                <span className="text-xs text-muted-foreground">
+                  {employee.lastLoginAt ? `Last signed in ${fullDate(employee.lastLoginAt)}` : "Never signed in"}
+                </span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </DialogBody>
 
         <DialogFooter>
           <Button ref={cancelRef} type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -16,17 +16,51 @@ export const ROUTES = {
   acceptInvite: "/accept-invite",
 
   dashboard: "/dashboard",
-  /** Your own account: details, change password, sign out everywhere. */
+  /** Old link: your account is in Settings now (`?settings=profile`); this redirects there. */
   account: "/account",
   /** The cashier screen: ring up sales. Everyone signed in. */
   register: "/register",
   /** Past sales and receipts. Employees see their own. */
   sales: "/sales",
-  /** Catalog and stock. Everyone sees products; inventory needs a permission. */
+  /** Admin only: returns (refunds) across sales, and processing new ones. */
+  salesReturns: "/sales/returns",
+  /** Needs REPORTS_VIEW (gross profit COST_VIEW too). */
+  salesReports: "/sales/reports",
+  /** The catalog: products, variants, prices. Everyone sees it; admins change it. */
   products: "/products",
+  /** Product categories. */
+  categories: "/categories",
+  /** Admin only: the choices the register asks for on products (milk, extra shots). */
+  modifiers: "/modifiers",
+
+  /** Storage / Inventory. All need INVENTORY_VIEW (transfers INVENTORY_TRANSFER, reports REPORTS_VIEW too). */
+  inventory: "/inventory",
+  inventoryMovements: "/inventory/movements",
+  inventoryAdjustments: "/inventory/adjustments",
+  inventoryTransfers: "/inventory/transfers",
+  inventoryReports: "/inventory/reports",
+
+  /**
+   * Purchasing. Orders and receipts need PURCHASING_VIEW (changing them PURCHASING_MANAGE), returns
+   * PURCHASING_MANAGE, invoices and payments SUPPLIER_PAYMENTS, reports REPORTS_VIEW too.
+   */
+  purchaseOrders: "/purchasing/orders",
+  goodsReceipts: "/purchasing/receipts",
+  supplierInvoices: "/purchasing/invoices",
+  supplierPayments: "/purchasing/payments",
+  purchaseReturns: "/purchasing/returns",
+  purchaseReports: "/purchasing/reports",
 
   /** Admin only. */
   employees: "/employees",
-  /** Admin only: store details for receipts, and how the store is set up. */
+  /** Who the store buys from. Needs PURCHASING_VIEW. */
+  suppliers: "/suppliers",
+  /** Who buys from the store. Needs CUSTOMERS_MANAGE. */
+  customers: "/customers",
+  /** Admin only: stores and warehouses. */
+  locations: "/locations",
+  /** The owner's consolidated reports across modules. Needs REPORTS_VIEW and COST_VIEW. */
+  businessReports: "/reports",
+  /** Old link: Settings is a modal now (`?settings=<category>` on any page); this redirects there. */
   settings: "/settings",
 } as const;

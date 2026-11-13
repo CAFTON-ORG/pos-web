@@ -1,22 +1,15 @@
 "use client";
 
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useId, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { useTheme } from "next-themes";
-import { ChevronsUpDown, Lock, Monitor, Moon, PanelLeft, PanelRight, RotateCcw, Sun } from "lucide-react";
+import { toast } from "sonner";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
-import { Separator } from "@/components/ui/separator";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import {
   BASE_COLORS,
   CHART_COLORS,
@@ -28,14 +21,18 @@ import {
   THEMES,
   themeLock,
   type Appearance,
+  type Font,
+  type TextSize,
 } from "@/lib/appearance";
 import { resetAppearance, setAppearance, useAppearance } from "@/lib/appearance-store";
-import { DURATION, EASE, SPRING } from "@/lib/motion";
+import { SPRING } from "@/lib/motion";
+import { useStaticModals } from "@/lib/modal-frame";
+import { cn } from "@/lib/utils";
 
 const MODES = {
-  light: { label: "Light", icon: Sun },
-  dark: { label: "Dark", icon: Moon },
-  system: { label: "System", icon: Monitor },
+  light: { label: "Light", description: "Always light" },
+  dark: { label: "Dark", description: "Always dark" },
+  system: { label: "System", description: "Follows the device" },
 } as const;
 type Mode = keyof typeof MODES;
 
@@ -51,180 +48,344 @@ function useMounted() {
 
 const keys = <T extends object>(record: T) => Object.keys(record) as (keyof T & string)[];
 
-/** A color dot: the picker's preview for base colors and themes. */
-function Swatch({ color }: { color: string }) {
+/* ---------- Previews: miniatures drawn from each option's own values (corners, colors) and the theme's tokens. ---------- */
+
+/** A tiny app window: a sidebar strip and a few content lines, in the given surface colors. */
+function MiniApp({
+  surface,
+  panel,
+  line,
+  side = "left",
+  accent = "var(--primary)",
+}: {
+  surface: string;
+  panel: string;
+  line: string;
+  side?: "left" | "right";
+  accent?: string;
+}) {
   return (
     <span
       aria-hidden
-      className="size-4 shrink-0 rounded-full ring-1 ring-foreground/15"
-      style={{ background: color }}
-    />
+      className={cn("flex size-full gap-1.5 p-1.5", side === "right" && "flex-row-reverse")}
+      style={{ background: surface }}
+    >
+      <span className="flex w-1/4 flex-col gap-1 rounded-[3px] p-1" style={{ background: panel }}>
+        <span className="h-1 w-3/4 rounded-full" style={{ background: accent }} />
+        <span className="h-1 w-2/3 rounded-full" style={{ background: line }} />
+        <span className="h-1 w-1/2 rounded-full" style={{ background: line }} />
+      </span>
+      <span className="flex flex-1 flex-col gap-1 pt-0.5">
+        <span className="h-1.5 w-1/2 rounded-full" style={{ background: line }} />
+        <span className="flex-1 rounded-[3px]" style={{ background: panel }} />
+      </span>
+    </span>
   );
 }
 
-/** Five bars in the chart colors. */
-function ChartSwatch({ colors }: { colors: readonly string[] }) {
+const LIGHT = { surface: "var(--base-50)", panel: "var(--base-200)", line: "var(--base-300)" };
+const DARK = { surface: "var(--base-950)", panel: "var(--base-800)", line: "var(--base-700)" };
+
+function ModePreview({ mode }: { mode: Mode }) {
+  if (mode !== "system") return <MiniApp {...(mode === "light" ? LIGHT : DARK)} />;
   return (
-    <span aria-hidden className="flex h-4 shrink-0 items-end gap-px">
+    <span aria-hidden className="relative block size-full">
+      <MiniApp {...LIGHT} />
+      <span className="absolute inset-0 [clip-path:polygon(55%_0,100%_0,100%_100%,45%_100%)]">
+        <MiniApp {...DARK} />
+      </span>
+    </span>
+  );
+}
+
+/** A card, a field and a button in the style's corners. */
+function StylePreview({ radius }: { radius: number }) {
+  const r = (max: number) => ({ borderRadius: Math.min(radius, max) });
+  return (
+    <span aria-hidden className="flex size-full items-center justify-center bg-muted/60 p-2">
+      <span className="flex w-full flex-col gap-1.5 border bg-card p-2 shadow-xs" style={r(10)}>
+        <span className="h-1.5 w-2/3 rounded-full bg-foreground/60" />
+        <span className="h-3 border border-field-border bg-field" style={r(6)} />
+        <span className="flex justify-end">
+          <span className="h-3 w-1/3 bg-primary" style={r(6)} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** The palette as a little bar chart. */
+function ChartPreview({ colors }: { colors: readonly string[] }) {
+  return (
+    <span aria-hidden className="flex size-full items-end justify-center gap-1 bg-muted/60 px-3 pt-3 pb-2">
       {colors.map((color, i) => (
         <span
           key={i}
-          className="w-1 rounded-[1px]"
-          style={{ background: color, height: `${[100, 70, 85, 55, 40][i]}%` }}
+          className="w-full rounded-t-[2px]"
+          style={{ background: color, height: `${[85, 60, 100, 45, 70][i]}%` }}
         />
       ))}
     </span>
   );
 }
 
-/** A small button outline in the style's corner radius. */
-function StyleSwatch({ radius }: { radius: number }) {
-  return (
-    <span
-      aria-hidden
-      className="h-3.5 w-5 shrink-0 border-[1.5px] border-current"
-      style={{ borderRadius: Math.min(radius, 7) }}
-    />
-  );
-}
-
-/** "Aa" in a font. */
-function FontSwatch({ family }: { family: string }) {
-  return (
-    <span
-      aria-hidden
-      className="w-6 shrink-0 text-center text-base leading-none font-semibold"
-      style={{ fontFamily: family }}
-    >
-      Aa
-    </span>
-  );
-}
-
-type Option = {
-  value: string;
-  label: string;
-  preview?: ReactNode;
-  description?: string;
-  lock?: string | null;
-  style?: CSSProperties;
-};
+/* ---------- Building blocks ---------- */
 
 /**
- * One setting: a row with its name, the current choice and a preview, which
- * opens the list of choices. Picking one applies it straight away. `indicator`
- * replaces the row's preview when the options don't carry one. When the choice
- * changes, the row's label cross-fades and its preview pops, so it's clear
- * which row changed (the whole app restyles at once anyway).
+ * One option as a card: its preview, then its name and what it does. A real
+ * radio (shadcn's choice card), so arrow keys move between a group's cards,
+ * but it shows no dot: the chosen card just gets the accent border, which
+ * slides over from the previous one.
  */
-function SettingRow({
-  label,
+function ChoiceCard({
+  group,
   value,
-  options,
-  onChange,
-  indicator,
+  checked,
+  label,
+  description,
+  preview,
+  disabled,
 }: {
-  label: string;
+  group: string;
   value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-  indicator?: ReactNode;
+  checked: boolean;
+  label: string;
+  description?: string;
+  preview: ReactNode;
+  disabled?: boolean;
 }) {
-  const current = options.find((option) => option.value === value) ?? options[0];
+  const id = useId();
+  const still = useStaticModals();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Item
-            variant="outline"
-            size="sm"
-            className="cursor-pointer text-left hover:bg-muted focus-visible:bg-muted data-popup-open:bg-muted pointer-coarse:min-h-14"
-            render={<button type="button" aria-label={`${label}: ${current.label}`} />}
-          />
-        }
-      >
-        <ItemContent className="min-w-0 gap-0">
-          <ItemDescription className="text-xs">{label}</ItemDescription>
-          <ItemTitle className="grid min-w-0" style={current.style}>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={current.value}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: DURATION.base, ease: EASE }}
-                className="col-start-1 row-start-1 truncate"
-              >
-                {current.label}
-              </motion.span>
-            </AnimatePresence>
-          </ItemTitle>
-        </ItemContent>
-        <ItemActions className="text-muted-foreground">
-          {/* Pops on a change only: the presence skips the first mount. */}
-          <span className="grid">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={current.value}
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.85 }}
-                transition={SPRING}
-                className="col-start-1 row-start-1 flex"
-              >
-                {indicator ?? current.preview}
-              </motion.span>
-            </AnimatePresence>
-          </span>
-          <ChevronsUpDown className="size-4" />
-        </ItemActions>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{label}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={(next: string) => onChange(next)}>
-            {options.map((option) => (
-              <DropdownMenuRadioItem
-                key={option.value}
-                value={option.value}
-                disabled={!!option.lock}
-                className="pointer-coarse:min-h-11"
-              >
-                {option.lock ? <Lock className="text-muted-foreground" /> : option.preview}
-                <span className="flex min-w-0 flex-col">
-                  <span style={option.style}>{option.label}</span>
-                  {(option.lock ?? option.description) && (
-                    <span className="text-xs text-muted-foreground">{option.lock ?? option.description}</span>
-                  )}
-                </span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <FieldLabel
+      htmlFor={id}
+      className="relative min-w-0 overflow-hidden has-data-checked:bg-transparent *:data-[slot=field]:p-1.5"
+    >
+      <Field data-disabled={disabled || undefined} className="gap-1.5">
+        <span className="relative block aspect-[16/10] overflow-hidden rounded-xl border bg-muted">
+          {preview}
+          {/* The radio itself is hidden: the border says which is chosen, and it still takes arrow keys and focus. */}
+          <RadioGroupItem value={value} id={id} disabled={disabled} className="sr-only" />
+        </span>
+        <span className="flex min-w-0 flex-col px-1 pb-0.5">
+          <span className="truncate text-sm font-medium">{label}</span>
+          {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
+        </span>
+      </Field>
+      {checked && (
+        <motion.span
+          layoutId={still ? undefined : `appearance-${group}`}
+          transition={SPRING}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-primary"
+        />
+      )}
+    </FieldLabel>
   );
 }
 
-function SettingGroup({ title, children }: { title: string; children: ReactNode }) {
+/** A group of choice cards, as many to a row as fit. */
+function ChoiceCards({
+  name,
+  labelledBy,
+  value,
+  onChange,
+  children,
+}: {
+  name: string;
+  labelledBy: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
   return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-      <div className="flex flex-col gap-2">{children}</div>
+    <RadioGroup
+      name={name}
+      aria-labelledby={labelledBy}
+      value={value}
+      onValueChange={(next) => typeof next === "string" && onChange(next)}
+      className="grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3"
+    >
+      {children}
+    </RadioGroup>
+  );
+}
+
+/**
+ * Round color swatches as a radio group, the chosen one ringed (no dot inside). The name of
+ * each is its accessible label; the chosen one's name shows beside them. A
+ * locked option is dimmed with a lock, and the reason is written under them.
+ */
+function Swatches({
+  name,
+  labelledBy,
+  value,
+  onChange,
+  options,
+}: {
+  name: string;
+  labelledBy: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; color: string; lock?: string | null }[];
+}) {
+  const current = options.find((o) => o.value === value);
+  const locked = options.find((o) => o.lock);
+  return (
+    <div className="flex flex-col gap-2">
+      <RadioGroup
+        name={name}
+        aria-labelledby={labelledBy}
+        value={value}
+        onValueChange={(next) => typeof next === "string" && onChange(next)}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {options.map((o) => (
+          <RadioGroupItem
+            key={o.value}
+            value={o.value}
+            disabled={!!o.lock}
+            aria-label={o.lock ? `${o.label} (${o.lock})` : o.label}
+            title={o.label}
+            // The swatch's own color, kept when checked; the ring says which is chosen.
+            style={{ background: o.color } as CSSProperties}
+            // A locked one is dimmed (disabled); the reason is written under the swatches.
+            className="size-8 rounded-full ring-offset-2 ring-offset-background data-checked:ring-2 data-checked:ring-ring pointer-coarse:size-10 [&_[data-slot=radio-group-indicator]]:hidden"
+          />
+        ))}
+        <span className="ml-1 text-sm text-muted-foreground" aria-live="polite">
+          {current?.label}
+        </span>
+      </RadioGroup>
+      {locked && <p className="text-xs text-muted-foreground">{locked.lock}</p>}
+    </div>
+  );
+}
+
+/** A font picker: each font named in its own face. */
+function FontSelect({ id, value, onChange }: { id: string; value: Font; onChange: (font: Font) => void }) {
+  const items = keys(FONTS).map((font) => ({ value: font, label: FONTS[font].label }));
+  return (
+    <Select items={items} value={value} onValueChange={(next) => next && onChange(next as Font)}>
+      <SelectTrigger id={id} className="w-full max-w-64">
+        <SelectValue>
+          {(font: Font) => <span style={{ fontFamily: FONTS[font].variable }}>{FONTS[font].label}</span>}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              <span className="flex items-center gap-3" style={{ fontFamily: FONTS[item.value].variable }}>
+                <span aria-hidden className="w-6 text-center text-base font-semibold">
+                  Aa
+                </span>
+                {item.label}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+const SIZES = keys(TEXT_SIZES);
+
+/**
+ * Text size as a slider, like a volume control: a small "A" at one end, a
+ * large one at the other, stepping through the sizes. Each step applies as it
+ * is reached, so the app grows and shrinks while you drag. The size's name
+ * shows beside it and is what a screen reader hears.
+ */
+function TextSizeSlider({
+  labelledBy,
+  value,
+  onChange,
+}: {
+  labelledBy: string;
+  value: TextSize;
+  onChange: (size: TextSize) => void;
+}) {
+  const index = Math.max(0, SIZES.indexOf(value));
+  return (
+    <div className="flex max-w-sm items-center gap-3">
+      <span aria-hidden className="text-xs font-semibold text-muted-foreground">
+        A
+      </span>
+      <Slider
+        aria-labelledby={labelledBy}
+        thumbLabel="Text size"
+        getAriaValueText={(_, step) => TEXT_SIZES[SIZES[step]] ?? ""}
+        min={0}
+        max={SIZES.length - 1}
+        step={1}
+        value={[index]}
+        onValueChange={(next) => {
+          const step = Array.isArray(next) ? next[0] : next;
+          const size = SIZES[step];
+          if (size && size !== value) onChange(size);
+        }}
+        className="flex-1 py-2 pointer-coarse:py-3"
+      />
+      <span aria-hidden className="text-lg font-semibold text-muted-foreground">
+        A
+      </span>
+      <span className="w-20 shrink-0 text-sm text-muted-foreground tabular-nums" aria-hidden>
+        {TEXT_SIZES[value]}
+      </span>
+    </div>
+  );
+}
+
+/** One setting: its name and what it's for on the left, its options on the right (stacked when narrow). */
+function Row({
+  id,
+  label,
+  description,
+  children,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-3 border-t py-5 first:border-t-0 first:pt-0 @2xl/appearance:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl/appearance:gap-8">
+      <div className="flex flex-col gap-0.5">
+        <span id={id} className="text-sm font-medium">
+          {label}
+        </span>
+        <span className="text-sm text-muted-foreground">{description}</span>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1">
+      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <div className="flex flex-col">{children}</div>
     </section>
   );
 }
 
 /**
- * How the whole app looks on this device, in the manner of shadcn's theme
- * customizer. Every choice is a design token (lib/appearance.ts →
- * globals.css), so it applies at once to every page, here and in the device's
- * other open tabs. Receipts keep their own look.
+ * How the whole app looks on this device (Settings → Appearance, #134). Every
+ * option is shown, as a preview card, a swatch or a button, so nothing has to
+ * be opened to be seen (fonts excepted). Each is a design token
+ * (lib/appearance.ts → globals.css): a pick applies at once to every page,
+ * here and in the device's other open tabs, so the app around this is the
+ * live preview. Receipts keep their own look.
  */
 export function AppearanceSettings() {
   const appearance = useAppearance();
   const { theme, setTheme: setMode } = useTheme();
-  const mode = (useMounted() && theme) || "system";
+  const mode = ((useMounted() && theme) || "system") as Mode;
+  const ids = useId();
+  const id = (name: string) => `${ids}-${name}`;
   const isDefault =
     keys(DEFAULT_APPEARANCE).every((key) => appearance[key] === DEFAULT_APPEARANCE[key]) && mode === "system";
   const set =
@@ -232,154 +393,170 @@ export function AppearanceSettings() {
     (value: string) =>
       setAppearance({ [key]: value as Appearance[K] });
 
-  // Each name is shown in its own font; the row also shows "Aa" in the current one.
-  const fontOptions = keys(FONTS).map((font) => ({
-    value: font,
-    label: FONTS[font].label,
-    style: { fontFamily: FONTS[font].variable },
-  }));
+  function reset() {
+    const before = { appearance, mode };
+    resetAppearance();
+    setMode("system");
+    toast("Appearance reset to the defaults.", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setAppearance(before.appearance);
+          setMode(before.mode);
+        },
+      },
+    });
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Appearance</CardTitle>
-        <CardDescription>
+    <div className="@container/appearance flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-md text-sm text-muted-foreground">
           The look of the whole app on this device. Changes apply straight away; receipts always print the same.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <SettingGroup title="Theme">
-          <SettingRow
-            label="Style"
-            value={appearance.style}
-            onChange={set("style")}
-            options={keys(STYLES).map((style) => ({
-              value: style,
-              label: STYLES[style].label,
-              description: STYLES[style].description,
-              preview: <StyleSwatch radius={STYLES[style].radius} />,
-            }))}
-          />
-          <SettingRow
-            label="Base color"
+        </p>
+        <Button variant="outline" size="sm" className="pointer-coarse:h-10" disabled={isDefault} onClick={reset}>
+          <RotateCcw data-icon="inline-start" />
+          Reset to defaults
+        </Button>
+      </div>
+
+      <Group title="Look">
+        <Row id={id("mode")} label="Mode" description="Light, dark, or whatever the device is set to.">
+          <ChoiceCards name="mode" labelledBy={id("mode")} value={mode} onChange={setMode}>
+            {keys(MODES).map((value) => (
+              <ChoiceCard
+                key={value}
+                group="mode"
+                value={value}
+                checked={mode === value}
+                label={MODES[value].label}
+                description={MODES[value].description}
+                preview={<ModePreview mode={value} />}
+              />
+            ))}
+          </ChoiceCards>
+        </Row>
+        <Row id={id("style")} label="Style" description="Corners, spacing and density across the app.">
+          <ChoiceCards name="style" labelledBy={id("style")} value={appearance.style} onChange={set("style")}>
+            {keys(STYLES).map((style) => (
+              <ChoiceCard
+                key={style}
+                group="style"
+                value={style}
+                checked={appearance.style === style}
+                label={STYLES[style].label}
+                description={STYLES[style].description}
+                preview={<StylePreview radius={STYLES[style].radius} />}
+              />
+            ))}
+          </ChoiceCards>
+        </Row>
+      </Group>
+
+      <Group title="Colour">
+        <Row id={id("base")} label="Base colour" description="The grays behind everything: backgrounds, borders, text.">
+          <Swatches
+            name="baseColor"
+            labelledBy={id("base")}
             value={appearance.baseColor}
             onChange={set("baseColor")}
             options={keys(BASE_COLORS).map((base) => ({
               value: base,
               label: BASE_COLORS[base].label,
-              preview: <Swatch color={BASE_COLORS[base].swatch} />,
+              color: BASE_COLORS[base].swatch,
             }))}
           />
-          <SettingRow
-            label="Theme"
+        </Row>
+        <Row id={id("theme")} label="Theme" description="The accent: buttons, links and what's selected.">
+          <Swatches
+            name="theme"
+            labelledBy={id("theme")}
             value={appearance.theme}
             onChange={set("theme")}
             options={keys(THEMES).map((theme) => ({
               value: theme,
-              label: THEMES[theme].label,
               // Default is the base color's own darkest gray.
-              preview: <Swatch color={THEMES[theme].swatch ?? "var(--base-900)"} />,
-              description: theme === "default" ? `${BASE_COLORS[appearance.baseColor].label}'s own` : undefined,
+              label: theme === "default" ? `Default (${BASE_COLORS[appearance.baseColor].label})` : THEMES[theme].label,
+              color: THEMES[theme].swatch ?? "var(--base-900)",
               lock: themeLock(theme, appearance.baseColor),
             }))}
           />
-          <SettingRow
-            label="Chart color"
+        </Row>
+        <Row id={id("chart")} label="Chart colours" description="The five colours charts and reports draw with.">
+          <ChoiceCards
+            name="chartColor"
+            labelledBy={id("chart")}
             value={appearance.chartColor}
             onChange={set("chartColor")}
-            options={keys(CHART_COLORS).map((chart) => ({
-              value: chart,
-              label: CHART_COLORS[chart].label,
-              preview: (
-                <ChartSwatch
-                  // The chosen one shows the live tokens (right for dark mode too).
-                  colors={
-                    chart === appearance.chartColor
-                      ? [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`)
-                      : CHART_COLORS[chart].swatches
-                  }
-                />
-              ),
-            }))}
-          />
-        </SettingGroup>
+          >
+            {keys(CHART_COLORS).map((chart) => (
+              <ChoiceCard
+                key={chart}
+                group="chart"
+                value={chart}
+                checked={appearance.chartColor === chart}
+                label={CHART_COLORS[chart].label}
+                preview={
+                  <ChartPreview
+                    // The chosen one shows the live tokens (right for dark mode too).
+                    colors={
+                      chart === appearance.chartColor
+                        ? [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`)
+                        : CHART_COLORS[chart].swatches
+                    }
+                  />
+                }
+              />
+            ))}
+          </ChoiceCards>
+        </Row>
+      </Group>
 
-        <Separator />
+      <Group title="Text">
+        <Row id={id("heading")} label="Heading font" description="Page titles and headings.">
+          <FontSelect id={id("heading-select")} value={appearance.headingFont} onChange={set("headingFont")} />
+        </Row>
+        <Row id={id("body")} label="Body font" description="Everything else: lists, forms, buttons.">
+          <FontSelect id={id("body-select")} value={appearance.bodyFont} onChange={set("bodyFont")} />
+        </Row>
+        <Row
+          id={id("size")}
+          label="Text size"
+          description={
+            appearance.textSize === "lg" || appearance.textSize === "xl"
+              ? "Buttons grow too: easier to tap."
+              : "Larger text makes buttons bigger too."
+          }
+        >
+          <TextSizeSlider labelledBy={id("size")} value={appearance.textSize} onChange={set("textSize")} />
+        </Row>
+      </Group>
 
-        <SettingGroup title="Typography">
-          <SettingRow
-            label="Heading font"
-            value={appearance.headingFont}
-            onChange={set("headingFont")}
-            options={fontOptions}
-            indicator={<FontSwatch family={FONTS[appearance.headingFont].variable} />}
-          />
-          <SettingRow
-            label="Body font"
-            value={appearance.bodyFont}
-            onChange={set("bodyFont")}
-            options={fontOptions}
-            indicator={<FontSwatch family={FONTS[appearance.bodyFont].variable} />}
-          />
-          <SettingRow
-            label="Text size"
-            value={appearance.textSize}
-            onChange={set("textSize")}
-            options={keys(TEXT_SIZES).map((size) => ({
-              value: size,
-              label: TEXT_SIZES[size],
-              description: size === "lg" || size === "xl" ? "Buttons grow too: easier to tap" : undefined,
-            }))}
-          />
-        </SettingGroup>
-
-        <Separator />
-
-        <SettingGroup title="Layout">
-          <SettingRow
-            label="Mode"
-            value={mode}
-            onChange={setMode}
-            options={keys(MODES).map((value: Mode) => {
-              const Icon = MODES[value].icon;
-              return {
-                value,
-                label: MODES[value].label,
-                preview: <Icon />,
-                description: value === "system" ? "Follows the device" : undefined,
-              };
-            })}
-          />
-          <SettingRow
-            label="Sidebar"
+      <Group title="Layout">
+        <Row
+          id={id("sidebar")}
+          label="Sidebar side"
+          description="Where the menu sits. On phones it opens from this side."
+        >
+          <ChoiceCards
+            name="sidebarSide"
+            labelledBy={id("sidebar")}
             value={appearance.sidebarSide}
             onChange={set("sidebarSide")}
-            options={keys(SIDEBAR_SIDES).map((side) => {
-              const Icon = side === "left" ? PanelLeft : PanelRight;
-              return {
-                value: side,
-                label: SIDEBAR_SIDES[side],
-                preview: <Icon />,
-                description: "On phones, the menu opens from this side",
-              };
-            })}
-          />
-        </SettingGroup>
-      </CardContent>
-      <CardFooter>
-        <Button
-          variant="outline"
-          className="pointer-coarse:h-11"
-          disabled={isDefault}
-          onClick={() => {
-            resetAppearance();
-            setMode("system");
-          }}
-        >
-          <RotateCcw data-icon="inline-start" />
-          Reset to defaults
-        </Button>
-      </CardFooter>
-    </Card>
+          >
+            {keys(SIDEBAR_SIDES).map((side) => (
+              <ChoiceCard
+                key={side}
+                group="sidebar"
+                value={side}
+                checked={appearance.sidebarSide === side}
+                label={SIDEBAR_SIDES[side]}
+                preview={<MiniApp surface="var(--background)" panel="var(--muted)" line="var(--border)" side={side} />}
+              />
+            ))}
+          </ChoiceCards>
+        </Row>
+      </Group>
+    </div>
   );
 }

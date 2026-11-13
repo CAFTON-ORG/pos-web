@@ -1,9 +1,11 @@
-import type { CartState } from "../hooks/use-cart";
+import { lineKey, type CartState } from "../hooks/use-cart";
 
 /**
  * The register's cart in this browser's storage, so a refresh or a crash
  * doesn't lose the sale. It belongs to the device, like the printer settings.
  * Bump the version when CartLine changes shape: older carts are dropped.
+ * Additions that have a safe default (a line's modifiers, the customer) are
+ * filled in by `normalizeCart` instead, so carts in progress survive an update.
  */
 const KEY = "cafton.register.cart";
 export const CART_VERSION = 1;
@@ -20,12 +22,24 @@ export function isCartState(value: unknown): value is CartState {
   );
 }
 
+/** Fills in what carts saved before modifiers and customers didn't have. */
+export function normalizeCart(cart: CartState): CartState {
+  return {
+    ...cart,
+    customer: cart.customer ?? null,
+    lines: cart.lines.map((l) => {
+      const modifiers = Array.isArray(l.modifiers) ? l.modifiers : [];
+      return { ...l, modifiers, key: typeof l.key === "string" ? l.key : lineKey(l.variantId, modifiers) };
+    }),
+  };
+}
+
 export function loadCart(): CartState | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    return saved?.version === CART_VERSION && isCartState(saved.cart) ? saved.cart : null;
+    return saved?.version === CART_VERSION && isCartState(saved.cart) ? normalizeCart(saved.cart) : null;
   } catch {
     // Blocked storage (private window, site settings) or a corrupt value: start empty.
     return null;

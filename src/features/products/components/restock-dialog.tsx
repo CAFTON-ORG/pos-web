@@ -6,7 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ApiError } from "@/lib/api/client";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useRestock } from "../hooks/use-product-mutations";
@@ -66,65 +74,67 @@ export function RestockDialog({ row, onOpenChange }: { row: InventoryRow | null;
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-          <FieldGroup>
-            <Field data-invalid={submitted && !!quantityProblem}>
-              <FieldLabel htmlFor="restock-quantity">Quantity received</FieldLabel>
-              <InputGroup>
-                <InputGroupInput
-                  id="restock-quantity"
-                  autoFocus
-                  inputMode="decimal"
-                  placeholder={unit.precision ? "0.000".slice(0, 2 + unit.precision) : "0"}
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  aria-invalid={submitted && !!quantityProblem}
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>{unit.symbol}</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              {submitted && quantityProblem ? (
-                <FieldError>{quantityProblem}</FieldError>
-              ) : (
-                after && <FieldDescription>After this restock: {formatQuantity(after, unit)}</FieldDescription>
-              )}
-            </Field>
-
-            {canViewCost && (
-              <Field data-invalid={submitted && !!costProblem}>
-                <FieldLabel htmlFor="restock-cost">Cost per {unit.symbol}</FieldLabel>
+        <form onSubmit={submit} noValidate className="contents">
+          <DialogBody className="gap-6">
+            <FieldGroup>
+              <Field data-invalid={submitted && !!quantityProblem}>
+                <FieldLabel htmlFor="restock-quantity">Quantity received</FieldLabel>
                 <InputGroup>
-                  <InputGroupAddon>
-                    <InputGroupText>₱</InputGroupText>
-                  </InputGroupAddon>
                   <InputGroupInput
-                    id="restock-cost"
+                    id="restock-quantity"
+                    autoFocus
                     inputMode="decimal"
-                    placeholder="Optional"
-                    value={unitCost}
-                    onChange={(event) => setUnitCost(event.target.value)}
-                    aria-invalid={submitted && !!costProblem}
+                    placeholder={unit.precision ? "0.000".slice(0, 2 + unit.precision) : "0"}
+                    value={quantity}
+                    onChange={(event) => setQuantity(event.target.value)}
+                    aria-invalid={submitted && !!quantityProblem}
                   />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>{unit.symbol}</InputGroupText>
+                  </InputGroupAddon>
                 </InputGroup>
-                {submitted && costProblem ? (
-                  <FieldError>{costProblem}</FieldError>
+                {submitted && quantityProblem ? (
+                  <FieldError>{quantityProblem}</FieldError>
                 ) : (
-                  <FieldDescription>Becomes this item&apos;s cost price. Past costs stay in the history.</FieldDescription>
+                  after && <FieldDescription>After this restock: {formatQuantity(after, unit)}</FieldDescription>
                 )}
               </Field>
-            )}
 
-            <Field>
-              <FieldLabel htmlFor="restock-reason">Reference</FieldLabel>
-              <Input
-                id="restock-reason"
-                placeholder="Supplier, invoice or delivery number"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </Field>
-          </FieldGroup>
+              {canViewCost && (
+                <Field data-invalid={submitted && !!costProblem}>
+                  <FieldLabel htmlFor="restock-cost">Cost per {unit.symbol}</FieldLabel>
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <InputGroupText>₱</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="restock-cost"
+                      inputMode="decimal"
+                      placeholder="Optional"
+                      value={unitCost}
+                      onChange={(event) => setUnitCost(event.target.value)}
+                      aria-invalid={submitted && !!costProblem}
+                    />
+                  </InputGroup>
+                  {submitted && costProblem ? (
+                    <FieldError>{costProblem}</FieldError>
+                  ) : (
+                    <FieldDescription>Becomes this item&apos;s cost price. Past costs stay in the history.</FieldDescription>
+                  )}
+                </Field>
+              )}
+
+              <Field>
+                <FieldLabel htmlFor="restock-reason">Reference</FieldLabel>
+                <Input
+                  id="restock-reason"
+                  placeholder="Supplier, invoice or delivery number"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+          </DialogBody>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
