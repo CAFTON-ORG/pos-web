@@ -6,7 +6,7 @@ import { PackageCheck, PackageX, RotateCcw, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -321,13 +321,15 @@ export function SalesReturnsView() {
               Scan the receipt&apos;s barcode or type its number. Any day&apos;s receipt works.
             </DialogDescription>
           </DialogHeader>
-          <ReceiptLookup
-            isAdmin
-            onFound={(id) => {
-              setLookupOpen(false);
-              setReturningId(id);
-            }}
-          />
+          <DialogBody>
+            <ReceiptLookup
+              isAdmin
+              onFound={(id) => {
+                setLookupOpen(false);
+                setReturningId(id);
+              }}
+            />
+          </DialogBody>
         </DialogContent>
       </Dialog>
       <RefundSaleDialog

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -125,7 +126,7 @@ export function AddItemDialog({
 
   return (
     <Dialog open={!!product} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{product?.name}</DialogTitle>
           <DialogDescription>
@@ -133,124 +134,126 @@ export function AddItemDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={add} noValidate className="flex flex-col gap-4">
-          {variants.length > 1 && (
-            // Choice cards: each option is a radio inside its label, so the whole card picks it.
-            <RadioGroup
-              aria-label="Options"
-              value={variantId}
-              onValueChange={(id) => {
-                const next = variants.find((v) => v.id === id);
-                if (!next) return;
-                setVariantId(next.id);
-                if (next.unit.precision === 0) setQuantity("1");
-              }}
-              className="grid-cols-2 gap-2"
-            >
-              {variants.map((v) => (
-                <FieldLabel key={v.id} htmlFor={`variant-${v.id}`}>
-                  <Field orientation="horizontal" data-disabled={unavailable(v) || undefined}>
-                    <FieldContent>
-                      <FieldTitle>{v.name}</FieldTitle>
-                      <FieldDescription className="tabular-nums">
-                        {formatCentavos(v.price)} / {v.unit.symbol}
-                        {v.stock && (
-                          <span className="block text-xs">
-                            {isOut(v) ? "Out of stock" : `${formatQuantity(v.stock.quantity, v.unit)} left`}
-                          </span>
-                        )}
-                      </FieldDescription>
-                    </FieldContent>
-                    <RadioGroupItem value={v.id} id={`variant-${v.id}`} disabled={unavailable(v)} />
-                  </Field>
-                </FieldLabel>
-              ))}
-            </RadioGroup>
-          )}
+        <form onSubmit={add} noValidate className="contents">
+          <DialogBody>
+            {variants.length > 1 && (
+              // Choice cards: each option is a radio inside its label, so the whole card picks it.
+              <RadioGroup
+                aria-label="Options"
+                value={variantId}
+                onValueChange={(id) => {
+                  const next = variants.find((v) => v.id === id);
+                  if (!next) return;
+                  setVariantId(next.id);
+                  if (next.unit.precision === 0) setQuantity("1");
+                }}
+                className="grid-cols-2 gap-2"
+              >
+                {variants.map((v) => (
+                  <FieldLabel key={v.id} htmlFor={`variant-${v.id}`}>
+                    <Field orientation="horizontal" data-disabled={unavailable(v) || undefined}>
+                      <FieldContent>
+                        <FieldTitle>{v.name}</FieldTitle>
+                        <FieldDescription className="tabular-nums">
+                          {formatCentavos(v.price)} / {v.unit.symbol}
+                          {v.stock && (
+                            <span className="block text-xs">
+                              {isOut(v) ? "Out of stock" : `${formatQuantity(v.stock.quantity, v.unit)} left`}
+                            </span>
+                          )}
+                        </FieldDescription>
+                      </FieldContent>
+                      <RadioGroupItem value={v.id} id={`variant-${v.id}`} disabled={unavailable(v)} />
+                    </Field>
+                  </FieldLabel>
+                ))}
+              </RadioGroup>
+            )}
 
-          {groups.map((g, groupIndex) => {
-            const ids = picked[g.id] ?? [];
-            const error = submitted ? groupProblems[g.id] : null;
-            const autoFocus = !focusQuantity && groupIndex === 0;
-            return (
-              <FieldSet key={g.id} data-invalid={!!error || undefined}>
-                <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
-                  {g.name}
-                  <span className="text-xs font-normal text-muted-foreground">{groupRule(g)}</span>
-                </FieldLegend>
-                {g.maxSelect === 1 && minOf(g) === 1 ? (
-                  <RadioGroup
-                    aria-label={g.name}
-                    value={ids[0] ?? null}
-                    onValueChange={(id) => setPicked((p) => ({ ...p, [g.id]: [String(id)] }))}
-                    className="grid-cols-2 gap-2"
-                  >
-                    {g.modifiers.map((m, i) => (
-                      <FieldLabel key={m.id} htmlFor={`modifier-${m.id}`}>
-                        <Field orientation="horizontal">
-                          <FieldContent>
-                            <FieldTitle>{m.name}</FieldTitle>
-                            {m.priceDelta > 0 && (
-                              <FieldDescription className="tabular-nums">{delta(m.priceDelta)}</FieldDescription>
-                            )}
-                          </FieldContent>
-                          <RadioGroupItem value={m.id} id={`modifier-${m.id}`} autoFocus={autoFocus && i === 0} />
-                        </Field>
-                      </FieldLabel>
-                    ))}
-                  </RadioGroup>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    {g.modifiers.map((m, i) => {
-                      const on = ids.includes(m.id);
-                      // At the maximum, only what's picked can change.
-                      const full = !on && ids.length >= g.maxSelect;
-                      return (
+            {groups.map((g, groupIndex) => {
+              const ids = picked[g.id] ?? [];
+              const error = submitted ? groupProblems[g.id] : null;
+              const autoFocus = !focusQuantity && groupIndex === 0;
+              return (
+                <FieldSet key={g.id} data-invalid={!!error || undefined}>
+                  <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
+                    {g.name}
+                    <span className="text-xs font-normal text-muted-foreground">{groupRule(g)}</span>
+                  </FieldLegend>
+                  {g.maxSelect === 1 && minOf(g) === 1 ? (
+                    <RadioGroup
+                      aria-label={g.name}
+                      value={ids[0] ?? null}
+                      onValueChange={(id) => setPicked((p) => ({ ...p, [g.id]: [String(id)] }))}
+                      className="grid-cols-2 gap-2"
+                    >
+                      {g.modifiers.map((m, i) => (
                         <FieldLabel key={m.id} htmlFor={`modifier-${m.id}`}>
-                          <Field orientation="horizontal" data-disabled={full || undefined}>
+                          <Field orientation="horizontal">
                             <FieldContent>
                               <FieldTitle>{m.name}</FieldTitle>
                               {m.priceDelta > 0 && (
                                 <FieldDescription className="tabular-nums">{delta(m.priceDelta)}</FieldDescription>
                               )}
                             </FieldContent>
-                            <Checkbox
-                              id={`modifier-${m.id}`}
-                              checked={on}
-                              disabled={full}
-                              autoFocus={autoFocus && i === 0}
-                              onCheckedChange={(checked) => toggle(g, m.id, !!checked)}
-                            />
+                            <RadioGroupItem value={m.id} id={`modifier-${m.id}`} autoFocus={autoFocus && i === 0} />
                           </Field>
                         </FieldLabel>
-                      );
-                    })}
-                  </div>
-                )}
-                {error && <FieldError>{error}</FieldError>}
-              </FieldSet>
-            );
-          })}
+                      ))}
+                    </RadioGroup>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {g.modifiers.map((m, i) => {
+                        const on = ids.includes(m.id);
+                        // At the maximum, only what's picked can change.
+                        const full = !on && ids.length >= g.maxSelect;
+                        return (
+                          <FieldLabel key={m.id} htmlFor={`modifier-${m.id}`}>
+                            <Field orientation="horizontal" data-disabled={full || undefined}>
+                              <FieldContent>
+                                <FieldTitle>{m.name}</FieldTitle>
+                                {m.priceDelta > 0 && (
+                                  <FieldDescription className="tabular-nums">{delta(m.priceDelta)}</FieldDescription>
+                                )}
+                              </FieldContent>
+                              <Checkbox
+                                id={`modifier-${m.id}`}
+                                checked={on}
+                                disabled={full}
+                                autoFocus={autoFocus && i === 0}
+                                onCheckedChange={(checked) => toggle(g, m.id, !!checked)}
+                              />
+                            </Field>
+                          </FieldLabel>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {error && <FieldError>{error}</FieldError>}
+                </FieldSet>
+              );
+            })}
 
-          {variant && (
-            <Field data-invalid={submitted && !!problem}>
-              <FieldLabel htmlFor="add-quantity">Quantity</FieldLabel>
-              <InputGroup>
-                <InputGroupInput
-                  id="add-quantity"
-                  inputMode="decimal"
-                  autoFocus={focusQuantity}
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  aria-invalid={submitted && !!problem}
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>{variant.unit.symbol}</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              {submitted && problem && <FieldError>{problem}</FieldError>}
-            </Field>
-          )}
+            {variant && (
+              <Field data-invalid={submitted && !!problem}>
+                <FieldLabel htmlFor="add-quantity">Quantity</FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    id="add-quantity"
+                    inputMode="decimal"
+                    autoFocus={focusQuantity}
+                    value={quantity}
+                    onChange={(event) => setQuantity(event.target.value)}
+                    aria-invalid={submitted && !!problem}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>{variant.unit.symbol}</InputGroupText>
+                  </InputGroupAddon>
+                </InputGroup>
+                {submitted && problem && <FieldError>{problem}</FieldError>}
+              </Field>
+            )}
+          </DialogBody>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

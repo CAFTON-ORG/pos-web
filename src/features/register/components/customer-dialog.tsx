@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, UserPlus, UserRound } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -72,70 +73,71 @@ export function CustomerDialog({
             onBack={() => setAdding(false)}
           />
         ) : (
-          <div className="flex flex-col gap-3">
-            <InputGroup>
-              <InputGroupAddon>
-                <Search />
-              </InputGroupAddon>
-              <InputGroupInput
-                autoFocus
-                aria-label="Name or phone number"
-                placeholder="Name or phone number"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                onKeyDown={(event) => {
-                  // Enter takes the only match, like scanning a code.
-                  if (event.key === "Enter" && matches.length === 1) {
-                    event.preventDefault();
-                    pick(matches[0]);
-                  }
-                }}
-              />
-              {isFetching && (
-                <InputGroupAddon align="inline-end">
-                  <Spinner />
-                </InputGroupAddon>
+          <>
+            <DialogBody>
+              <div className="flex flex-col gap-3">
+                <InputGroup>
+                  <InputGroupAddon>
+                    <Search />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    autoFocus
+                    aria-label="Name or phone number"
+                    placeholder="Name or phone number"
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
+                    onKeyDown={(event) => {
+                      // Enter takes the only match, like scanning a code.
+                      if (event.key === "Enter" && matches.length === 1) {
+                        event.preventDefault();
+                        pick(matches[0]);
+                      }
+                    }}
+                  />
+                  {isFetching && (
+                    <InputGroupAddon align="inline-end">
+                      <Spinner />
+                    </InputGroupAddon>
+                  )}
+                </InputGroup>
+
+                {matches.length > 0 && (
+                  <ItemGroup>
+                    {matches.map((c) => (
+                      <Item
+                        key={c.id}
+                        size="sm"
+                        variant={c.id === current?.id ? "muted" : "outline"}
+                        render={<button type="button" onClick={() => pick(c)} />}
+                      >
+                        <ItemMedia variant="icon">
+                          <UserRound />
+                        </ItemMedia>
+                        <ItemContent>
+                          <ItemTitle>{c.name}</ItemTitle>
+                          {(c.phone || c.email) && <ItemDescription>{c.phone ?? c.email}</ItemDescription>}
+                        </ItemContent>
+                      </Item>
+                    ))}
+                  </ItemGroup>
+                )}
+                {search && !isFetching && matches.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No customer matches &ldquo;{search}&rdquo;.</p>
+                )}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              {current && (
+                <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onPick(null)}>
+                  Remove {current.name}
+                </Button>
               )}
-            </InputGroup>
-
-            {matches.length > 0 && (
-              <ItemGroup className="max-h-72 overflow-y-auto">
-                {matches.map((c) => (
-                  <Item
-                    key={c.id}
-                    size="sm"
-                    variant={c.id === current?.id ? "muted" : "outline"}
-                    render={<button type="button" onClick={() => pick(c)} />}
-                  >
-                    <ItemMedia variant="icon">
-                      <UserRound />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>{c.name}</ItemTitle>
-                      {(c.phone || c.email) && <ItemDescription>{c.phone ?? c.email}</ItemDescription>}
-                    </ItemContent>
-                  </Item>
-                ))}
-              </ItemGroup>
-            )}
-            {search && !isFetching && matches.length === 0 && (
-              <p className="text-sm text-muted-foreground">No customer matches &ldquo;{search}&rdquo;.</p>
-            )}
-          </div>
-        )}
-
-        {!adding && (
-          <DialogFooter>
-            {current && (
-              <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => onPick(null)}>
-                Remove {current.name}
+              <Button type="button" variant="outline" onClick={() => setAdding(true)}>
+                <UserPlus data-icon="inline-start" />
+                New customer
               </Button>
-            )}
-            <Button type="button" variant="outline" onClick={() => setAdding(true)}>
-              <UserPlus data-icon="inline-start" />
-              New customer
-            </Button>
-          </DialogFooter>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
@@ -176,33 +178,35 @@ function QuickAdd({
   }
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4">
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={submitted && !!problems.name}>
-          <FieldLabel htmlFor="customer-name">Name</FieldLabel>
-          <Input
-            id="customer-name"
-            autoFocus={!initialName}
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {submitted && problems.name && <FieldError>{problems.name}</FieldError>}
-        </Field>
-        <Field data-invalid={submitted && !!problems.phone}>
-          <FieldLabel htmlFor="customer-phone">Phone</FieldLabel>
-          <Input
-            id="customer-phone"
-            autoFocus={!!initialName}
-            inputMode="tel"
-            maxLength={30}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          {submitted && problems.phone && <FieldError>{problems.phone}</FieldError>}
-        </Field>
-      </FieldGroup>
-      {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+    <form onSubmit={save} noValidate className="contents">
+      <DialogBody>
+        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <Field data-invalid={submitted && !!problems.name}>
+            <FieldLabel htmlFor="customer-name">Name</FieldLabel>
+            <Input
+              id="customer-name"
+              autoFocus={!initialName}
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {submitted && problems.name && <FieldError>{problems.name}</FieldError>}
+          </Field>
+          <Field data-invalid={submitted && !!problems.phone}>
+            <FieldLabel htmlFor="customer-phone">Phone</FieldLabel>
+            <Input
+              id="customer-phone"
+              autoFocus={!!initialName}
+              inputMode="tel"
+              maxLength={30}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            {submitted && problems.phone && <FieldError>{problems.phone}</FieldError>}
+          </Field>
+        </FieldGroup>
+        {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+      </DialogBody>
       <DialogFooter>
         <Button type="button" variant="ghost" className="sm:mr-auto" onClick={onBack}>
           Back to search

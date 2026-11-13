@@ -13,6 +13,8 @@ import { useSalesAnalytics } from "@/features/analytics/hooks/use-sales-analytic
 import { formatCount, formatPeso } from "@/features/analytics/lib/format";
 import { useCatalogAccess } from "@/features/products/hooks/use-catalog-access";
 
+const TODAY = { preset: "today" } as const;
+
 function greeting(hour: number) {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
@@ -45,9 +47,9 @@ export function DashboardHeader() {
 }
 
 /** "₱12,340 sold today across 48 sales", counting up. Shares its query with
- * the range filter's "Today", so picking that costs nothing extra. */
+ * the sales breakdown on "Today", so picking that costs nothing extra. */
 function TodaySoFar({ mine }: { mine: boolean }) {
-  const { data, isLoading, isError } = useSalesAnalytics("1d");
+  const { data, isLoading, isError } = useSalesAnalytics(TODAY);
 
   if (isLoading) return <Skeleton className="mt-0.5 h-5 w-56" />;
   if (isError || !data) return null;

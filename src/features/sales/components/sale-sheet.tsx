@@ -5,7 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { Ban, Check, ChevronLeft, ChevronRight, Copy, Printer, ReceiptText, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -100,14 +108,14 @@ export function SaleSheet({
         : null;
 
   return (
-    <Sheet open={!!id} onOpenChange={(open) => !open && onNavigate(null)}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-        <SheetHeader className="border-b">
+    <Dialog open={!!id} onOpenChange={(open) => !open && onNavigate(null)}>
+      <DialogContent>
+        <DialogHeader>
           <div className="flex items-center justify-between gap-2 pr-8">
-            <SheetTitle className="flex items-center gap-1">
+            <DialogTitle className="flex items-center gap-1">
               {sale ? `Receipt #${formatReceiptNo(sale.receiptNo)}` : "Receipt"}
               {sale && <CopyReceiptNo receiptNo={formatReceiptNo(sale.receiptNo)} />}
-            </SheetTitle>
+            </DialogTitle>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -131,15 +139,15 @@ export function SaleSheet({
               </Button>
             </div>
           </div>
-          <SheetDescription>
+          <DialogDescription>
             {sale ? `${formatDateTime(sale.createdAt)} · ${sale.cashier.name}` : " "}
             <span className="ml-2 hidden sm:inline">
               <Kbd>←</Kbd> <Kbd>→</Kbd>
             </span>
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="relative flex-1 overflow-x-hidden overflow-y-auto">
+        <DialogBody className="gap-0 overflow-x-clip px-0">
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <motion.div
               key={id ?? "none"}
@@ -175,9 +183,9 @@ export function SaleSheet({
               )}
             </motion.div>
           </AnimatePresence>
-        </div>
+        </DialogBody>
 
-        <SheetFooter className="border-t">
+        <DialogFooter>
           {isAdmin && (
             <div className="flex gap-2">
               <Blocked reason={refundBlock}>
@@ -200,9 +208,9 @@ export function SaleSheet({
             </div>
           )}
           <ReprintButton disabled={!sale || !printer.ready} onPrint={() => sale && printer.print(sale, { reprint: true })} />
-        </SheetFooter>
+        </DialogFooter>
         {printer.printArea}
-      </SheetContent>
+      </DialogContent>
 
       <VoidSaleDialog
         key={voiding ? `void-${sale?.id}` : "void-closed"}
@@ -216,7 +224,7 @@ export function SaleSheet({
         onOpenChange={setRefunding}
         onPrint={(updated) => printer.print(updated, { reprint: true })}
       />
-    </Sheet>
+    </Dialog>
   );
 }
 

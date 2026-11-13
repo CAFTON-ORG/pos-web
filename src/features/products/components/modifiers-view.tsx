@@ -27,7 +27,15 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { useRequireRole } from "@/features/auth/hooks/use-require-role";
 import { pick, useUrlState } from "@/hooks/use-url-state";
@@ -303,17 +311,17 @@ function ModifierGroupSheet({
   }
 
   return (
-    <Sheet open={!!group} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="border-b">
-          <SheetTitle>{existing ? `Edit ${existing.name}` : "Add a modifier group"}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={!!group} onOpenChange={onOpenChange}>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>{existing ? `Edit ${existing.name}` : "Add a modifier group"}</DialogTitle>
+          <DialogDescription>
             Options the cashier picks from when adding a product. Each can add to the price and use an add-on&apos;s
             stock.
-          </SheetDescription>
-        </SheetHeader>
-        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto p-6">
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} noValidate className="contents">
+          <DialogBody className="gap-5">
             <FieldGroup>
               <Field data-invalid={submitted && !!problems.name}>
                 <FieldLabel htmlFor="group-name">Name</FieldLabel>
@@ -490,17 +498,17 @@ function ModifierGroupSheet({
                 {submitted && problems.options && <FieldError>{problems.options}</FieldError>}
               </FieldSet>
             </FieldGroup>
-          </div>
-          <SheetFooter className="flex-row justify-end border-t">
+          </DialogBody>
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? "Saving…" : existing ? "Save changes" : "Add group"}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

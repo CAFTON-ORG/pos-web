@@ -2,7 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCatalogAccess } from "../hooks/use-catalog-access";
 import { useStockMovements } from "../hooks/use-products";
@@ -26,21 +33,21 @@ export function StockHistorySheet({
   const unit = row?.variant.unit;
 
   return (
-    <Sheet open={!!row} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="border-b">
-          <SheetTitle>Stock history</SheetTitle>
-          <SheetDescription>
+    <Dialog open={!!row} onOpenChange={onOpenChange}>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>Stock history</DialogTitle>
+          <DialogDescription>
             {row && unit && (
               <>
                 {row.product.name} · {row.variant.name} · {formatQuantity(row.quantity, unit)} on hand at{" "}
                 {row.location.name}
               </>
             )}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <DialogBody className="gap-5">
           {isLoading || !unit ? (
             <div className="flex flex-col gap-2">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -114,8 +121,8 @@ export function StockHistorySheet({
               )}
             </div>
           )}
-        </div>
-      </SheetContent>
-    </Sheet>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

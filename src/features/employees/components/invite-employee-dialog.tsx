@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Mail, MailWarning, RotateCw, User } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -124,20 +125,22 @@ export function InviteEmployeeDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent size="lg">
         {unsent ? (
           <>
             <DialogHeader>
               <DialogTitle>{displayName(unsent)} was added</DialogTitle>
               <DialogDescription>Their account is ready, but the invite email didn&apos;t go out.</DialogDescription>
             </DialogHeader>
-            <Alert>
-              <MailWarning />
-              <AlertTitle>Invite not sent to {unsent.email}</AlertTitle>
-              <AlertDescription>
-                This is usually the mail settings. Try again now, or later with &quot;Resend invite&quot; in the list.
-              </AlertDescription>
-            </Alert>
+            <DialogBody>
+              <Alert>
+                <MailWarning />
+                <AlertTitle>Invite not sent to {unsent.email}</AlertTitle>
+                <AlertDescription>
+                  This is usually the mail settings. Try again now, or later with &quot;Resend invite&quot; in the list.
+                </AlertDescription>
+              </Alert>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={close}>
                 Done
@@ -158,50 +161,52 @@ export function InviteEmployeeDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-              <FloatingLabelInput
-                label="Name"
-                autoFocus
-                icon={<User className="size-4" />}
-                error={errors.name?.message}
-                {...register("name")}
-              />
-              <FloatingLabelInput
-                label="Email"
-                type="email"
-                icon={<Mail className="size-4" />}
-                error={errors.email?.message}
-                {...register("email")}
-              />
-              <RoleSelectField control={control} name="role" error={errors.role?.message} idPrefix="invite" />
+            <form onSubmit={onSubmit} noValidate className="contents">
+              <DialogBody>
+                <FloatingLabelInput
+                  label="Name"
+                  autoFocus
+                  icon={<User className="size-4" />}
+                  error={errors.name?.message}
+                  {...register("name")}
+                />
+                <FloatingLabelInput
+                  label="Email"
+                  type="email"
+                  icon={<Mail className="size-4" />}
+                  error={errors.email?.message}
+                  {...register("email")}
+                />
+                <RoleSelectField control={control} name="role" error={errors.role?.message} idPrefix="invite" />
 
-              <AnimatePresence initial={false} mode="wait">
-                {isEmployee && (
-                  <motion.div
-                    key="permissions"
-                    className="flex flex-col gap-5"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: DURATION.base, ease: EASE }}
-                  >
-                    <Controller
-                      control={control}
-                      name="permissions"
-                      render={({ field }) => (
-                        <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
-                      )}
-                    />
-                    <Controller
-                      control={control}
-                      name="locationIds"
-                      render={({ field }) => (
-                        <LocationAccessFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
-                      )}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                <AnimatePresence initial={false} mode="wait">
+                  {isEmployee && (
+                    <motion.div
+                      key="permissions"
+                      className="flex flex-col gap-5"
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: DURATION.base, ease: EASE }}
+                    >
+                      <Controller
+                        control={control}
+                        name="permissions"
+                        render={({ field }) => (
+                          <PermissionsFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
+                        )}
+                      />
+                      <Controller
+                        control={control}
+                        name="locationIds"
+                        render={({ field }) => (
+                          <LocationAccessFieldset value={field.value} onChange={field.onChange} idPrefix="invite" />
+                        )}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </DialogBody>
 
               <DialogFooter>
                 <Button

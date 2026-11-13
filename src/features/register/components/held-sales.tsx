@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -36,30 +37,32 @@ export function HoldDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Hold this sale</DialogTitle>
           <DialogDescription>Ring up the next customer, then resume it from Held sales.</DialogDescription>
         </DialogHeader>
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="contents"
           onSubmit={(event) => {
             event.preventDefault();
             onHold(label.trim() || null);
           }}
         >
-          <Field>
-            <FieldLabel htmlFor="hold-label">Name it (optional)</FieldLabel>
-            <Input
-              id="hold-label"
-              autoFocus
-              maxLength={40}
-              placeholder="Blue shirt, table 3…"
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-            />
-          </Field>
+          <DialogBody>
+            <Field>
+              <FieldLabel htmlFor="hold-label">Name it (optional)</FieldLabel>
+              <Input
+                id="hold-label"
+                autoFocus
+                maxLength={40}
+                placeholder="Blue shirt, table 3…"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+              />
+            </Field>
+          </DialogBody>
           <DialogFooter>
             <Button type="submit">Hold sale</Button>
           </DialogFooter>
@@ -100,57 +103,59 @@ export function HeldSalesDialog({
             {sales.length === 0 ? "Nothing is on hold." : "Kept on this device until resumed or dropped."}
           </DialogDescription>
         </DialogHeader>
-        <ul className="-mx-2 flex max-h-[60vh] flex-col divide-y overflow-y-auto">
-          {sales.map((sale) => {
-            const { total } = priceCart(sale.cart.lines, sale.cart.orderDiscount, vatRegistered);
-            const old = heldBeforeToday(sale);
-            return (
-              <li key={sale.id} className="flex flex-col gap-2 px-2 py-3">
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium">{sale.label ?? `Held at ${time(sale.heldAt)}`}</span>
-                      {old && <Badge variant="destructive">Since {day(sale.heldAt)}</Badge>}
+        <DialogBody>
+          <ul className="-mx-2 flex flex-col divide-y">
+            {sales.map((sale) => {
+              const { total } = priceCart(sale.cart.lines, sale.cart.orderDiscount, vatRegistered);
+              const old = heldBeforeToday(sale);
+              return (
+                <li key={sale.id} className="flex flex-col gap-2 px-2 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium">{sale.label ?? `Held at ${time(sale.heldAt)}`}</span>
+                        {old && <Badge variant="destructive">Since {day(sale.heldAt)}</Badge>}
+                      </div>
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        {itemCount(sale.cart.lines.length)} · {formatCentavos(total)}
+                        {sale.label && ` · ${time(sale.heldAt)}`}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground tabular-nums">
-                      {itemCount(sale.cart.lines.length)} · {formatCentavos(total)}
-                      {sale.label && ` · ${time(sale.heldAt)}`}
-                    </div>
+                    <Button
+                      size="sm"
+                      className="pointer-coarse:h-10"
+                      onClick={() => (cartHasItems ? setConfirming(sale.id) : onResume(sale))}
+                    >
+                      Resume
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="text-muted-foreground pointer-coarse:size-10"
+                      aria-label={`Drop ${sale.label ?? "this held sale"}`}
+                      onClick={() => onDrop(sale)}
+                    >
+                      <Trash2 />
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    className="pointer-coarse:h-10"
-                    onClick={() => (cartHasItems ? setConfirming(sale.id) : onResume(sale))}
-                  >
-                    Resume
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    className="text-muted-foreground pointer-coarse:size-10"
-                    aria-label={`Drop ${sale.label ?? "this held sale"}`}
-                    onClick={() => onDrop(sale)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-                {confirming === sale.id && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-2 text-sm">
-                    <span>The sale you&apos;re on now will be held first.</span>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
-                        Cancel
-                      </Button>
-                      <Button size="sm" onClick={() => onResume(sale)}>
-                        Hold it and resume
-                      </Button>
+                  {confirming === sale.id && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-2 text-sm">
+                      <span>The sale you&apos;re on now will be held first.</span>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
+                          Cancel
+                        </Button>
+                        <Button size="sm" onClick={() => onResume(sale)}>
+                          Hold it and resume
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

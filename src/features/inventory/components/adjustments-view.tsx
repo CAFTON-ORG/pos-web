@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ClipboardList, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useRequirePermission } from "@/features/auth/hooks/use-require-permission";
 import { useCurrentLocation } from "@/features/locations/hooks/use-current-location";
 import { AdjustStockDialog } from "@/features/products/components/adjust-stock-dialog";
@@ -72,12 +72,14 @@ export function AdjustmentsView() {
             <DialogTitle>Which item?</DialogTitle>
             <DialogDescription>Scan it or search by name or SKU.</DialogDescription>
           </DialogHeader>
-          <StockItemPicker
-            onPick={(item) => {
-              setPicking(false);
-              setAdjusting(toRow(item));
-            }}
-          />
+          <DialogBody>
+            <StockItemPicker
+              onPick={(item) => {
+                setPicking(false);
+                setAdjusting(toRow(item));
+              }}
+            />
+          </DialogBody>
         </DialogContent>
       </Dialog>
 

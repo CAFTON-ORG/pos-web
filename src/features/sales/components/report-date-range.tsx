@@ -62,17 +62,19 @@ export function reportPeriodPhrase(range: ReportRange) {
 
 /**
  * Today / This week / This month, or custom dates from a calendar (future
- * days can't be picked). For Sales Reports, and the dashboard's date filter
- * (#113) can share it.
+ * days can't be picked). Shared by the report pages and the dashboard. With
+ * `maxDays`, a custom range can't be picked any longer than that.
  */
 export function ReportDateRange({
   value,
   onChange,
   periods = REPORT_PERIODS,
+  maxDays,
 }: {
   value: ReportRange;
   onChange: (next: ReportRange) => void;
   periods?: PresetPeriod[];
+  maxDays?: number;
 }) {
   const [open, setOpen] = useState(false);
   const custom = value.period === "custom";
@@ -112,6 +114,7 @@ export function ReportDateRange({
             selected={selected}
             defaultMonth={selected?.from}
             disabled={{ after: new Date() }}
+            max={maxDays ? maxDays - 1 : undefined}
             onSelect={(range) => {
               onChange({
                 period: "custom",

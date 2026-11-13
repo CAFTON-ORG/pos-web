@@ -4,8 +4,27 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
+import {
+  FRAMED_BODY,
+  FRAMED_EDGE,
+  ModalFrameProvider,
+  useModalFrame,
+  useModalFrameState,
+  useStaticModals,
+} from "@/lib/modal-frame"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+
+/** Widths a dialog comes in (phones: the screen less a 16px gutter). */
+const DIALOG_SIZES = {
+  sm: "sm:max-w-sm",
+  default: "sm:max-w-md",
+  lg: "sm:max-w-lg",
+  xl: "sm:max-w-xl",
+  /** Room for a record with lines (orders, counts); never wider than the screen. */
+  "2xl": "sm:max-w-[min(42rem,calc(100%-2rem))]",
+  "3xl": "sm:max-w-[min(48rem,calc(100%-2rem))]",
+} as const
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -27,11 +46,13 @@ function DialogOverlay({
   className,
   ...props
 }: DialogPrimitive.Backdrop.Props) {
+  const still = useStaticModals()
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 isolate z-50 bg-black/30 duration-100 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        still && "animate-none! duration-0",
         className
       )}
       {...props}
@@ -39,52 +60,104 @@ function DialogOverlay({
   )
 }
 
+/**
+ * The dialog. With a `DialogBody` inside, it's the standard modal frame (#123):
+ * `DialogHeader` and `DialogFooter` are fixed bars, and only the body scrolls,
+ * passing under both. Without one, header, content and footer stack as before.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "default",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  size?: keyof typeof DIALOG_SIZES
 }) {
+  const frame = useModalFrameState()
+  const { framed, still } = frame
+
   return (
-    <DialogPortal>
-      <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-[min(var(--radius-4xl),24px)] bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-4 right-4 bg-secondary"
-                size="icon-sm"
-              />
-            }
-          >
-            <XIcon
-            />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
+    <ModalFrameProvider value={frame}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPrimitive.Popup
+          data-slot="dialog-content"
+          data-size={size}
+          data-framed={framed || undefined}
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[min(var(--radius-4xl),24px)] bg-popover text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            framed
+              ? "flex max-h-[calc(100svh-2rem)] flex-col overflow-hidden"
+              : "grid gap-6 p-6",
+            DIALOG_SIZES[size],
+            still && "animate-none! duration-0",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          {/* Over the header bar; last in tab order, as before. */}
+          {showCloseButton && (
+            <DialogPrimitive.Close
+              data-slot="dialog-close"
+              render={
+                <Button
+                  variant="ghost"
+                  className="absolute top-4 right-4 z-20 bg-secondary"
+                  size="icon-sm"
+                />
+              }
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          )}
+        </DialogPrimitive.Popup>
+      </DialogPortal>
+    </ModalFrameProvider>
   )
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const frame = useModalFrame()
+  const framed = !!frame?.framed
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1.5", className)}
+      data-covered={(framed && frame.scrolled) || undefined}
+      className={cn(
+        "flex flex-col gap-1.5",
+        framed && [FRAMED_EDGE, "border-b px-6 pt-6 pr-14 pb-4"],
+        framed && frame.still && "transition-none",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/** The part of a framed dialog that scrolls, scrollbar and all. Rendering it switches the dialog to the frame. */
+function DialogBody({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"div">) {
+  const setBody = useModalFrame()?.setBody
+  const register = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      setBody?.(element)
+      if (typeof ref === "function") ref(element)
+      else if (ref) ref.current = element
+    },
+    [setBody, ref]
+  )
+  return (
+    <div
+      ref={register}
+      data-slot="dialog-body"
+      className={cn("flex flex-col gap-4 px-6", FRAMED_BODY, className)}
       {...props}
     />
   )
@@ -98,11 +171,16 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const frame = useModalFrame()
+  const framed = !!frame?.framed
   return (
     <div
       data-slot="dialog-footer"
+      data-covered={(framed && frame.more) || undefined}
       className={cn(
         "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        framed && [FRAMED_EDGE, "border-t px-6 py-4"],
+        framed && frame.still && "transition-none",
         className
       )}
       {...props}
@@ -148,6 +226,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

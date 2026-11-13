@@ -31,7 +31,15 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ApiError } from "@/lib/api/client";
 import { useSaveProduct } from "../hooks/use-product-mutations";
 import { usePhotoUpload } from "../hooks/use-photo-upload";
@@ -161,17 +169,17 @@ export function ProductFormSheet({
   });
 
   return (
-    <Sheet open={!!product} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="border-b">
-          <SheetTitle>{isNew ? "Add a product" : `Edit ${existing?.name}`}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={!!product} onOpenChange={onOpenChange}>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>{isNew ? "Add a product" : `Edit ${existing?.name}`}</DialogTitle>
+          <DialogDescription>
             A product can have several variants: sizes, colors, packs, or the same item sold by weight.
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto p-6">
+        <form onSubmit={onSubmit} noValidate className="contents">
+          <DialogBody className="gap-5">
             <FieldGroup>
               <Field orientation="horizontal">
                 <ProductThumb name={name || "New product"} imageUrl={imageUrl} className="size-16 text-base" />
@@ -314,9 +322,9 @@ export function ProductFormSheet({
                 render={({ field }) => <ModifierGroupsField value={field.value} onChange={field.onChange} />}
               />
             </FieldGroup>
-          </div>
+          </DialogBody>
 
-          <SheetFooter className="flex-row justify-end border-t">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -324,10 +332,10 @@ export function ProductFormSheet({
             <Button type="submit" disabled={saveProduct.isPending || photo.uploading}>
               {saveProduct.isPending ? "Saving…" : photo.uploading ? "Uploading photo…" : isNew ? "Add product" : "Save changes"}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 

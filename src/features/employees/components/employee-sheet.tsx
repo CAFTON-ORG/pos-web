@@ -22,13 +22,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { ROUTES } from "@/constants/routes";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError } from "@/lib/api/client";
 import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -66,7 +73,6 @@ export function EmployeeSheet({
   now: number;
 }) {
   const { data: employee, error } = useEmployee(id);
-  const isMobile = useIsMobile();
   // Which way the content slides: +1 to the next person, -1 back.
   const [direction, setDirection] = useState(0);
 
@@ -101,14 +107,11 @@ export function EmployeeSheet({
   const isSelf = !!employee && employee.id === actions.meId;
 
   return (
-    <Sheet open={!!id && !missing} onOpenChange={(open) => !open && onNavigate(null)}>
-      <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        className="max-h-[90svh] data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-      >
-        <SheetHeader className="border-b">
+    <Dialog open={!!id && !missing} onOpenChange={(open) => !open && onNavigate(null)}>
+      <DialogContent>
+        <DialogHeader>
           <div className="flex items-center justify-between gap-2 pr-8">
-            <SheetTitle>{employee ? displayName(employee) : "Employee"}</SheetTitle>
+            <DialogTitle>{employee ? displayName(employee) : "Employee"}</DialogTitle>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -132,15 +135,15 @@ export function EmployeeSheet({
               </Button>
             </div>
           </div>
-          <SheetDescription className="flex items-center gap-2">
+          <DialogDescription className="flex items-center gap-2">
             <span className="truncate">{employee?.email ?? " "}</span>
             <span className="hidden shrink-0 sm:inline">
               <Kbd>↑</Kbd> <Kbd>↓</Kbd>
             </span>
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="relative flex-1 overflow-x-hidden overflow-y-auto">
+        <DialogBody className="gap-0 overflow-x-clip px-0">
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <motion.div
               key={id ?? "none"}
@@ -159,15 +162,15 @@ export function EmployeeSheet({
               {!employee ? <SheetSkeleton /> : <Details employee={employee} isSelf={isSelf} now={now} />}
             </motion.div>
           </AnimatePresence>
-        </div>
+        </DialogBody>
 
         {employee && (
-          <SheetFooter className="border-t">
+          <DialogFooter>
             <SheetActions employee={employee} isSelf={isSelf} actions={actions} />
-          </SheetFooter>
+          </DialogFooter>
         )}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -9,7 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
@@ -142,12 +150,12 @@ export function SalesFilterBar({
       />
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[90svh]">
+        <SheetContent side="bottom">
           <SheetHeader>
             <SheetTitle>Filters</SheetTitle>
             <SheetDescription>Narrow the list. Changes apply right away.</SheetDescription>
           </SheetHeader>
-          <div className="flex flex-col gap-4 overflow-y-auto px-4">
+          <SheetBody className="gap-4">
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">Period</span>
               <PeriodToggle filters={filters} onChange={onChange} className="flex-wrap" />
@@ -195,7 +203,7 @@ export function SalesFilterBar({
               onChange={(method) => onChange({ method })}
               wide
             />
-          </div>
+          </SheetBody>
           <SheetFooter className="flex-row">
             <Button variant="outline" className="flex-1" onClick={onClear} disabled={activeCount === 0}>
               Clear all

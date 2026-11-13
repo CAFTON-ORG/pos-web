@@ -13,14 +13,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 /**
- * The side sheet a Management page opens for one record (from the bottom on
- * phones). With `dirty` set, closing it asks before throwing the edits away.
+ * The modal a Management page opens for one record (the standard modal frame,
+ * #123; wide for documents with lines). With `dirty` set, closing it asks
+ * before throwing the edits away.
  */
 export function RecordSheet({
   open,
@@ -43,12 +51,11 @@ export function RecordSheet({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const isMobile = useIsMobile();
   const [confirming, setConfirming] = useState(false);
 
   return (
     <>
-      <Sheet
+      <Dialog
         open={open}
         onOpenChange={(next) => {
           if (next) return;
@@ -56,21 +63,15 @@ export function RecordSheet({
           else onClose();
         }}
       >
-        <SheetContent
-          side={isMobile ? "bottom" : "right"}
-          className={cn(
-            "max-h-[90svh] data-[side=right]:w-full",
-            wide ? "data-[side=right]:sm:max-w-3xl" : "data-[side=right]:sm:max-w-md",
-          )}
-        >
-          <SheetHeader className="border-b pr-12">
-            <SheetTitle className="truncate">{title}</SheetTitle>
-            {description && <SheetDescription>{description}</SheetDescription>}
-          </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">{children}</div>
-          {footer && <SheetFooter className="border-t sm:flex-row sm:justify-end">{footer}</SheetFooter>}
-        </SheetContent>
-      </Sheet>
+        <DialogContent size={wide ? "3xl" : "default"}>
+          <DialogHeader>
+            <DialogTitle className="truncate">{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          <DialogBody className="gap-5">{children}</DialogBody>
+          {footer && <DialogFooter>{footer}</DialogFooter>}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

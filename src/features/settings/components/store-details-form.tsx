@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { TabsList } from "@/components/ui/tabs";
 import { MotionTabs, MotionTabsContent, MotionTabsTrigger } from "@/components/shared/motion/motion-tabs";
@@ -701,13 +701,13 @@ export function StoreDetailsTabs({
 
       {/* Phones and tablets: the preview is a sheet, opened from the bar at the bottom. */}
       <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent side="bottom" className="flex max-h-[90svh] flex-col lg:hidden">
-          <SheetHeader className="border-b pr-14">
+        <SheetContent side="bottom" className="lg:hidden">
+          <SheetHeader>
             <SheetTitle>Receipt preview</SheetTitle>
           </SheetHeader>
-          <div className="overflow-y-auto p-4">
+          <SheetBody>
             <div className="mx-auto w-full max-w-[calc(72mm+3.5rem)]">{preview}</div>
-          </div>
+          </SheetBody>
         </SheetContent>
       </Sheet>
       {printer.printArea}

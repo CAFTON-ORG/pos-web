@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CircleAlert, Minus, Plus } from "lucide-react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -161,7 +162,7 @@ export function RefundSaleDialog({
 
   return (
     <Dialog open={!!sale} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="xl">
         <AnimatePresence mode="wait" initial={false}>
           {done ? (
             <motion.div
@@ -183,7 +184,12 @@ export function RefundSaleDialog({
               />
             </motion.div>
           ) : (
-            <motion.div key="form" exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: DURATION.fast }}>
+            <motion.div
+              key="form"
+              className="flex min-h-0 flex-1 flex-col"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: DURATION.fast }}
+            >
               <DialogHeader>
                 <DialogTitle>Refund on receipt #{sale && formatReceiptNo(sale.receiptNo)}</DialogTitle>
                 <DialogDescription>
@@ -192,196 +198,198 @@ export function RefundSaleDialog({
                 </DialogDescription>
               </DialogHeader>
 
-              <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-4">
-                {failure && (
-                  <Alert variant="destructive">
-                    <CircleAlert />
-                    <AlertTitle>Couldn&apos;t refund</AlertTitle>
-                    <AlertDescription>{failure}</AlertDescription>
-                  </Alert>
-                )}
+              <form onSubmit={submit} noValidate className="contents">
+                <DialogBody>
+                  {failure && (
+                    <Alert variant="destructive">
+                      <CircleAlert />
+                      <AlertTitle>Couldn&apos;t refund</AlertTitle>
+                      <AlertDescription>{failure}</AlertDescription>
+                    </Alert>
+                  )}
 
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Items</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={allChosen ? "secondary" : "outline"}
-                    onClick={() =>
-                      setQuantities(
-                        allChosen ? {} : Object.fromEntries(items.map((i) => [i.id, refundableQuantity(i)])),
-                      )
-                    }
-                  >
-                    {allChosen ? "Clear all" : "Refund everything"}
-                  </Button>
-                </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Items</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={allChosen ? "secondary" : "outline"}
+                      onClick={() =>
+                        setQuantities(
+                          allChosen ? {} : Object.fromEntries(items.map((i) => [i.id, refundableQuantity(i)])),
+                        )
+                      }
+                    >
+                      {allChosen ? "Clear all" : "Refund everything"}
+                    </Button>
+                  </div>
 
-                <ul className="flex max-h-72 flex-col divide-y overflow-y-auto rounded-2xl border">
-                  {items.map((item) => {
-                    const unit = unitOf(item);
-                    const quantity = quantities[item.id] ?? "";
-                    const problem = itemProblem(item, quantity);
-                    const refunded = toMilli(item.refundedQuantity) > 0;
-                    const left = refundableQuantity(item);
-                    const amount = !problem && quantity ? refundAmount(item, quantity) : 0;
-                    return (
-                      <li key={item.id} className="flex flex-col gap-1 p-3">
-                        <div className="flex items-center gap-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-medium">
-                              {item.productName}
-                              {item.variantName !== "Regular" && (
-                                <span className="text-muted-foreground"> · {item.variantName}</span>
+                  <ul className="flex max-h-72 flex-col divide-y overflow-y-auto rounded-2xl border">
+                    {items.map((item) => {
+                      const unit = unitOf(item);
+                      const quantity = quantities[item.id] ?? "";
+                      const problem = itemProblem(item, quantity);
+                      const refunded = toMilli(item.refundedQuantity) > 0;
+                      const left = refundableQuantity(item);
+                      const amount = !problem && quantity ? refundAmount(item, quantity) : 0;
+                      return (
+                        <li key={item.id} className="flex flex-col gap-1 p-3">
+                          <div className="flex items-center gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-sm font-medium">
+                                {item.productName}
+                                {item.variantName !== "Regular" && (
+                                  <span className="text-muted-foreground"> · {item.variantName}</span>
+                                )}
+                              </div>
+                              {item.modifiers && item.modifiers.length > 0 && (
+                                <div className="truncate text-xs text-muted-foreground">{modifiersText(item.modifiers)}</div>
                               )}
+                              <div className="text-xs text-muted-foreground">
+                                Bought {item.quantity} {unit.symbol} for {formatCentavos(item.lineTotal)}
+                                {refunded && ` · ${item.refundedQuantity} already refunded`}
+                              </div>
                             </div>
-                            {item.modifiers && item.modifiers.length > 0 && (
-                              <div className="truncate text-xs text-muted-foreground">{modifiersText(item.modifiers)}</div>
-                            )}
-                            <div className="text-xs text-muted-foreground">
-                              Bought {item.quantity} {unit.symbol} for {formatCentavos(item.lineTotal)}
-                              {refunded && ` · ${item.refundedQuantity} already refunded`}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              aria-label={`One less ${item.productName}`}
-                              disabled={!quantity}
-                              onClick={() => setQuantity(item.id, stepped(item, quantity, -1))}
-                            >
-                              <Minus />
-                            </Button>
-                            <InputGroup className="w-24">
-                              <InputGroupInput
-                                aria-label={`Refund how much ${item.productName}`}
-                                inputMode={unit.precision ? "decimal" : "numeric"}
-                                placeholder="0"
-                                value={quantity}
-                                aria-invalid={!!problem}
-                                onChange={(event) => setQuantity(item.id, event.target.value)}
-                                className="text-center tabular-nums"
-                              />
-                              <InputGroupAddon align="inline-end">
-                                <InputGroupText>/ {left}</InputGroupText>
-                              </InputGroupAddon>
-                            </InputGroup>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              aria-label={`One more ${item.productName}`}
-                              disabled={quantity === left}
-                              onClick={() => setQuantity(item.id, stepped(item, quantity, 1))}
-                            >
-                              <Plus />
-                            </Button>
-                          </div>
-                        </div>
-                        {quantity && !problem && (
-                          <div className="flex items-center justify-between gap-2">
-                            {(dispositions[item.id] ?? startsOn) ? (
-                              <span className="text-xs text-muted-foreground">
-                                {DISPOSITION_DESCRIPTIONS[(dispositions[item.id] ?? startsOn)!]}
-                              </span>
-                            ) : (
-                              <span
-                                className={submitted ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+                            <div className="flex items-center gap-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                aria-label={`One less ${item.productName}`}
+                                disabled={!quantity}
+                                onClick={() => setQuantity(item.id, stepped(item, quantity, -1))}
                               >
-                                What happens to it?
-                              </span>
-                            )}
-                            <Select
-                              items={dispositionItems}
-                              value={dispositions[item.id] ?? startsOn ?? null}
-                              onValueChange={(v) =>
-                                v && setDispositions((d) => ({ ...d, [item.id]: v as ReturnDisposition }))
-                              }
-                            >
-                              <SelectTrigger size="sm" className="w-36" aria-label={`What happens to ${item.productName}`}>
-                                <SelectValue placeholder="Choose…" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  {dispositionItems.map((d) => (
-                                    <SelectItem key={d.value} value={d.value}>
-                                      {d.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
+                                <Minus />
+                              </Button>
+                              <InputGroup className="w-24">
+                                <InputGroupInput
+                                  aria-label={`Refund how much ${item.productName}`}
+                                  inputMode={unit.precision ? "decimal" : "numeric"}
+                                  placeholder="0"
+                                  value={quantity}
+                                  aria-invalid={!!problem}
+                                  onChange={(event) => setQuantity(item.id, event.target.value)}
+                                  className="text-center tabular-nums"
+                                />
+                                <InputGroupAddon align="inline-end">
+                                  <InputGroupText>/ {left}</InputGroupText>
+                                </InputGroupAddon>
+                              </InputGroup>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                aria-label={`One more ${item.productName}`}
+                                disabled={quantity === left}
+                                onClick={() => setQuantity(item.id, stepped(item, quantity, 1))}
+                              >
+                                <Plus />
+                              </Button>
+                            </div>
                           </div>
-                        )}
-                        <div className="flex justify-between text-xs">
-                          {problem ? <p className="text-destructive">{problem}</p> : <span />}
-                          {amount > 0 && (
-                            <motion.span
-                              key={quantity}
-                              initial={{ opacity: 0.4, scale: 0.92 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              className="text-muted-foreground tabular-nums"
-                            >
-                              {formatCentavos(amount)}
-                            </motion.span>
+                          {quantity && !problem && (
+                            <div className="flex items-center justify-between gap-2">
+                              {(dispositions[item.id] ?? startsOn) ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {DISPOSITION_DESCRIPTIONS[(dispositions[item.id] ?? startsOn)!]}
+                                </span>
+                              ) : (
+                                <span
+                                  className={submitted ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+                                >
+                                  What happens to it?
+                                </span>
+                              )}
+                              <Select
+                                items={dispositionItems}
+                                value={dispositions[item.id] ?? startsOn ?? null}
+                                onValueChange={(v) =>
+                                  v && setDispositions((d) => ({ ...d, [item.id]: v as ReturnDisposition }))
+                                }
+                              >
+                                <SelectTrigger size="sm" className="w-36" aria-label={`What happens to ${item.productName}`}>
+                                  <SelectValue placeholder="Choose…" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    {dispositionItems.map((d) => (
+                                      <SelectItem key={d.value} value={d.value}>
+                                        {d.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            </div>
                           )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {submitted && chosen.length === 0 && !invalid && (
-                  <p className="text-sm text-destructive">Choose at least one item to refund.</p>
-                )}
+                          <div className="flex justify-between text-xs">
+                            {problem ? <p className="text-destructive">{problem}</p> : <span />}
+                            {amount > 0 && (
+                              <motion.span
+                                key={quantity}
+                                initial={{ opacity: 0.4, scale: 0.92 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                className="text-muted-foreground tabular-nums"
+                              >
+                                {formatCentavos(amount)}
+                              </motion.span>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {submitted && chosen.length === 0 && !invalid && (
+                    <p className="text-sm text-destructive">Choose at least one item to refund.</p>
+                  )}
 
-                <Field data-invalid={submitted && !!reasonProblem}>
-                  <FieldLabel>Reason</FieldLabel>
-                  <ToggleGroup
-                    variant="outline"
-                    spacing={1}
-                    className="flex-wrap"
-                    value={reasonCode ? [reasonCode] : []}
-                    onValueChange={(v) => setReasonCode((v[0] as RefundReason) ?? null)}
-                    aria-label="Reason"
-                  >
-                    {REASONS.map((r) => (
-                      <ToggleGroupItem key={r} value={r} className="px-3">
-                        {REFUND_REASON_LABELS[r]}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                  <Input
-                    id="refund-note"
-                    aria-label="Note"
-                    maxLength={200}
-                    placeholder={reasonCode === "OTHER" ? "What happened?" : "Note (optional)"}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    aria-invalid={submitted && reasonCode === "OTHER" && !note.trim()}
-                  />
-                  {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
-                  <FieldDescription>Restocked items show up on Stock Movements as returns.</FieldDescription>
-                </Field>
+                  <Field data-invalid={submitted && !!reasonProblem}>
+                    <FieldLabel>Reason</FieldLabel>
+                    <ToggleGroup
+                      variant="outline"
+                      spacing={1}
+                      className="flex-wrap"
+                      value={reasonCode ? [reasonCode] : []}
+                      onValueChange={(v) => setReasonCode((v[0] as RefundReason) ?? null)}
+                      aria-label="Reason"
+                    >
+                      {REASONS.map((r) => (
+                        <ToggleGroupItem key={r} value={r} className="px-3">
+                          {REFUND_REASON_LABELS[r]}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                    <Input
+                      id="refund-note"
+                      aria-label="Note"
+                      maxLength={200}
+                      placeholder={reasonCode === "OTHER" ? "What happened?" : "Note (optional)"}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      aria-invalid={submitted && reasonCode === "OTHER" && !note.trim()}
+                    />
+                    {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
+                    <FieldDescription>Restocked items show up on Stock Movements as returns.</FieldDescription>
+                  </Field>
 
-                <Field>
-                  <FieldLabel>Give back as</FieldLabel>
-                  <Select items={methodItems} value={method} onValueChange={(v) => v && setMethod(v as PaymentMethod)}>
-                    <SelectTrigger className="w-40" aria-label="Refund method">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {methodItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
+                  <Field>
+                    <FieldLabel>Give back as</FieldLabel>
+                    <Select items={methodItems} value={method} onValueChange={(v) => v && setMethod(v as PaymentMethod)}>
+                      <SelectTrigger className="w-40" aria-label="Refund method">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {methodItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </DialogBody>
 
                 <DialogFooter className="items-center sm:justify-between">
                   <div className="text-sm">

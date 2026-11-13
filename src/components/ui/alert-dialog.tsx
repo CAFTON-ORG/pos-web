@@ -3,6 +3,7 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "@/lib/utils"
+import { useStaticModals } from "@/lib/modal-frame"
 
 import { Button } from "@/components/ui/button"
 
@@ -26,11 +27,13 @@ function AlertDialogOverlay({
   className,
   ...props
 }: AlertDialogPrimitive.Backdrop.Props) {
+  const still = useStaticModals()
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
         "fixed inset-0 isolate z-50 bg-black/30 duration-100 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        still && "animate-none! duration-0",
         className
       )}
       {...props}
@@ -38,6 +41,11 @@ function AlertDialogOverlay({
   )
 }
 
+/**
+ * A confirmation: it has no close button on purpose, since it must be answered
+ * (Esc still cancels). It matches the modal frame (#123): same corners, ring
+ * and button alignment, and a long one scrolls inside the screen.
+ */
 function AlertDialogContent({
   className,
   size = "default",
@@ -45,6 +53,7 @@ function AlertDialogContent({
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
 }) {
+  const still = useStaticModals()
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -53,6 +62,8 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-[min(var(--radius-4xl),24px)] bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "scrollbar-slim max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain",
+          still && "animate-none! duration-0",
           className
         )}
         {...props}
