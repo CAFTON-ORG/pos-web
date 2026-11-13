@@ -6,7 +6,7 @@ import type { SalesFilterParams } from "@/features/register/services/sales.servi
  * The Sales page's filters, all kept in the URL so refresh, Back and shared
  * links keep the exact view:
  * `range`, `from`/`to` (custom dates, YYYY-MM-DD), `status`, `cashier`,
- * `method`, `page`, `size` and `sale` (the open receipt).
+ * `customer`, `location`, `method`, `page`, `size` and `sale` (the open receipt).
  */
 export type Period = SalesPageRange | "custom";
 
@@ -17,6 +17,10 @@ export type SalesFilters = {
   to: string | null;
   status: SaleStatus | null;
   cashier: string | null;
+  /** A customer's id. */
+  customer: string | null;
+  /** A location's id (offered when there's more than one). */
+  location: string | null;
   method: PaymentMethod | null;
 };
 
@@ -62,6 +66,8 @@ export function toApiFilters(filters: SalesFilters, viewerIsAdmin: boolean): Sal
     status: filters.status ?? undefined,
     method: filters.method ?? undefined,
     cashierId: viewerIsAdmin ? (filters.cashier ?? undefined) : undefined,
+    customerId: filters.customer ?? undefined,
+    locationId: filters.location ?? undefined,
   };
 
   if (filters.period === "custom") {

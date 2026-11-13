@@ -142,8 +142,8 @@ export function SalesList({
   today.setDate(today.getDate() - 1);
   const yesterdayKey = toDateKey(today);
   const columns = showCashier
-    ? "sm:grid-cols-[5.5rem_6rem_minmax(0,1fr)_3.5rem_6rem_9rem_7rem_2rem]"
-    : "sm:grid-cols-[5.5rem_6rem_3.5rem_minmax(0,1fr)_9rem_7rem_2rem]";
+    ? "sm:grid-cols-[5.5rem_6rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_6rem_10rem_7rem_2rem]"
+    : "sm:grid-cols-[5.5rem_6rem_minmax(0,1fr)_3.5rem_6rem_10rem_7rem_2rem]";
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -171,6 +171,7 @@ export function SalesList({
         <span>Receipt</span>
         <span>Time</span>
         {showCashier && <span>Cashier</span>}
+        <span>Customer</span>
         <span className="text-right">Items</span>
         <span>Paid by</span>
         <span>Status</span>
@@ -243,7 +244,8 @@ export function SalesList({
                       </div>
                       <div className="truncate text-xs text-muted-foreground">
                         {timeLabel(sale.createdAt, now)}
-                        {showCashier && ` · ${sale.cashier.name}`} · {sale.itemCount}{" "}
+                        {showCashier && ` · ${sale.cashier.name}`}
+                        {sale.customer && ` · ${sale.customer.name}`} · {sale.itemCount}{" "}
                         {sale.itemCount === 1 ? "item" : "items"}
                       </div>
                       <div className="flex items-center justify-between gap-2">
@@ -260,6 +262,9 @@ export function SalesList({
                       <span className="font-medium tabular-nums">#{formatReceiptNo(sale.receiptNo)}</span>
                       <span className="text-muted-foreground">{timeLabel(sale.createdAt, now)}</span>
                       {showCashier && <span className="truncate">{sale.cashier.name}</span>}
+                      <span className={cn("truncate", !sale.customer && "text-muted-foreground")}>
+                        {sale.customer?.name ?? "—"}
+                      </span>
                       <span className="text-right text-muted-foreground tabular-nums">{sale.itemCount}</span>
                       <PaymentIcons methods={sale.paymentMethods} />
                       <span>

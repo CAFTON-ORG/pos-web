@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   BadgeDollarSign,
   ChartColumn,
+  ChartNoAxesCombined,
   ClipboardPen,
   ClipboardList,
   FileText,
@@ -12,6 +13,8 @@ import {
   Boxes,
   Contact,
   LayoutDashboard,
+  ListPlus,
+  RotateCcw,
   Package,
   ReceiptText,
   Settings,
@@ -91,7 +94,12 @@ export const NAVIGATION: NavSection[] = [
         icon: BadgeDollarSign,
         // Cashiers live in here: keep the Register one click away on a new device.
         defaultOpen: true,
-        items: [link("Register", ROUTES.register, ShoppingCart), link("Sales Transactions", ROUTES.sales, ReceiptText)],
+        items: [
+          link("Register", ROUTES.register, ShoppingCart),
+          link("Sales Transactions", ROUTES.sales, ReceiptText),
+          link("Sales Returns", ROUTES.salesReturns, RotateCcw, { roles: ["ADMIN"] }),
+          link("Sales Reports", ROUTES.salesReports, ChartColumn, { permission: "REPORTS_VIEW" }),
+        ],
       },
       {
         kind: "group",
@@ -118,6 +126,7 @@ export const NAVIGATION: NavSection[] = [
           link("Inventory Overview", ROUTES.inventory, Boxes, { permission: "INVENTORY_VIEW" }),
           link("Products", ROUTES.products, Package),
           link("Categories", ROUTES.categories, Tags),
+          link("Modifiers", ROUTES.modifiers, ListPlus, { roles: ["ADMIN"] }),
           link("Stock Movements", ROUTES.inventoryMovements, ArrowLeftRight, { permission: "INVENTORY_VIEW" }),
           link("Stock Adjustments", ROUTES.inventoryAdjustments, ClipboardPen, { permission: "INVENTORY_VIEW" }),
           link("Stock Transfers", ROUTES.inventoryTransfers, Forklift, { permission: "INVENTORY_TRANSFER" }),
@@ -142,6 +151,11 @@ export const NAVIGATION: NavSection[] = [
     id: "system",
     label: "Analytics & System",
     // Everyone: employees get this device's settings; the store's own are admin-only inside.
-    entries: [link("Settings", ROUTES.settings, Settings)],
+    entries: [
+      link("Business Reports", ROUTES.businessReports, ChartNoAxesCombined, {
+        permission: ["REPORTS_VIEW", "COST_VIEW"],
+      }),
+      link("Settings", ROUTES.settings, Settings),
+    ],
   },
 ];

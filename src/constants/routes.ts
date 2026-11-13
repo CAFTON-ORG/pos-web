@@ -22,10 +22,16 @@ export const ROUTES = {
   register: "/register",
   /** Past sales and receipts. Employees see their own. */
   sales: "/sales",
+  /** Admin only: returns (refunds) across sales, and processing new ones. */
+  salesReturns: "/sales/returns",
+  /** Needs REPORTS_VIEW (gross profit COST_VIEW too). */
+  salesReports: "/sales/reports",
   /** The catalog: products, variants, prices. Everyone sees it; admins change it. */
   products: "/products",
   /** Product categories. */
   categories: "/categories",
+  /** Admin only: the choices the register asks for on products (milk, extra shots). */
+  modifiers: "/modifiers",
 
   /** Storage / Inventory. All need INVENTORY_VIEW (transfers INVENTORY_TRANSFER, reports REPORTS_VIEW too). */
   inventory: "/inventory",
@@ -53,6 +59,8 @@ export const ROUTES = {
   customers: "/customers",
   /** Admin only: stores and warehouses. */
   locations: "/locations",
+  /** The owner's consolidated reports across modules. Needs REPORTS_VIEW and COST_VIEW. */
+  businessReports: "/reports",
   /** Admin only: store details for receipts, and how the store is set up. */
   settings: "/settings",
 } as const;

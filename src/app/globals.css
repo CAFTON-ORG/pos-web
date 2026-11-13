@@ -560,6 +560,41 @@
   }
 }
 
+/* Reports (features/reports, ExportMenu → Print / PDF): while one is on the
+   page, printing shows only the report, on white paper whatever this device's
+   mode: the paper's tokens are restated for it. Receipts are unaffected. */
+.report-print {
+  display: none;
+}
+
+@media print {
+  body:has(> .report-print) > :not(.report-print) {
+    display: none !important;
+  }
+  body:has(> .report-print) {
+    background: white;
+  }
+  .report-print {
+    display: block;
+    --background: oklch(1 0 0);
+    --foreground: var(--base-950);
+    --card: oklch(1 0 0);
+    --muted: var(--base-100);
+    --muted-foreground: var(--base-600);
+    --border: var(--base-300);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 11pt;
+  }
+  /* Tables print whole: no scroll box, and the header repeats on every page. */
+  .report-print [data-slot="table-container"] {
+    overflow: visible;
+  }
+  .report-print thead {
+    display: table-header-group;
+  }
+}
+
 /* The Cafton mark building itself (components/shared/cafton-mark.tsx, on the
    splash screen): the two large triangles glide in from the right, then the
    small one slides in from the left and cuts into them. Once built, the mark

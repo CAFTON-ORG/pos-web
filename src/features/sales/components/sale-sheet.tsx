@@ -15,7 +15,14 @@ import { formatCentavos, formatDateTime } from "@/features/products/lib/format";
 import { Receipt } from "@/features/receipts/components/receipt";
 import { useReceiptPrinter } from "@/features/receipts/hooks/use-receipt-printer";
 import { usePrinterPrefs } from "@/features/receipts/lib/printer-prefs";
-import { formatReceiptNo, PAYMENT_LABELS, type Sale } from "@/features/register/types";
+import {
+  DISPOSITION_LABELS,
+  formatReceiptNo,
+  PAYMENT_LABELS,
+  REFUND_REASON_LABELS,
+  type ReturnDisposition,
+  type Sale,
+} from "@/features/register/types";
 import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useSale } from "../hooks/use-sales";
@@ -255,9 +262,54 @@ function SaleSummaryHeader({ sale }: { sale: Sale }) {
         <span>
           {sale.items.length} {sale.items.length === 1 ? "item" : "items"}
         </span>
+        {sale.customer && (
+          <>
+            <span>·</span>
+            <span className="truncate">{sale.customer.name}</span>
+          </>
+        )}
+        {sale.location && (
+          <>
+            <span>·</span>
+            <span className="truncate">{sale.location.name}</span>
+          </>
+        )}
       </div>
+      {/* A split payment, line by line: what each method took (and its reference), then the change. */}
+      {(sale.payments.length > 1 || sale.payments.some((p) => p.reference)) && (
+        <dl className="mt-1 flex flex-col gap-0.5 rounded-xl bg-muted/50 px-3 py-2 text-sm">
+          {sale.payments.map((p, i) => (
+            <div key={i} className="flex justify-between gap-3">
+              <dt className="truncate text-muted-foreground">
+                {PAYMENT_LABELS[p.method]}
+                {p.reference && ` · #${p.reference}`}
+              </dt>
+              <dd className="tabular-nums">{formatCentavos(p.amount)}</dd>
+            </div>
+          ))}
+          {sale.change > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Change</dt>
+              <dd className="tabular-nums">−{formatCentavos(sale.change)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
     </div>
   );
+}
+
+/** "Defective: leaking · 1 restocked, 1 damaged". */
+function refundDetail(refund: Sale["refunds"][number]) {
+  const why = refund.reasonCode && refund.reasonCode !== "OTHER" ? REFUND_REASON_LABELS[refund.reasonCode] : null;
+  const reason = [why, refund.reason].filter(Boolean).join(": ") || "No reason given";
+  const counts = new Map<ReturnDisposition, number>();
+  for (const item of refund.items) {
+    const d = item.disposition ?? "RESTOCK";
+    counts.set(d, (counts.get(d) ?? 0) + 1);
+  }
+  const handled = [...counts].map(([d, n]) => `${n} ${DISPOSITION_LABELS[d].toLowerCase()}`).join(", ");
+  return `${reason} · ${handled}`;
 }
 
 type HistoryEntry = { key: string; icon: typeof ReceiptText; title: string; detail: string; at: string; tone?: "danger" };
@@ -276,7 +328,7 @@ function SaleHistory({ sale }: { sale: Sale }) {
       key: refund.id,
       icon: Undo2,
       title: `Refunded ${formatCentavos(refund.amount)} by ${refund.createdBy}`,
-      detail: `${refund.items.length} ${refund.items.length === 1 ? "item" : "items"} · ${refund.reason}`,
+      detail: refundDetail(refund),
       at: refund.createdAt,
     })),
     ...(sale.voided

@@ -140,6 +140,7 @@ export function Receipt({
         <Line left={`${numberLabel}${formatReceiptNo(sale.receiptNo)}`} right={formatDateTime(sale.createdAt)} />
       )}
       <Line left={`Cashier: ${sale.cashier.name}`} />
+      {sale.customer && <Line left={`Customer: ${sale.customer.name}`} />}
       <Divider />
 
       {/* One grid for every item, so the QTY and AMOUNT columns are as wide as their widest entry. */}
@@ -158,6 +159,10 @@ export function Receipt({
                 {item.variantName !== "Regular" && ` ${item.variantName}`}
               </span>
               <span className="text-right tabular-nums">{amount(gross)}</span>
+              {/* What was chosen, under the item; the unit price below already includes it. */}
+              {item.modifiers?.map((m) => (
+                <SubRow key={m.id} label={`+ ${m.name}${m.priceDelta > 0 ? ` (${amount(m.priceDelta)})` : ""}`} />
+              ))}
               {/* The unit price only says something new when it isn't one of a counted item. */}
               {(item.quantity !== "1" || !counted(item.quantity)) && (
                 <SubRow

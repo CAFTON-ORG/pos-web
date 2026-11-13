@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,14 +24,42 @@ import { ApiError } from "@/lib/api/client";
 import { DURATION } from "@/lib/motion";
 import { formatCentavos } from "@/features/products/lib/format";
 import { fromMilli, quantityError, toMilli } from "@/features/products/lib/quantity";
-import { formatReceiptNo, PAYMENT_LABELS, type PaymentMethod, type Sale, type SaleItem } from "@/features/register/types";
+import {
+  DISPOSITION_DESCRIPTIONS,
+  DISPOSITION_LABELS,
+  formatReceiptNo,
+  modifiersText,
+  PAYMENT_LABELS,
+  REFUND_REASON_LABELS,
+  type PaymentMethod,
+  type RefundReason,
+  type ReturnDisposition,
+  type Sale,
+  type SaleItem,
+} from "@/features/register/types";
+import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
 import { useRefundSale } from "../hooks/use-sales";
 import { refundableQuantity, refundAmount, unitOf } from "../lib/refund";
-import { GiveBack, ReasonPicker } from "./action-parts";
+import { GiveBack } from "./action-parts";
 
 const methodItems = (Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_LABELS[m] }));
+const REASONS = Object.keys(REFUND_REASON_LABELS) as RefundReason[];
+const dispositionItems = (Object.keys(DISPOSITION_LABELS) as ReturnDisposition[]).map((d) => ({
+  value: d,
+  label: DISPOSITION_LABELS[d],
+}));
 
-const REFUND_REASONS = ["Wrong item", "Changed mind", "Damaged / spoiled", "Overcharged"];
+/** What a return did to stock, for the closing screen: "2 back in stock, 1 written off". */
+function stockOutcome(lines: { quantity: string; disposition: ReturnDisposition }[]) {
+  const count = (d: ReturnDisposition) =>
+    lines.filter((l) => l.disposition === d).reduce((sum, l) => sum + toMilli(l.quantity), 0) / 1000;
+  const parts = [
+    count("RESTOCK") && `${count("RESTOCK")} back in stock`,
+    count("DAMAGED") && `${count("DAMAGED")} written off as damaged`,
+    count("NOT_RETURNED") && `${count("NOT_RETURNED")} kept by the customer`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(", ")}.` : "";
+}
 
 function itemProblem(item: SaleItem, quantity: string) {
   if (!quantity.trim()) return null;
@@ -52,9 +82,14 @@ function stepped(item: SaleItem, quantity: string, delta: number) {
 }
 
 /**
- * Admin only: give back some or all of a sale's items. Each item refunds its
- * share of what was actually paid for it; the stock goes back. Ends on a
- * "Give back ₱…" screen with the updated receipt to print.
+ * Admin only: a sales return. Give back some or all of a sale's items, say
+ * why, and per item whether it goes back on the shelf (Restock), came back
+ * unsellable (Damaged: written off, stock doesn't rise) or stays with the
+ * customer. Each item refunds its share of what was actually paid for it.
+ * Lines start on Restock, unless the store asks every time (Settings): then
+ * each returned line needs its choice.
+ * Ends on a "Give back ₱…" screen with the updated receipt to print. Opened
+ * from a sale's sheet and from Sales Returns.
  */
 export function RefundSaleDialog({
   sale,
@@ -66,23 +101,37 @@ export function RefundSaleDialog({
   onPrint: (sale: Sale) => void;
 }) {
   const refund = useRefundSale();
+  const { data: settings } = useStoreSettings();
+  const startsOn: ReturnDisposition | undefined =
+    settings?.preferences.defaultReturnDisposition === "ASK" ? undefined : "RESTOCK";
   const items = (sale?.items ?? []).filter((item) => toMilli(refundableQuantity(item)) > 0);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const [reason, setReason] = useState("");
+  const [dispositions, setDispositions] = useState<Record<string, ReturnDisposition>>({});
+  const [reasonCode, setReasonCode] = useState<RefundReason | null>(null);
+  const [note, setNote] = useState("");
   // Most refunds go back the way they were paid; cash unless the sale was all one other method.
   const [method, setMethod] = useState<PaymentMethod>(
     sale && sale.payments.length === 1 ? sale.payments[0].method : "CASH",
   );
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [done, setDone] = useState<{ sale: Sale; amount: number } | null>(null);
+  const [done, setDone] = useState<{ sale: Sale; amount: number; outcome: string } | null>(null);
 
   const chosen = items
-    .map((item) => ({ item, quantity: (quantities[item.id] ?? "").trim() }))
+    .map((item) => ({
+      item,
+      quantity: (quantities[item.id] ?? "").trim(),
+      disposition: dispositions[item.id] ?? startsOn,
+    }))
     .filter(({ item, quantity }) => quantity && toMilli(quantity) > 0 && !itemProblem(item, quantity));
+  const undecided = chosen.some((c) => !c.disposition);
   const total = chosen.reduce((sum, { item, quantity }) => sum + refundAmount(item, quantity), 0);
   const invalid = items.some((item) => !!itemProblem(item, quantities[item.id] ?? ""));
-  const reasonProblem = reason.trim() ? null : "Pick a reason, for the record.";
+  const reasonProblem = !reasonCode
+    ? "Pick a reason, for the record."
+    : reasonCode === "OTHER" && !note.trim()
+      ? "Say why in the note."
+      : null;
   const allChosen = items.length > 0 && items.every((i) => quantities[i.id] === refundableQuantity(i));
 
   const setQuantity = (id: string, value: string) => setQuantities((q) => ({ ...q, [id]: value }));
@@ -91,18 +140,20 @@ export function RefundSaleDialog({
     event.preventDefault();
     setSubmitted(true);
     setFailure(null);
-    if (!sale || invalid || chosen.length === 0 || reasonProblem) return;
+    if (!sale || invalid || chosen.length === 0 || reasonProblem || undecided) return;
+    const lines = chosen.map((c) => ({ ...c, disposition: c.disposition! }));
     refund.mutate(
       {
         id: sale.id,
         input: {
-          items: chosen.map(({ item, quantity }) => ({ saleItemId: item.id, quantity })),
-          reason: reason.trim(),
+          items: lines.map(({ item, quantity, disposition }) => ({ saleItemId: item.id, quantity, disposition })),
+          reasonCode: reasonCode!,
+          reason: note.trim() || null,
           method,
         },
       },
       {
-        onSuccess: (updated) => setDone({ sale: updated, amount: total }),
+        onSuccess: (updated) => setDone({ sale: updated, amount: total, outcome: stockOutcome(lines) }),
         onError: (error) => setFailure(error instanceof ApiError ? error.message : "Couldn't refund the items."),
       },
     );
@@ -126,7 +177,7 @@ export function RefundSaleDialog({
               <GiveBack
                 title={`Refunded on receipt #${formatReceiptNo(done.sale.receiptNo)}`}
                 amount={done.amount}
-                detail={`As ${PAYMENT_LABELS[method]}. The items are back in stock.`}
+                detail={`As ${PAYMENT_LABELS[method]}. ${done.outcome}`}
                 onPrint={() => onPrint(done.sale)}
                 onDone={() => onOpenChange(false)}
               />
@@ -136,8 +187,8 @@ export function RefundSaleDialog({
               <DialogHeader>
                 <DialogTitle>Refund on receipt #{sale && formatReceiptNo(sale.receiptNo)}</DialogTitle>
                 <DialogDescription>
-                  Choose what comes back. It goes back into stock, and the customer gets back what they paid for it
-                  after discounts.
+                  Choose what comes back and whether it can be sold again. The customer gets back what they paid for
+                  it after discounts.
                 </DialogDescription>
               </DialogHeader>
 
@@ -184,6 +235,9 @@ export function RefundSaleDialog({
                                 <span className="text-muted-foreground"> · {item.variantName}</span>
                               )}
                             </div>
+                            {item.modifiers && item.modifiers.length > 0 && (
+                              <div className="truncate text-xs text-muted-foreground">{modifiersText(item.modifiers)}</div>
+                            )}
                             <div className="text-xs text-muted-foreground">
                               Bought {item.quantity} {unit.symbol} for {formatCentavos(item.lineTotal)}
                               {refunded && ` · ${item.refundedQuantity} already refunded`}
@@ -226,6 +280,41 @@ export function RefundSaleDialog({
                             </Button>
                           </div>
                         </div>
+                        {quantity && !problem && (
+                          <div className="flex items-center justify-between gap-2">
+                            {(dispositions[item.id] ?? startsOn) ? (
+                              <span className="text-xs text-muted-foreground">
+                                {DISPOSITION_DESCRIPTIONS[(dispositions[item.id] ?? startsOn)!]}
+                              </span>
+                            ) : (
+                              <span
+                                className={submitted ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+                              >
+                                What happens to it?
+                              </span>
+                            )}
+                            <Select
+                              items={dispositionItems}
+                              value={dispositions[item.id] ?? startsOn ?? null}
+                              onValueChange={(v) =>
+                                v && setDispositions((d) => ({ ...d, [item.id]: v as ReturnDisposition }))
+                              }
+                            >
+                              <SelectTrigger size="sm" className="w-36" aria-label={`What happens to ${item.productName}`}>
+                                <SelectValue placeholder="Choose…" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectGroup>
+                                  {dispositionItems.map((d) => (
+                                    <SelectItem key={d.value} value={d.value}>
+                                      {d.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
                         <div className="flex justify-between text-xs">
                           {problem ? <p className="text-destructive">{problem}</p> : <span />}
                           {amount > 0 && (
@@ -248,15 +337,32 @@ export function RefundSaleDialog({
                 )}
 
                 <Field data-invalid={submitted && !!reasonProblem}>
-                  <FieldLabel htmlFor="refund-reason">Reason</FieldLabel>
-                  <ReasonPicker
-                    id="refund-reason"
-                    presets={REFUND_REASONS}
-                    value={reason}
-                    onChange={setReason}
-                    invalid={submitted && !!reasonProblem}
+                  <FieldLabel>Reason</FieldLabel>
+                  <ToggleGroup
+                    variant="outline"
+                    spacing={1}
+                    className="flex-wrap"
+                    value={reasonCode ? [reasonCode] : []}
+                    onValueChange={(v) => setReasonCode((v[0] as RefundReason) ?? null)}
+                    aria-label="Reason"
+                  >
+                    {REASONS.map((r) => (
+                      <ToggleGroupItem key={r} value={r} className="px-3">
+                        {REFUND_REASON_LABELS[r]}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                  <Input
+                    id="refund-note"
+                    aria-label="Note"
+                    maxLength={200}
+                    placeholder={reasonCode === "OTHER" ? "What happened?" : "Note (optional)"}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    aria-invalid={submitted && reasonCode === "OTHER" && !note.trim()}
                   />
                   {submitted && reasonProblem && <FieldError>{reasonProblem}</FieldError>}
+                  <FieldDescription>Restocked items show up on Stock Movements as returns.</FieldDescription>
                 </Field>
 
                 <Field>

@@ -7,6 +7,7 @@ import {
   salesService,
   type ListSalesParams,
   type RefundInput,
+  type ReturnsParams,
   type SalesFilterParams,
 } from "@/features/register/services/sales.service";
 import type { Sale } from "@/features/register/types";
@@ -57,6 +58,18 @@ export function useSalesSummary(filters: SalesFilterParams) {
   });
 }
 
+/** Admin only: the Sales Returns list. */
+export function useSalesReturns(params: ReturnsParams) {
+  const { data: session } = useSession();
+
+  return useQuery({
+    queryKey: [...salesKey, "returns", params],
+    queryFn: () => salesService.returns(session!.accessToken, params),
+    enabled: !!session,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useSale(id: string | null) {
   const { data: session } = useSession();
 
@@ -75,6 +88,7 @@ function useAfterChange() {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: [...salesKey, "list"] }),
       queryClient.invalidateQueries({ queryKey: [...salesKey, "summary"] }),
+      queryClient.invalidateQueries({ queryKey: [...salesKey, "returns"] }),
       queryClient.invalidateQueries({ queryKey: catalogKey }),
     ]);
   };

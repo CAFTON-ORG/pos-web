@@ -16,12 +16,15 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { formatPesoCompact } from "@/features/analytics/lib/format";
 import { useRequirePermission } from "@/features/auth/hooks/use-require-permission";
-import { ReportCard } from "@/features/inventory/components/inventory-reports-view";
+import { ReportCard } from "@/features/reports/components/report-card";
 import { useMyLocations } from "@/features/locations/hooks/use-locations";
 import { ALL_CATEGORIES, CategoryFilter } from "@/features/products/components/catalog-toolbar";
+import { useCategories } from "@/features/products/hooks/use-products";
+import { ExportFilters } from "@/features/reports/components/export-menu";
+import { table } from "@/features/reports/lib/report-export";
 import { formatCentavos } from "@/features/products/lib/format";
 import { pick, useUrlState } from "@/hooks/use-url-state";
-import { usePurchaseReport, usePurchasingAccess } from "../hooks/use-purchasing";
+import { usePurchaseReport, usePurchasingAccess, useSupplierOptions } from "../hooks/use-purchasing";
 import { purchasingService } from "../services/purchasing.service";
 import { RETURN_REASON_LABELS, type PurchaseReportParams } from "../types";
 import { ALL, Choice, SupplierSelect } from "./purchasing-ui";
@@ -52,12 +55,14 @@ const money = (v: number | undefined) => formatCentavos(v ?? 0);
  * Purchasing → Purchase Reports: totals across the purchasing cycle, by
  * supplier and product, what's owed and how late (SUPPLIER_PAYMENTS), returns
  * and the monthly trend. Period, location, supplier and category live in the
- * URL. Money needs COST_VIEW. Export and print come with the shared export (#119).
+ * URL. Money needs COST_VIEW. Each report exports to Excel, PDF or print (#119).
  */
 export function PurchaseReportsView() {
   const { allowed } = useRequirePermission("PURCHASING_VIEW", "REPORTS_VIEW");
   const { canPay, canViewCost } = usePurchasingAccess();
   const { data: locations = [] } = useMyLocations();
+  const { data: categories = [] } = useCategories();
+  const { suppliers } = useSupplierOptions();
   const { get, update } = useUrlState();
   const [openedAt] = useState(() => Date.now());
 
@@ -86,51 +91,69 @@ export function PurchaseReportsView() {
   };
   const usesPeriod = report !== "balances";
   const usesStock = report !== "balances";
+  const filters = [
+    ...(usesPeriod ? [{ label: "Period", value: PERIODS.find((p) => p.value === period)!.label }] : []),
+    { label: "Supplier", value: suppliers.find((s) => s.id === supplierId)?.name ?? "All suppliers" },
+    ...(usesStock
+      ? [
+          { label: "Location", value: locations.find((l) => l.id === locationId)?.name ?? "All locations" },
+          { label: "Category", value: categories.find((c) => c.id === categoryId)?.name ?? "All categories" },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title="Purchase Reports" description="What you buy, from whom, what it costs, and what you owe." />
+    <ExportFilters filters={filters}>
+      <div className="flex flex-col gap-4">
+        <PageHeader title="Purchase Reports" description="What you buy, from whom, what it costs, and what you owe." />
 
-      <Tabs value={report} onValueChange={(v) => update({ report: v === "summary" ? null : v }, { push: true })}>
-        <TabsList className="flex-wrap">
-          {reports.map((r) => (
-            <TabsTrigger key={r.id} value={r.id}>
-              {r.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+        <Tabs value={report} onValueChange={(v) => update({ report: v === "summary" ? null : v }, { push: true })}>
+          <TabsList className="flex-wrap">
+            {reports.map((r) => (
+              <TabsTrigger key={r.id} value={r.id}>
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {usesPeriod && (
-          <Choice
-            label="Period"
-            value={period}
-            onChange={(v) => update({ period: v === "30" ? null : v })}
-            items={PERIODS}
-          />
-        )}
-        <SupplierSelect all value={supplierId} onChange={(v) => update({ supplier: v === ALL ? null : v })} />
-        {usesStock && locations.length > 1 && (
-          <Choice
-            label="Location"
-            value={locationId}
-            onChange={(v) => update({ location: v === ALL ? null : v })}
-            items={[{ value: ALL, label: "All locations" }, ...locations.map((l) => ({ value: l.id, label: l.name }))]}
-          />
-        )}
-        {usesStock && (
-          <CategoryFilter value={categoryId} onChange={(v) => update({ category: v === ALL_CATEGORIES ? null : v })} />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {usesPeriod && (
+            <Choice
+              label="Period"
+              value={period}
+              onChange={(v) => update({ period: v === "30" ? null : v })}
+              items={PERIODS}
+            />
+          )}
+          <SupplierSelect all value={supplierId} onChange={(v) => update({ supplier: v === ALL ? null : v })} />
+          {usesStock && locations.length > 1 && (
+            <Choice
+              label="Location"
+              value={locationId}
+              onChange={(v) => update({ location: v === ALL ? null : v })}
+              items={[
+                { value: ALL, label: "All locations" },
+                ...locations.map((l) => ({ value: l.id, label: l.name })),
+              ]}
+            />
+          )}
+          {usesStock && (
+            <CategoryFilter
+              value={categoryId}
+              onChange={(v) => update({ category: v === ALL_CATEGORIES ? null : v })}
+            />
+          )}
+        </div>
+
+        {report === "summary" && <Summary params={params} canViewCost={canViewCost} />}
+        {report === "suppliers" && <BySupplier params={params} canViewCost={canViewCost} />}
+        {report === "products" && <ByProduct params={params} canViewCost={canViewCost} />}
+        {report === "balances" && <Balances params={params} />}
+        {report === "returns" && <Returns params={params} canViewCost={canViewCost} />}
+        {report === "trend" && <Trend params={params} canViewCost={canViewCost} />}
       </div>
-
-      {report === "summary" && <Summary params={params} canViewCost={canViewCost} />}
-      {report === "suppliers" && <BySupplier params={params} canViewCost={canViewCost} />}
-      {report === "products" && <ByProduct params={params} canViewCost={canViewCost} />}
-      {report === "balances" && <Balances params={params} />}
-      {report === "returns" && <Returns params={params} canViewCost={canViewCost} />}
-      {report === "trend" && <Trend params={params} canViewCost={canViewCost} />}
-    </div>
+    </ExportFilters>
   );
 }
 
@@ -148,6 +171,21 @@ function Summary({ params, canViewCost }: { params: PurchaseReportParams; canVie
       }
       empty={(d) => d.rows.every((r) => r.count === 0)}
       emptyText="No purchasing in this period."
+      exportAs={(d) => ({
+        title: "Purchasing summary",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "", value: (r) => r.label },
+              { header: "Documents", type: "number", value: (r) => r.count },
+              ...(canViewCost
+                ? [{ header: "Value", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.value }]
+                : []),
+            ],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -182,6 +220,32 @@ function BySupplier({ params, canViewCost }: { params: PurchaseReportParams; can
         (canViewCost ? ` · ${money(d.totals.received)} received` : "")
       }
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: "Purchases by supplier",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Supplier", value: (r) => r.supplier },
+              { header: "Orders", type: "number", value: (r) => r.orders },
+              { header: "Deliveries", type: "number", value: (r) => r.receipts },
+              ...(canViewCost
+                ? (["ordered", "received", "returned"] as const).map((key) => ({
+                    header: key[0].toUpperCase() + key.slice(1),
+                    type: "money" as const,
+                    value: (r: (typeof d.rows)[number]) => r[key],
+                  }))
+                : []),
+            ],
+            total: [
+              "Total",
+              d.totals.orders,
+              d.totals.receipts,
+              ...(canViewCost ? [d.totals.ordered, d.totals.received, d.totals.returned] : []),
+            ],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -226,6 +290,31 @@ function ByProduct({ params, canViewCost }: { params: PurchaseReportParams; canV
       query={q}
       summary={(d) => `${d.totals.items} items` + (canViewCost ? ` · ${money(d.totals.receivedValue)} received` : "")}
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: "Purchases by product",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Item", value: (r) => r.item },
+              { header: "Unit", value: (r) => r.unit },
+              { header: "Ordered", type: "quantity", value: (r) => r.ordered },
+              { header: "Received", type: "quantity", value: (r) => r.received },
+              ...(canViewCost
+                ? [
+                    {
+                      header: "Avg cost",
+                      type: "money" as const,
+                      value: (r: (typeof d.rows)[number]) => r.averageUnitCost,
+                    },
+                    { header: "Value", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.receivedValue },
+                  ]
+                : []),
+            ],
+            total: ["Total", null, null, null, ...(canViewCost ? [null, d.totals.receivedValue] : [])],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -283,6 +372,25 @@ function Balances({ params }: { params: PurchaseReportParams }) {
       }
       empty={(d) => d.rows.length === 0}
       emptyText="Nothing is owed to any supplier."
+      exportAs={(d) => ({
+        title: "Outstanding supplier balances",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Supplier", value: (r) => r.supplier },
+              ...buckets.map((b) => ({
+                header: b.key === "d31to60" || b.key === "d61to90" ? `${b.label} days` : b.label,
+                type: "money" as const,
+                value: (r: (typeof d.rows)[number]) => r[b.key],
+              })),
+              { header: "Credits", type: "money", value: (r) => -r.unappliedCredit },
+              { header: "Owed", type: "money", value: (r) => r.net },
+            ],
+            total: ["Total", ...buckets.map((b) => d.totals[b.key]), -d.totals.unappliedCredit, d.totals.net],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -359,6 +467,25 @@ function Returns({ params, canViewCost }: { params: PurchaseReportParams; canVie
       }
       empty={(d) => d.rows.length === 0}
       emptyText="Nothing went back to a supplier in this period."
+      exportAs={(d) => ({
+        title: "Purchase returns",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Supplier", value: (r) => r.supplier },
+              { header: "Reason", value: (r) => RETURN_REASON_LABELS[r.reason] },
+              { header: "Returns", type: "number", value: (r) => r.returns },
+              { header: "Lines", type: "number", value: (r) => r.lines },
+              { header: "From stock", type: "number", value: (r) => r.fromStock },
+              ...(canViewCost
+                ? [{ header: "Value", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.value }]
+                : []),
+            ],
+            total: ["Total", null, d.totals.returns, d.totals.lines, null, ...(canViewCost ? [d.totals.value] : [])],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -416,6 +543,31 @@ function Trend({ params, canViewCost }: { params: PurchaseReportParams; canViewC
       }
       empty={(d) => d.rows.every((r) => r.orders === 0 && r.receipts === 0)}
       emptyText="No purchasing in this period."
+      exportAs={(d) => ({
+        title: "Monthly purchasing",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Month", type: "month", value: (r) => r.month },
+              { header: "Orders", type: "number", value: (r) => r.orders },
+              { header: "Deliveries", type: "number", value: (r) => r.receipts },
+              ...(canViewCost
+                ? [
+                    { header: "Ordered", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.ordered },
+                    { header: "Received", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.received },
+                  ]
+                : []),
+            ],
+            total: [
+              "Total",
+              d.totals.orders,
+              d.totals.receipts,
+              ...(canViewCost ? [d.totals.ordered, d.totals.received] : []),
+            ],
+          }),
+        ],
+      })}
     >
       {(d) => {
         const data = d.rows.map((r) => ({

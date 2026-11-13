@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CartState } from "../hooks/use-cart";
-import { CART_VERSION, isCartState } from "./cart-storage";
+import { CART_VERSION, isCartState, normalizeCart } from "./cart-storage";
 
 /**
  * Sales put aside to serve the next customer (they went back for an item, or
@@ -29,9 +29,9 @@ function read(): HeldSale[] {
   try {
     const saved = raw ? JSON.parse(raw) : null;
     if (saved?.version === CART_VERSION && Array.isArray(saved.sales)) {
-      sales = saved.sales.filter(
-        (s: HeldSale) => typeof s?.id === "string" && typeof s.heldAt === "string" && isCartState(s.cart),
-      );
+      sales = saved.sales
+        .filter((s: HeldSale) => typeof s?.id === "string" && typeof s.heldAt === "string" && isCartState(s.cart))
+        .map((s: HeldSale) => ({ ...s, cart: normalizeCart(s.cart) }));
     }
   } catch {
     // Corrupt: start over.

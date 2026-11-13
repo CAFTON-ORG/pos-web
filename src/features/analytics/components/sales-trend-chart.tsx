@@ -10,17 +10,29 @@ import { ChartCard, TooltipValue } from "./chart-card";
 // One series, so slot 1 and no legend — the card title names it.
 const config = { revenue: { label: "Sales", color: "var(--chart-1)" } } satisfies ChartConfig;
 
-export function SalesTrendChart({ data, className }: { data: DailySales[]; className?: string }) {
+/** Daily by default; Sales Reports also passes weeks or months (each dated by its first day) with its own wording. */
+export function SalesTrendChart({
+  data,
+  className,
+  title = "Sales over time",
+  description,
+}: {
+  data: DailySales[];
+  className?: string;
+  title?: string;
+  description?: string;
+}) {
   const best = data.reduce((top, day) => (day.revenue > top.revenue ? day : top), data[0]);
   const { animation } = useChartHover();
 
   return (
     <ChartCard
-      title="Sales over time"
+      title={title}
       description={
-        best && best.revenue > 0
+        description ??
+        (best && best.revenue > 0
           ? `Daily sales. Best day: ${formatLongDate(best.date)}, ${formatPeso(best.revenue)}.`
-          : "Daily sales. No sales in this period yet."
+          : "Daily sales. No sales in this period yet.")
       }
       className={className}
       table={{

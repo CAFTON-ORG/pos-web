@@ -28,7 +28,7 @@ import { useReceiptPrinter } from "@/features/receipts/hooks/use-receipt-printer
 import { usePrinterPrefs } from "@/features/receipts/lib/printer-prefs";
 import { PrinterSettingsDialog } from "@/features/receipts/components/printer-settings-dialog";
 import { sampleSale } from "@/features/receipts/lib/sample-sale";
-import { useCart } from "../hooks/use-cart";
+import { lineKey, useCart } from "../hooks/use-cart";
 import { useCartStock } from "../hooks/use-cart-stock";
 import { useCheckout } from "../hooks/use-checkout";
 import { lineLabel, lineShort } from "../lib/cart-stock";
@@ -43,8 +43,9 @@ import {
 } from "../lib/full-screen";
 import { holdSale, MAX_HELD, releaseHeld, restoreHeld, useHeldSales, type HeldSale } from "../lib/held-sales";
 import { HeldSalesDialog, HoldDialog } from "./held-sales";
-import type { CartLine } from "../types";
-import { AddItemDialog } from "./add-item-dialog";
+import { modifiersText, type CartLine, type CartModifier } from "../types";
+import { AddItemDialog, modifierGroupsOf } from "./add-item-dialog";
+import { CustomerDialog } from "./customer-dialog";
 import { CartPanel, cartBlocked, itemCount, lineProblem, Shortcut, type CartFlash } from "./cart-panel";
 import { LineDiscountDialog, OrderDiscountDialog, SpecialDiscountDialog } from "./discount-dialogs";
 import { isOut, ItemBrowser, sellable } from "./item-browser";
@@ -76,6 +77,7 @@ export function RegisterView() {
   const [discountLine, setDiscountLine] = useState<CartLine | null>(null);
   const [orderDiscountOpen, setOrderDiscountOpen] = useState(false);
   const [specialOpen, setSpecialOpen] = useState(false);
+  const [customerOpen, setCustomerOpen] = useState(false);
   // A fresh payment dialog per attempt, so each checkout gets its own request id.
   const [paymentAttempt, setPaymentAttempt] = useState(0);
   const [paying, setPaying] = useState(false);
@@ -92,13 +94,15 @@ export function RegisterView() {
   const refocus = () => setTimeout(() => scanInput.current?.focus(), 0);
 
   /** Adds to the cart, unless that's more than is on hand. Says why when it doesn't. */
-  function addVariant(product: Product, variant: ProductVariant, quantity: string) {
+  function addVariant(product: Product, variant: ProductVariant, quantity: string, modifiers: CartModifier[] = []) {
     const onlyOne = sellable(product).length === 1 && variant.name === "Regular";
     const label = lineLabel({ productName: product.name, variantName: onlyOne ? null : variant.name });
-    const inCart = cart.lines.find((l) => l.variantId === variant.id);
+    // Every line of this item counts against its stock, whatever its modifiers.
+    const inCart = cart.lines.filter((l) => l.variantId === variant.id);
     // The cart's copy is kept current (useCartStock); the grid's may be older.
-    const onHand = inCart ? inCart.onHand : (variant.stock?.quantity ?? null);
-    const wanted = toMilli(quantity) + (inCart && isQuantity(inCart.quantity) ? toMilli(inCart.quantity) : 0);
+    const onHand = inCart.length > 0 ? inCart[0].onHand : (variant.stock?.quantity ?? null);
+    const wanted =
+      toMilli(quantity) + inCart.reduce((sum, l) => sum + (isQuantity(l.quantity) ? toMilli(l.quantity) : 0), 0);
     if (!allowNegativeStock && onHand !== null && wanted > toMilli(onHand)) {
       toast.error(
         toMilli(onHand) <= 0
@@ -111,10 +115,11 @@ export function RegisterView() {
     // A new sale has started: the cleared one can't be brought back over it.
     if (undoToast.current !== null) toast.dismiss(undoToast.current);
     undoToast.current = null;
-    setFlash({ variantId: variant.id, key: Date.now() });
+    setFlash({ lineKey: lineKey(variant.id, modifiers), key: Date.now() });
     const inSale = fromMilli(wanted, variant.unit.precision);
+    const withChoices = modifiers.length ? ` with ${modifiersText(modifiers)}` : "";
     setAnnouncement(
-      `Added ${label}, ${variant.unit.precision === 0 ? inSale : `${inSale} ${variant.unit.symbol}`} in sale.`,
+      `Added ${label}${withChoices}, ${variant.unit.precision === 0 ? inSale : `${inSale} ${variant.unit.symbol}`} in sale.`,
     );
     cart.add({
       variantId: variant.id,
@@ -123,7 +128,8 @@ export function RegisterView() {
       variantName: onlyOne ? null : variant.name,
       imageUrl: product.imageUrl,
       unit: variant.unit,
-      unitPrice: variant.price,
+      unitPrice: modifiers.reduce((sum, m) => sum + m.priceDelta, variant.price),
+      modifiers,
       quantity,
       onHand: variant.stock?.quantity ?? null,
     });
@@ -135,7 +141,7 @@ export function RegisterView() {
     if (!allowNegativeStock && variants.every(isOut)) {
       toast.error(`${product.name} is out of stock.`);
       refocus();
-    } else if (variants.length === 1 && variants[0].unit.precision === 0) {
+    } else if (variants.length === 1 && variants[0].unit.precision === 0 && modifierGroupsOf(product).length === 0) {
       addVariant(product, variants[0], "1");
       refocus();
     } else {
@@ -144,7 +150,7 @@ export function RegisterView() {
   }
 
   function scanned(product: Product, variant: ProductVariant) {
-    if (variant.unit.precision === 0) {
+    if (variant.unit.precision === 0 && modifierGroupsOf(product).length === 0) {
       beep(addVariant(product, variant, "1") ? "ok" : "error");
       refocus();
     } else if (!allowNegativeStock && isOut(variant)) {
@@ -157,8 +163,16 @@ export function RegisterView() {
   }
 
   /** Empties the cart, with an Undo for as long as no new sale has started. */
+  /** The sale as it stands, to hold or bring back. */
+  const current = () => ({
+    lines: cart.lines,
+    orderDiscount: cart.orderDiscount,
+    specialDiscount: cart.specialDiscount,
+    customer: cart.customer,
+  });
+
   function clearSale(message: string) {
-    const saved = { lines: cart.lines, orderDiscount: cart.orderDiscount, specialDiscount: cart.specialDiscount };
+    const saved = current();
     cart.clear();
     setCarriedPayments(null);
     setFlash(null);
@@ -179,8 +193,7 @@ export function RegisterView() {
   }
 
   function hold(label: string | null) {
-    const current = { lines: cart.lines, orderDiscount: cart.orderDiscount, specialDiscount: cart.specialDiscount };
-    if (!holdSale(current, label)) {
+    if (!holdSale(current(), label ?? cart.customer?.name ?? null)) {
       toast.error(`${MAX_HELD} sales are already on hold. Resume or drop one first.`);
       return;
     }
@@ -195,7 +208,7 @@ export function RegisterView() {
   function resume(sale: HeldSale) {
     releaseHeld(sale.id);
     if (cart.lines.length > 0) {
-      holdSale({ lines: cart.lines, orderDiscount: cart.orderDiscount, specialDiscount: cart.specialDiscount }, null);
+      holdSale(current(), cart.customer?.name ?? null);
     }
     emptyCart();
     cart.restore(sale.cart);
@@ -214,7 +227,7 @@ export function RegisterView() {
 
   function removeLine(line: CartLine) {
     if (cart.lines.length === 1) clearSale(`${lineLabel(line)} removed. The sale is empty.`);
-    else cart.remove(line.variantId);
+    else cart.remove(line.key);
   }
 
   /** Opens the payment dialog after looking stock up again: better to find a short item now than after paying. */
@@ -246,11 +259,13 @@ export function RegisterView() {
     try {
       return await checkout.mutateAsync({
         clientRequestId: requestId,
+        customerId: cart.customer?.id ?? null,
         items: cart.lines.map((l) => ({
           variantId: l.variantId,
           quantity: l.quantity.trim(),
           lineDiscount: l.lineDiscount,
           special: l.special,
+          modifiers: l.modifiers.map((m) => m.id),
         })),
         orderDiscount: cart.orderDiscount,
         specialDiscount: cart.specialDiscount,
@@ -272,7 +287,15 @@ export function RegisterView() {
 
   // Keyboard shortcuts for a scanner-and-keyboard counter. Dialogs handle their own keys (Esc closes them).
   const dialogOpen =
-    !!picking || !!discountLine || orderDiscountOpen || specialOpen || paying || printerOpen || holdOpen || heldOpen;
+    !!picking ||
+    !!discountLine ||
+    orderDiscountOpen ||
+    specialOpen ||
+    customerOpen ||
+    paying ||
+    printerOpen ||
+    holdOpen ||
+    heldOpen;
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (dialogOpen || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -280,6 +303,8 @@ export function RegisterView() {
       const actions: Record<string, (() => void) | null> = {
         F2: () => scanInput.current?.focus(),
         F4: hasLines && !cart.lines.some((l) => l.special) ? () => setOrderDiscountOpen(true) : null,
+        // Any time, even before the first item: customers often say who they are first.
+        F6: () => setCustomerOpen(true),
         F8: hasLines ? () => setSpecialOpen(true) : null,
         F12:
           !cartBlocked(cart, totals, allowNegativeStock) && !checkingStock ? () => void startCharge() : null,
@@ -316,6 +341,7 @@ export function RegisterView() {
       onRemoveLine={removeLine}
       onOrderDiscount={() => setOrderDiscountOpen(true)}
       onSpecialDiscount={() => setSpecialOpen(true)}
+      onCustomer={() => setCustomerOpen(true)}
       onCharge={() => void startCharge()}
       className="flex-1"
     />
@@ -468,9 +494,9 @@ export function RegisterView() {
         product={picking?.product ?? null}
         initialVariant={picking?.variant}
         allowNegativeStock={allowNegativeStock}
-        onAdd={(variant, quantity) => {
+        onAdd={(variant, quantity, modifiers) => {
           // More than is on hand: stay open so the amount can be lowered.
-          if (!addVariant(picking!.product, variant, quantity)) return;
+          if (!addVariant(picking!.product, variant, quantity, modifiers)) return;
           setPicking(null);
           refocus();
         }}
@@ -483,16 +509,12 @@ export function RegisterView() {
       />
 
       <LineDiscountDialog
-        key={discountLine ? `line-discount-${discountLine.variantId}` : "line-discount-closed"}
+        key={discountLine ? `line-discount-${discountLine.key}` : "line-discount-closed"}
         line={discountLine}
         // By id: every cart change makes new line objects, so the one held here may be stale.
-        gross={
-          discountLine
-            ? (totals.lines[cart.lines.findIndex((l) => l.variantId === discountLine.variantId)]?.gross ?? 0)
-            : 0
-        }
+        gross={discountLine ? (totals.lines[cart.lines.findIndex((l) => l.key === discountLine.key)]?.gross ?? 0) : 0}
         onSave={(amount) => {
-          cart.setLineDiscount(discountLine!.variantId, amount);
+          cart.setLineDiscount(discountLine!.key, amount);
           setDiscountLine(null);
           refocus();
         }}
@@ -525,17 +547,32 @@ export function RegisterView() {
         open={specialOpen}
         lines={cart.lines}
         current={cart.specialDiscount}
-        onSave={(discount, variantIds) => {
+        onSave={(discount, keys) => {
           if (discount && cart.orderDiscount) {
             cart.setOrderDiscount(null);
             toast.info("The discount on the whole sale was removed: it can't be combined with Senior/PWD.");
           }
-          cart.setSpecial(discount, variantIds);
+          cart.setSpecial(discount, keys);
           setSpecialOpen(false);
           refocus();
         }}
         onOpenChange={(open) => {
           setSpecialOpen(open);
+          if (!open) refocus();
+        }}
+      />
+
+      <CustomerDialog
+        key={customerOpen ? "customer-open" : "customer-closed"}
+        open={customerOpen}
+        current={cart.customer}
+        onPick={(customer) => {
+          cart.setCustomer(customer);
+          setCustomerOpen(false);
+          refocus();
+        }}
+        onOpenChange={(open) => {
+          setCustomerOpen(open);
           if (!open) refocus();
         }}
       />

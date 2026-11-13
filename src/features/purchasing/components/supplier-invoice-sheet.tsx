@@ -25,6 +25,7 @@ import { ROUTES } from "@/constants/routes";
 import { centavosToPesos, formatCentavos, pesosToCentavos } from "@/features/products/lib/format";
 import { quantityError, stockValue, toMilli } from "@/features/products/lib/quantity";
 import { termsLabel } from "@/features/suppliers/types";
+import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { usePurchasingAction, usePurchasingDoc, usePurchasingList, useSupplierOptions } from "../hooks/use-purchasing";
@@ -200,6 +201,8 @@ function InvoiceForm({
   const [submitted, setSubmitted] = useState(false);
 
   const supplier = suppliers.find((s) => s.id === supplierId);
+  const { data: settings } = useStoreSettings();
+  const storeTerms = settings?.preferences.defaultPaymentTermsDays ?? null;
   const orders = usePurchasingList("orders", { supplierId, pageSize: 50 }, !!supplierId);
   const receipts = usePurchasingList("receipts", { supplierId, status: "CONFIRMED", pageSize: 50 }, !!supplierId);
   const { data: order } = usePurchasingDoc("orders", pickedOrder || null);
@@ -336,7 +339,9 @@ function InvoiceForm({
             <FieldDescription>
               {supplier?.paymentTermsDays != null
                 ? `Left blank: ${termsLabel(supplier.paymentTermsDays)} from the invoice date.`
-                : "Left blank: the invoice date."}
+                : storeTerms != null
+                  ? `Left blank: ${termsLabel(storeTerms)} from the invoice date (the store's default terms).`
+                  : "Left blank: the invoice date."}
             </FieldDescription>
           )}
         </Field>

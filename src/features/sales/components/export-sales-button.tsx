@@ -1,22 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { Check, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { FileDown } from "lucide-react";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { salesService, type SalesExport, type SalesFilterParams } from "@/features/register/services/sales.service";
 import { PAYMENT_LABELS, STATUS_LABELS, formatReceiptNo } from "@/features/register/types";
-import { ApiError } from "@/lib/api/client";
-import { DURATION } from "@/lib/motion";
+import { ExportMenu } from "@/features/reports/components/export-menu";
+import { table, type ExportFilter, type ReportExport } from "@/features/reports/lib/report-export";
 
 const HEADER = [
   "Receipt",
   "Date",
   "Time",
   "Cashier",
+  "Customer",
+  "Location",
   "Items",
   "Paid by",
   "Status",
@@ -44,6 +42,8 @@ function toCsv(rows: SalesExport["rows"]) {
       at.toLocaleDateString("en-CA"),
       at.toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" }),
       row.cashier,
+      row.customer ?? "",
+      row.location,
       row.items,
       row.paymentMethods.map((m) => PAYMENT_LABELS[m]).join(" + "),
       STATUS_LABELS[row.status],
@@ -69,53 +69,93 @@ function download(csv: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/**
- * Downloads every sale matching the current filters (not just this page) as a
- * CSV, for bookkeeping. pos-api caps one export; past that it says so.
- */
-export function ExportSalesButton({ filters, fileLabel }: { filters: SalesFilterParams; fileLabel: string }) {
-  const { data: session } = useSession();
-  const [state, setState] = useState<"idle" | "working" | "done">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+/** The same rows as the CSV, for Excel, PDF and print. */
+function toReport(rows: SalesExport["rows"], truncated: boolean): ReportExport {
+  const sum = (key: "subtotal" | "discount" | "vat" | "total" | "refunded") => rows.reduce((t, r) => t + r[key], 0);
+  return {
+    title: "Sales transactions",
+    summary: `${rows.length.toLocaleString("en-PH")} sales`,
+    orientation: "landscape",
+    tables: [
+      table({
+        rows,
+        columns: [
+          { header: "Receipt", value: (r) => formatReceiptNo(r.receiptNo) },
+          { header: "Date", type: "datetime", value: (r) => r.createdAt },
+          { header: "Cashier", value: (r) => r.cashier },
+          { header: "Customer", value: (r) => r.customer ?? "" },
+          { header: "Location", value: (r) => r.location },
+          { header: "Items", type: "number", value: (r) => r.items },
+          { header: "Paid by", value: (r) => r.paymentMethods.map((m) => PAYMENT_LABELS[m]).join(" + ") },
+          { header: "Status", value: (r) => STATUS_LABELS[r.status] },
+          { header: "Subtotal", type: "money", value: (r) => r.subtotal },
+          { header: "Discount", type: "money", value: (r) => r.discount },
+          { header: "VAT", type: "money", value: (r) => r.vat },
+          { header: "Total", type: "money", value: (r) => r.total },
+          { header: "Refunded", type: "money", value: (r) => r.refunded },
+        ],
+        total: [
+          "Total",
+          ...Array<null>(7).fill(null),
+          sum("subtotal"),
+          sum("discount"),
+          sum("vat"),
+          sum("total"),
+          sum("refunded"),
+        ],
+      }),
+    ],
+    notes: truncated ? ["Only the newest sales fit in one export: narrow the dates to get the rest."] : undefined,
+  };
+}
 
-  async function exportCsv() {
-    setState("working");
-    try {
-      const result = await salesService.export(session!.accessToken, filters);
-      if (result.rows.length === 0) {
-        toast.info("No sales to export for these filters.");
-        setState("idle");
-        return;
-      }
-      download(toCsv(result.rows), `sales-${fileLabel}.csv`);
-      if (result.truncated) {
-        toast.warning(`Exported the newest ${result.rows.length.toLocaleString("en-PH")} sales. Narrow the dates to get the rest.`);
-      }
-      setState("done");
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setState("idle"), 2000);
-    } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Couldn't export the sales. Please try again.");
-      setState("idle");
+/**
+ * Exports every sale matching the current filters (not just this page): CSV
+ * for bookkeeping, or Excel, PDF and print through the shared export menu.
+ * pos-api caps one export; past that it says so.
+ */
+export function ExportSalesButton({
+  filters,
+  fileLabel,
+  describe,
+}: {
+  filters: SalesFilterParams;
+  fileLabel: string;
+  /** The filters on, for the export's header ("Period: Last 7 days"). */
+  describe: ExportFilter[];
+}) {
+  const { data: session } = useSession();
+
+  async function load() {
+    const result = await salesService.export(session!.accessToken, filters);
+    if (result.truncated && result.rows.length > 0) {
+      toast.warning(`Exported the newest ${result.rows.length.toLocaleString("en-PH")} sales. Narrow the dates to get the rest.`);
     }
+    return result;
   }
 
   return (
-    <Button variant="outline" onClick={exportCsv} disabled={state === "working"} className="min-w-32">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={state}
-          initial={{ opacity: 0, scale: 0.7 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.7 }}
-          transition={{ duration: DURATION.fast }}
-          className="flex items-center gap-1.5"
-        >
-          {state === "working" ? <Spinner /> : state === "done" ? <Check className="text-success" /> : <Download />}
-          {state === "working" ? "Exporting…" : state === "done" ? "Downloaded" : "Export CSV"}
-        </motion.span>
-      </AnimatePresence>
-    </Button>
+    <ExportMenu
+      filters={describe}
+      report={async () => {
+        const result = await load();
+        return toReport(result.rows, result.truncated);
+      }}
+      extra={[
+        {
+          key: "csv",
+          label: "CSV",
+          icon: FileDown,
+          run: async () => {
+            const result = await load();
+            if (result.rows.length === 0) {
+              toast.info("No sales to export for these filters.");
+              return;
+            }
+            download(toCsv(result.rows), `sales-${fileLabel}.csv`);
+          },
+        },
+      ]}
+    />
   );
 }

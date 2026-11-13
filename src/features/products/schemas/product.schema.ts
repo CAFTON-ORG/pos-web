@@ -42,6 +42,8 @@ export function makeProductSchema(units: Unit[]) {
       imageFileId: z.string().nullable(),
       imageUrl: z.string().nullable(),
       variants: z.array(variantSchema).min(1, "Add at least one variant."),
+      // The modifier groups offered at the register, in the order they're asked.
+      modifierGroupIds: z.array(z.string()),
     })
     .superRefine((values, ctx) => {
       const names = new Set<string>();
@@ -74,7 +76,8 @@ export function defaultUnitId(units: Unit[]): string {
   return units.find((u) => u.symbol === "pc")?.id ?? units[0]?.id ?? "";
 }
 
-export function emptyVariant(unitId: string, name = "Regular"): VariantFormValues {
+/** `lowStockThreshold`: what new items start with (the store's default, Settings). */
+export function emptyVariant(unitId: string, name = "Regular", lowStockThreshold = ""): VariantFormValues {
   return {
     name,
     unitId,
@@ -84,18 +87,19 @@ export function emptyVariant(unitId: string, name = "Regular"): VariantFormValue
     barcode: "",
     trackStock: true,
     initialStock: "",
-    lowStockThreshold: "",
+    lowStockThreshold,
   };
 }
 
-export function emptyProductForm(unitId: string): ProductFormValues {
+export function emptyProductForm(unitId: string, lowStockThreshold = ""): ProductFormValues {
   return {
     name: "",
     description: "",
     categoryId: UNCATEGORIZED,
     imageFileId: null,
     imageUrl: null,
-    variants: [emptyVariant(unitId)],
+    variants: [emptyVariant(unitId, "Regular", lowStockThreshold)],
+    modifierGroupIds: [],
   };
 }
 
@@ -120,6 +124,7 @@ export function productToForm(product: Product): ProductFormValues {
         initialStock: "",
         lowStockThreshold: v.stock?.lowStockThreshold ?? "",
       })),
+    modifierGroupIds: (product.modifierGroups ?? []).map((g) => g.id),
   };
 }
 
@@ -142,5 +147,6 @@ export function formToInput(values: ProductFormValues): ProductInput {
       initialStock: v.trackStock ? blankToNull(v.initialStock) : null,
       lowStockThreshold: v.trackStock ? blankToNull(v.lowStockThreshold) : null,
     })),
+    modifierGroupIds: values.modifierGroupIds,
   };
 }

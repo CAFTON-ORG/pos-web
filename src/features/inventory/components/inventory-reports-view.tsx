@@ -1,27 +1,26 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ChartColumn } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/page-header";
-import { RecordsEmpty } from "@/components/shared/records/records-results";
 import { useRequirePermission } from "@/features/auth/hooks/use-require-permission";
 import { useMyLocations } from "@/features/locations/hooks/use-locations";
 import { ALL_CATEGORIES, CategoryFilter } from "@/features/products/components/catalog-toolbar";
+import { useCategories } from "@/features/products/hooks/use-products";
+import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
+import { ExportFilters } from "@/features/reports/components/export-menu";
+import { ReportCard } from "@/features/reports/components/report-card";
+import { table } from "@/features/reports/lib/report-export";
 import { useCatalogAccess } from "@/features/products/hooks/use-catalog-access";
 import { formatCentavos } from "@/features/products/lib/format";
 import { MOVEMENT_LABELS, reasonLabel } from "@/features/products/types";
 import { pick, useUrlState } from "@/hooks/use-url-state";
-import { ApiError } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
 import { useInventoryReport } from "../hooks/use-inventory";
 import { inventoryService } from "../services/inventory.service";
-import type { ReportParams } from "../types";
+import type { MoverRow, ReportParams } from "../types";
 
 const ALL = "ALL";
 const PERIODS = [
@@ -46,12 +45,15 @@ const REPORTS: { id: ReportId; label: string; cost?: boolean }[] = [
  * of stock with days of cover, fast and slow movers, movement history and
  * adjustments by reason. One report at a time, with the period, location and
  * category in the URL. Consolidated figures (profit, cash flow) are Business
- * Reports'. Export and print come with the shared export (#119).
+ * Reports'. Each report exports to Excel, PDF or print (#119). Slow movers look
+ * back the store's slow-mover window (Settings) unless another period is picked.
  */
 export function InventoryReportsView() {
   const { allowed } = useRequirePermission("INVENTORY_VIEW", "REPORTS_VIEW");
   const { canViewCost } = useCatalogAccess();
   const { data: locations = [] } = useMyLocations();
+  const { data: categories = [] } = useCategories();
+  const { data: settings } = useStoreSettings();
   const { get, update } = useUrlState();
   const [openedAt] = useState(() => Date.now());
 
@@ -61,10 +63,17 @@ export function InventoryReportsView() {
     reports.map((r) => r.id),
     reports[0].id,
   );
+  // Slow movers start from the store's window ("days without a sale"); everything else from 30 days.
+  const slowDays = String(settings?.preferences.slowMoverDays ?? 30);
+  const periods =
+    report === "slow" && !PERIODS.some((p) => p.value === slowDays)
+      ? [...PERIODS, { value: slowDays, label: `Last ${slowDays} days` }].sort((a, b) => +a.value - +b.value)
+      : PERIODS;
+  const defaultPeriod = report === "slow" ? slowDays : "30";
   const period = pick(
     get("period"),
-    PERIODS.map((p) => p.value),
-    "30",
+    periods.map((p) => p.value),
+    defaultPeriod,
   );
   const locationId = locations.some((l) => l.id === get("location")) ? get("location")! : ALL;
   const categoryId = get("category") ?? ALL_CATEGORIES;
@@ -78,50 +87,63 @@ export function InventoryReportsView() {
     categoryId: categoryId === ALL_CATEGORIES ? undefined : categoryId,
   };
   const usesPeriod = report !== "valuation";
+  const filters = [
+    ...(usesPeriod ? [{ label: "Period", value: periods.find((p) => p.value === period)!.label }] : []),
+    {
+      label: "Location",
+      value: locations.find((l) => l.id === locationId)?.name ?? "All locations",
+    },
+    { label: "Category", value: categories.find((c) => c.id === categoryId)?.name ?? "All categories" },
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Inventory Reports"
-        description="What stock is worth, what's moving, and what's going missing."
-      />
+    <ExportFilters filters={filters}>
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="Inventory Reports"
+          description="What stock is worth, what's moving, and what's going missing."
+        />
 
-      <Tabs value={report} onValueChange={(v) => update({ report: v }, { push: true })}>
-        <TabsList className="flex-wrap">
-          {reports.map((r) => (
-            <TabsTrigger key={r.id} value={r.id}>
-              {r.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+        <Tabs value={report} onValueChange={(v) => update({ report: v }, { push: true })}>
+          <TabsList className="flex-wrap">
+            {reports.map((r) => (
+              <TabsTrigger key={r.id} value={r.id}>
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {usesPeriod && (
-          <Choice
-            label="Period"
-            value={period}
-            onChange={(v) => update({ period: v === "30" ? null : v })}
-            items={PERIODS}
-          />
-        )}
-        {locations.length > 1 && (
-          <Choice
-            label="Location"
-            value={locationId}
-            onChange={(v) => update({ location: v === ALL ? null : v })}
-            items={[{ value: ALL, label: "All locations" }, ...locations.map((l) => ({ value: l.id, label: l.name }))]}
-          />
-        )}
-        <CategoryFilter value={categoryId} onChange={(v) => update({ category: v === ALL_CATEGORIES ? null : v })} />
+        <div className="flex flex-wrap items-center gap-2">
+          {usesPeriod && (
+            <Choice
+              label="Period"
+              value={period}
+              onChange={(v) => update({ period: v === defaultPeriod ? null : v })}
+              items={periods}
+            />
+          )}
+          {locations.length > 1 && (
+            <Choice
+              label="Location"
+              value={locationId}
+              onChange={(v) => update({ location: v === ALL ? null : v })}
+              items={[
+                { value: ALL, label: "All locations" },
+                ...locations.map((l) => ({ value: l.id, label: l.name })),
+              ]}
+            />
+          )}
+          <CategoryFilter value={categoryId} onChange={(v) => update({ category: v === ALL_CATEGORIES ? null : v })} />
+        </div>
+
+        {report === "valuation" && <Valuation params={params} />}
+        {report === "status" && <StockStatus params={params} />}
+        {(report === "fast" || report === "slow") && <Movers params={{ ...params, order: report }} />}
+        {report === "movements" && <Movements params={params} canViewCost={canViewCost} />}
+        {report === "adjustments" && <Adjustments params={params} canViewCost={canViewCost} />}
       </div>
-
-      {report === "valuation" && <Valuation params={params} />}
-      {report === "status" && <StockStatus params={params} />}
-      {(report === "fast" || report === "slow") && <Movers params={{ ...params, order: report }} />}
-      {report === "movements" && <Movements params={params} canViewCost={canViewCost} />}
-      {report === "adjustments" && <Adjustments params={params} canViewCost={canViewCost} />}
-    </div>
+    </ExportFilters>
   );
 }
 
@@ -137,6 +159,23 @@ function Valuation({ params }: { params: ReportParams }) {
         (d.totals.withoutCost ? ` · ${d.totals.withoutCost} in stock without a cost (not counted)` : "")
       }
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: "Stock valuation",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Item", value: (r) => r.item },
+              { header: "Category", value: (r) => r.category ?? "" },
+              { header: "On hand", type: "quantity", value: (r) => r.onHand },
+              { header: "Unit", value: (r) => r.unit },
+              { header: "Cost", type: "money", value: (r) => r.cost },
+              { header: "Value", type: "money", value: (r) => r.value },
+            ],
+            total: ["Total", null, null, null, null, d.totals.value],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -190,6 +229,26 @@ function StockStatus({ params }: { params: ReportParams }) {
       query={q}
       summary={(d) => `${d.totals.out} out of stock · ${d.totals.low} low`}
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: "Low and out of stock",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Item", value: (r) => r.item },
+              { header: "Category", value: (r) => r.category ?? "" },
+              { header: "Status", value: (r) => (r.status === "OUT" ? "Out" : "Low") },
+              { header: "On hand", type: "quantity", value: (r) => r.onHand, unit: (r) => r.unit },
+              { header: "Alert at", type: "quantity", value: (r) => r.threshold },
+              { header: "Sold / day", type: "number", value: (r) => r.soldPerDay },
+              {
+                header: "Lasts (days)",
+                value: (r) => (r.daysOfCover === null ? "No sales" : r.daysOfCover === 0 ? "Out" : r.daysOfCover),
+              },
+            ],
+          }),
+        ],
+      })}
       emptyText="Nothing is low or out of stock."
     >
       {(d) => (
@@ -246,6 +305,23 @@ function Movers({ params }: { params: ReportParams & { order: "fast" | "slow" } 
         `${d.totals.notSold} of ${d.totals.items} items didn't sell in the period · ${formatCentavos(d.totals.revenue)} sold`
       }
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: fast ? "Fast movers" : "Slow movers",
+        tables: [
+          table<MoverRow>({
+            rows: d.rows,
+            columns: [
+              { header: "Item", value: (r) => r.item },
+              { header: "Category", value: (r) => r.category ?? "" },
+              { header: "Sold", type: "quantity", value: (r) => r.unitsSold, unit: (r) => r.unit },
+              { header: "Sales", type: "money", value: (r) => r.revenue },
+              { header: "On hand", type: "quantity", value: (r) => r.onHand, unit: (r) => r.unit },
+              { header: "Last sale", type: "date", value: (r) => r.lastSoldAt },
+            ],
+          }),
+        ],
+        notes: d.rows.some((r) => !r.lastSoldAt) ? ["A blank last sale: never sold."] : undefined,
+      })}
     >
       {(d) => (
         <Table>
@@ -294,6 +370,22 @@ function Movements({ params, canViewCost }: { params: ReportParams; canViewCost:
       query={q}
       summary={(d) => `${d.totals.count} movements`}
       empty={(d) => d.rows.length === 0}
+      exportAs={(d) => ({
+        title: "Stock movements",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Kind", value: (r) => MOVEMENT_LABELS[r.type] },
+              { header: "Movements", type: "number", value: (r) => r.count },
+              ...(canViewCost
+                ? [{ header: "Value at cost", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.value }]
+                : []),
+            ],
+            total: ["Total", d.totals.count, ...(canViewCost ? [null] : [])],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -338,6 +430,25 @@ function Adjustments({ params, canViewCost }: { params: ReportParams; canViewCos
       }
       empty={(d) => d.rows.length === 0}
       emptyText="No adjustments in this period."
+      exportAs={(d) => ({
+        title: "Adjustments by reason",
+        tables: [
+          table({
+            rows: d.rows,
+            columns: [
+              { header: "Reason", value: (r) => reasonLabel(r.reasonCode) ?? "No reason given" },
+              { header: "Adjustments", type: "number", value: (r) => r.count },
+              ...(canViewCost
+                ? [
+                    { header: "Lost", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.lost ?? 0 },
+                    { header: "Found", type: "money" as const, value: (r: (typeof d.rows)[number]) => r.gained ?? 0 },
+                  ]
+                : []),
+            ],
+            total: ["Total", d.totals.count, ...(canViewCost ? [d.totals.lost ?? 0, d.totals.gained ?? 0] : [])],
+          }),
+        ],
+      })}
     >
       {(d) => (
         <Table>
@@ -366,59 +477,6 @@ function Adjustments({ params, canViewCost }: { params: ReportParams; canViewCos
         </Table>
       )}
     </ReportCard>
-  );
-}
-
-/** A report's frame: title, a one-line summary from its totals, and loading, error and empty states. Purchase Reports use it too. */
-export function ReportCard<T>({
-  title,
-  description,
-  query,
-  summary,
-  empty,
-  emptyText = "Nothing to report for these filters.",
-  children,
-}: {
-  title: string;
-  description: string;
-  query: {
-    data?: T;
-    isLoading: boolean;
-    isError: boolean;
-    error: unknown;
-    isPlaceholderData: boolean;
-    isFetching: boolean;
-  };
-  summary: (data: T) => string;
-  empty: (data: T) => boolean;
-  emptyText?: string;
-  children: (data: T) => ReactNode;
-}) {
-  const data = query.data;
-  return (
-    <Card className={cn(query.isPlaceholderData && query.isFetching && "opacity-60 transition-opacity")}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{data ? summary(data) : description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {query.isLoading ? (
-          <div className="flex flex-col gap-2" aria-busy aria-label={`Loading ${title}`}>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-8 w-full" />
-            ))}
-          </div>
-        ) : query.isError || !data ? (
-          <p className="text-sm text-destructive">
-            {query.error instanceof ApiError ? query.error.message : "Couldn't load this report. Try again."}
-          </p>
-        ) : empty(data) ? (
-          <RecordsEmpty icon={<ChartColumn />} title="Nothing here" description={emptyText} />
-        ) : (
-          children(data)
-        )}
-      </CardContent>
-    </Card>
   );
 }
 

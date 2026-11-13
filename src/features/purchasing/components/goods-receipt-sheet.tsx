@@ -28,7 +28,13 @@ import { StockItemPicker, type StockItem } from "@/features/products/components/
 import { centavosToPesos, formatCentavos, pesosToCentavos } from "@/features/products/lib/format";
 import { fromMilli, quantityError, toMilli } from "@/features/products/lib/quantity";
 import { ApiError } from "@/lib/api/client";
-import { usePurchasingAccess, usePurchasingAction, usePurchasingDoc, usePurchasingList } from "../hooks/use-purchasing";
+import {
+  usePurchasingAccess,
+  usePurchasingAction,
+  usePurchasingDoc,
+  usePurchasingList,
+  useReceivingLocationId,
+} from "../hooks/use-purchasing";
 import { purchasingService } from "../services/purchasing.service";
 import type { GoodsReceipt, GoodsReceiptInput, PurchaseOrder } from "../types";
 import {
@@ -215,7 +221,8 @@ function ReceiptForm({
   const [mode, setMode] = useState<"po" | "none">(receipt ? (receipt.purchaseOrder ? "po" : "none") : "po");
   const [poId, setPoId] = useState(receipt?.purchaseOrder?.id ?? orderId ?? "");
   const [supplierId, setSupplierId] = useState(receipt?.supplier.id ?? "");
-  const [locationId, setLocationId] = useState(receipt?.location.id ?? current?.id ?? "");
+  const receiving = useReceivingLocationId();
+  const [locationId, setLocationId] = useState(receipt?.location.id ?? receiving ?? current?.id ?? "");
   const [deliveryRef, setDeliveryRef] = useState(receipt?.deliveryRef ?? "");
   const [notes, setNotes] = useState(receipt?.notes ?? "");
   const [lines, setLines] = useState<Line[]>(() =>

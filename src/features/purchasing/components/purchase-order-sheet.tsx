@@ -28,7 +28,12 @@ import { StockItemPicker, type StockItem } from "@/features/products/components/
 import { centavosToPesos, formatCentavos, pesosToCentavos } from "@/features/products/lib/format";
 import { quantityError, stockValue, toMilli } from "@/features/products/lib/quantity";
 import { ApiError } from "@/lib/api/client";
-import { usePurchasingAccess, usePurchasingAction, usePurchasingDoc } from "../hooks/use-purchasing";
+import {
+  usePurchasingAccess,
+  usePurchasingAction,
+  usePurchasingDoc,
+  useReceivingLocationId,
+} from "../hooks/use-purchasing";
 import { purchasingService } from "../services/purchasing.service";
 import { INVOICE_STATUS_LABELS, RETURN_STATUS_LABELS, type PurchaseOrder, type PurchaseOrderInput } from "../types";
 import {
@@ -160,7 +165,8 @@ function OrderForm({
   const [supplierId, setSupplierId] = useState(
     order?.supplier.id ?? (defaultSupplierId !== ALL ? defaultSupplierId : "") ?? "",
   );
-  const [locationId, setLocationId] = useState(order?.location.id ?? current?.id ?? "");
+  const receiving = useReceivingLocationId();
+  const [locationId, setLocationId] = useState(order?.location.id ?? receiving ?? current?.id ?? "");
   const [expected, setExpected] = useState(toDateInput(order?.expectedDate));
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [lines, setLines] = useState<DraftLine[]>(

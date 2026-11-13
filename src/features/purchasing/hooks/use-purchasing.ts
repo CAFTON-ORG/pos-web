@@ -4,7 +4,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryR
 import { useMe } from "@/features/auth/hooks/use-me";
 import { useSession } from "@/features/auth/hooks/use-session";
 import type { Permission } from "@/features/auth/types";
+import { useMyLocations } from "@/features/locations/hooks/use-locations";
 import { catalogKey } from "@/features/products/hooks/use-products";
+import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
 import { supplierHooks } from "@/features/suppliers/hooks/use-suppliers";
 import { purchasingService } from "../services/purchasing.service";
 import type { PurchaseReportParams } from "../types";
@@ -96,6 +98,18 @@ export function usePurchasingAccess() {
 }
 
 /** Active suppliers for pickers: one business has few enough to list them all. */
+/**
+ * Where new orders and deliveries go unless another is picked: the store's
+ * receiving location (Settings), when it's active and this person works
+ * there. Undefined otherwise, so the form falls back to the current location.
+ */
+export function useReceivingLocationId() {
+  const { data: settings } = useStoreSettings();
+  const { data: locations } = useMyLocations();
+  const id = settings?.preferences.defaultReceivingLocationId;
+  return id && locations?.some((l) => l.id === id) ? id : undefined;
+}
+
 export function useSupplierOptions(enabled = true) {
   const list = supplierHooks.useList({ status: "ACTIVE", pageSize: 100, sort: "name", dir: "asc" }, enabled);
   return { ...list, suppliers: list.data?.items ?? [] };

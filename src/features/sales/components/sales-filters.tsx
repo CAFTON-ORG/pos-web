@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, SlidersHorizontal, X } from "lucide-react";
+import { CalendarDays, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { customerHooks } from "@/features/customers/hooks/use-customers";
 import { useEmployees } from "@/features/employees/hooks/use-employees";
+import { useMyLocations } from "@/features/locations/hooks/use-locations";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { PAYMENT_LABELS, STATUS_LABELS } from "@/features/register/types";
 import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -43,8 +48,15 @@ function useCashiers(isAdmin: boolean) {
   }));
 }
 
+/** Where sales can be filtered to: only worth offering when there's more than one. */
+function useLocationOptions() {
+  const { data = [] } = useMyLocations();
+  return data.length > 1 ? data.map((l) => ({ value: l.id, label: l.name })) : [];
+}
+
 /**
- * Period, custom dates, status, cashier (admins) and payment method, with a
+ * Period, custom dates, status, cashier (admins), customer, location (when
+ * there's more than one) and payment method, with a
  * chip for each active filter. From `sm` up it's a toolbar; on phones the
  * controls move into a Filters sheet and only the chips stay on the page.
  */
@@ -57,6 +69,8 @@ export function SalesFilterBar({
   trailing,
 }: FilterProps & { onClear: () => void; activeCount: number; trailing?: React.ReactNode }) {
   const cashiers = useCashiers(isAdmin);
+  const locations = useLocationOptions();
+  const customerName = customerHooks.useOne(filters.customer).data?.name ?? null;
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
@@ -92,6 +106,20 @@ export function SalesFilterBar({
               onChange={(cashier) => onChange({ cashier })}
             />
           )}
+          <CustomerFilter
+            value={filters.customer}
+            name={customerName}
+            onChange={(customer) => onChange({ customer })}
+          />
+          {locations.length > 0 && (
+            <FilterSelect
+              label="Location"
+              allLabel="All locations"
+              options={locations}
+              value={filters.location}
+              onChange={(location) => onChange({ location })}
+            />
+          )}
           <FilterSelect
             label="Paid by"
             allLabel="Any payment"
@@ -104,7 +132,14 @@ export function SalesFilterBar({
         {trailing}
       </div>
 
-      <FilterChips filters={filters} onChange={onChange} onClear={onClear} cashiers={cashiers} />
+      <FilterChips
+        filters={filters}
+        onChange={onChange}
+        onClear={onClear}
+        cashiers={cashiers}
+        locations={locations}
+        customerName={customerName}
+      />
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[90svh]">
@@ -133,6 +168,22 @@ export function SalesFilterBar({
                 options={cashiers}
                 value={filters.cashier}
                 onChange={(cashier) => onChange({ cashier })}
+                wide
+              />
+            )}
+            <CustomerFilter
+              value={filters.customer}
+              name={customerName}
+              onChange={(customer) => onChange({ customer })}
+              wide
+            />
+            {locations.length > 0 && (
+              <FilterSelect
+                label="Location"
+                allLabel="All locations"
+                options={locations}
+                value={filters.location}
+                onChange={(location) => onChange({ location })}
                 wide
               />
             )}
@@ -272,13 +323,109 @@ function FilterSelect<T extends string>({
   );
 }
 
+/** Find a customer by name or phone and show only their sales. */
+function CustomerFilter({
+  value,
+  name,
+  onChange,
+  wide = false,
+}: {
+  value: string | null;
+  name: string | null;
+  onChange: (customerId: string | null) => void;
+  wide?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const search = useDebouncedValue(text.trim(), 250);
+  const { data, isFetching } = customerHooks.useList({ page: 1, pageSize: 8, search }, open && search.length > 0);
+  const matches = search ? (data?.items ?? []) : [];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button variant="outline" className={cn(wide ? "w-full justify-start" : "max-w-48", value && "border-ring")}>
+            <UserRound data-icon="inline-start" />
+            <span className="truncate">{value ? (name ?? "One customer") : "Any customer"}</span>
+          </Button>
+        }
+      />
+      <PopoverContent className="w-72 p-2" align="start">
+        <div className="flex flex-col gap-2">
+          <InputGroup>
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              autoFocus
+              aria-label="Find a customer"
+              placeholder="Name or phone"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </InputGroup>
+          {matches.length > 0 && (
+            <ItemGroup className="max-h-64 overflow-y-auto">
+              {matches.map((c) => (
+                <Item
+                  key={c.id}
+                  size="xs"
+                  render={
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange(c.id);
+                        setOpen(false);
+                        setText("");
+                      }}
+                    />
+                  }
+                  className="hover:bg-muted focus-visible:bg-muted"
+                >
+                  <ItemContent>
+                    <ItemTitle>{c.name}</ItemTitle>
+                    {c.phone && <ItemDescription>{c.phone}</ItemDescription>}
+                  </ItemContent>
+                </Item>
+              ))}
+            </ItemGroup>
+          )}
+          {search && !isFetching && matches.length === 0 && (
+            <p className="px-1 text-sm text-muted-foreground">No customer matches.</p>
+          )}
+          {value && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange(null);
+                setOpen(false);
+              }}
+            >
+              Any customer
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** One removable chip per active filter. They pop in and out, and the rest close the gap. */
 function FilterChips({
   filters,
   onChange,
   onClear,
   cashiers,
-}: Omit<FilterProps, "isAdmin"> & { onClear: () => void; cashiers: { value: string; label: string }[] }) {
+  locations,
+  customerName,
+}: Omit<FilterProps, "isAdmin"> & {
+  onClear: () => void;
+  cashiers: { value: string; label: string }[];
+  locations: { value: string; label: string }[];
+  customerName: string | null;
+}) {
   const chips: { key: string; label: string; clear: () => void }[] = [];
   if (filters.period !== DEFAULT_PERIOD) {
     const label =
@@ -293,6 +440,13 @@ function FilterChips({
   if (filters.cashier) {
     const name = cashiers.find((c) => c.value === filters.cashier)?.label ?? "One cashier";
     chips.push({ key: "cashier", label: name, clear: () => onChange({ cashier: null }) });
+  }
+  if (filters.customer) {
+    chips.push({ key: "customer", label: customerName ?? "One customer", clear: () => onChange({ customer: null }) });
+  }
+  if (filters.location) {
+    const label = locations.find((l) => l.value === filters.location)?.label ?? "One location";
+    chips.push({ key: "location", label, clear: () => onChange({ location: null }) });
   }
   if (filters.method) {
     chips.push({

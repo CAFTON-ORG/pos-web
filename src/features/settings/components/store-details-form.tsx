@@ -49,6 +49,7 @@ import { prepareLogo } from "@/features/receipts/lib/logo";
 import { settingsService } from "../services/settings.service";
 import { LogoField } from "./logo-field";
 import { ReceiptPreview } from "./receipt-preview";
+import { StorePreferencesSection } from "./store-preferences-section";
 import { StoreSetupSection } from "./store-setup-section";
 
 /** Longest each detail may be (pos-api's limits), shown as a counter on the multi-line ones. */
@@ -688,7 +689,10 @@ export function StoreDetailsTabs({
       </MotionTabsContent>
 
       <MotionTabsContent value="setup" className="pt-2">
-        <StoreSetupSection settings={settings} />
+        <div className="flex flex-col gap-4">
+          <StoreSetupSection settings={settings} />
+          <StorePreferencesSection settings={settings} />
+        </div>
       </MotionTabsContent>
 
       <MotionTabsContent value="device" className="pt-2">

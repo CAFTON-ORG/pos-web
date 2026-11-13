@@ -46,8 +46,10 @@ export function sampleSale(vatRegistered: boolean, kind: SampleKind = "simple"):
   const vat = kind === "vat" || vatRegistered;
   const special = kind === "special";
   const lines: CartLine[] = LINES[kind].map(([productName, variantName, unit, quantity, unitPrice, lineDiscount = 0]) => ({
+    key: productName,
     variantId: productName,
     productId: productName,
+    modifiers: [],
     productName,
     variantName,
     imageUrl: null,

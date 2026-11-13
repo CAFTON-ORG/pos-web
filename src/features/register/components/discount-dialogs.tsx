@@ -16,7 +16,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { centavosToPesos, pesosToCentavos } from "@/features/products/lib/format";
-import { SPECIAL_LABELS, type CartLine, type OrderDiscount, type SpecialDiscount, type SpecialDiscountType } from "../types";
+import { modifiersText, SPECIAL_LABELS, type CartLine, type OrderDiscount, type SpecialDiscount, type SpecialDiscountType } from "../types";
 
 const PESOS = /^\d{1,7}(\.\d{1,2})?$/;
 const QUICK_PERCENTS = [5, 10, 20];
@@ -261,14 +261,15 @@ export function SpecialDiscountDialog({
   open: boolean;
   lines: CartLine[];
   current: SpecialDiscount | null;
-  onSave: (discount: SpecialDiscount | null, variantIds: string[]) => void;
+  /** The keys of the lines that get it. */
+  onSave: (discount: SpecialDiscount | null, keys: string[]) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const [type, setType] = useState<SpecialDiscountType>(current?.type ?? "SENIOR");
   const [idNumber, setIdNumber] = useState(current?.idNumber ?? "");
   const [name, setName] = useState(current?.name ?? "");
   const [selected, setSelected] = useState<string[]>(
-    current ? lines.filter((l) => l.special).map((l) => l.variantId) : lines.map((l) => l.variantId),
+    current ? lines.filter((l) => l.special).map((l) => l.key) : lines.map((l) => l.key),
   );
   const [submitted, setSubmitted] = useState(false);
   const problems = {
@@ -323,21 +324,22 @@ export function SpecialDiscountDialog({
           <FieldSet>
             <FieldLegend variant="label">Items for the cardholder</FieldLegend>
             {lines.map((line) => {
-              const id = `special-${line.variantId}`;
+              const id = `special-${line.key}`;
               return (
-                <Field key={line.variantId} orientation="horizontal">
+                <Field key={line.key} orientation="horizontal">
                   <Checkbox
                     id={id}
-                    checked={selected.includes(line.variantId)}
+                    checked={selected.includes(line.key)}
                     onCheckedChange={(checked) =>
-                      setSelected(
-                        checked ? [...selected, line.variantId] : selected.filter((v) => v !== line.variantId),
-                      )
+                      setSelected(checked ? [...selected, line.key] : selected.filter((v) => v !== line.key))
                     }
                   />
                   <FieldLabel htmlFor={id} className="font-normal">
                     {line.productName}
                     {line.variantName && <span className="text-muted-foreground"> · {line.variantName}</span>}
+                    {line.modifiers.length > 0 && (
+                      <span className="text-muted-foreground"> · {modifiersText(line.modifiers)}</span>
+                    )}
                   </FieldLabel>
                 </Field>
               );
