@@ -13,6 +13,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopBar } from "@/components/layout/app-top-bar";
 import { initialSidebarOpen } from "@/components/layout/sidebar-state";
 import { SplashScreen } from "@/components/shared/splash-screen";
+import { SettingsModal } from "@/features/settings/components/settings-modal";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useAppearance } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <div className="flex min-w-0 flex-1 flex-col p-4 md:p-6">{children}</div>
           </SidebarInset>
           {sidebarSide === "right" && sidebar}
+          {/* Settings opens over any page (?settings=…); it reads the URL, hence Suspense. */}
+          <Suspense fallback={null}>
+            <SettingsModal />
+          </Suspense>
         </SidebarProvider>
       )}
     </MotionProvider>

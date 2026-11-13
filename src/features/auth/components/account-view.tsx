@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FloatingLabelPasswordInput } from "@/components/shared/floating-label-input";
 import { PersonAvatar } from "@/components/shared/person-avatar";
@@ -27,44 +30,67 @@ import { useChangePassword, useLogoutAll } from "../hooks/use-login";
 import { changePasswordSchema, type ChangePasswordInput } from "../schemas/auth.schema";
 import { ROLE_LABELS, type Me } from "../types";
 
-/** The signed-in user's own account: who they are, their password, and a way
- * to sign out of every device (e.g. after using a register they don't trust). */
-export function AccountView() {
+/**
+ * Settings → Account → Profile: who you are on this POS. Name and email are
+ * set by an admin (Employees & Users), so they're shown, not edited, here.
+ */
+export function ProfileSettings() {
   const { data: me, isLoading } = useMe();
+  if (isLoading || !me) return <AccountSkeleton />;
+  const who = me.role === "ADMIN" ? "Change them under Employees & Users." : "Ask an admin to change them.";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {isLoading || !me ? (
-        <AccountSkeleton />
-      ) : (
-        <>
-          <div className="flex items-center gap-4">
-            <PersonAvatar name={me.name} email={me.email} seed={me.id} className="size-16 text-xl" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-2xl font-semibold tracking-tight">{me.name}</h1>
-                <Badge variant="secondary">{ROLE_LABELS[me.role]}</Badge>
-              </div>
-              <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-                <Mail className="size-3.5 shrink-0" />
-                <span className="truncate">{me.email}</span>
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Signs in with {me.providers.map((p) => (p === "LOCAL" ? "password" : "Google")).join(" and ") || "—"}
-              </p>
-            </div>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-4">
+        <PersonAvatar name={me.name} email={me.email} seed={me.id} className="size-16 text-xl" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate text-lg font-semibold">{me.name}</span>
+            <Badge variant="secondary">{ROLE_LABELS[me.role]}</Badge>
           </div>
+          <span className="text-xs text-muted-foreground">
+            Signs in with {me.providers.map((p) => (p === "LOCAL" ? "password" : "Google")).join(" and ") || "—"}
+          </span>
+        </div>
+      </div>
 
-          <ChangePasswordCard me={me} />
-          <SignOutEverywhereCard />
-        </>
-      )}
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="profile-name">Name</FieldLabel>
+          <Input id="profile-name" value={me.name} readOnly className="bg-muted" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+          <InputGroup className="bg-muted">
+            <InputGroupAddon>
+              <Mail />
+            </InputGroupAddon>
+            <InputGroupInput id="profile-email" value={me.email} readOnly />
+          </InputGroup>
+          <FieldDescription>{who}</FieldDescription>
+        </Field>
+      </FieldGroup>
     </div>
   );
 }
 
-/** `#security` (the header's Account settings) lands here. */
-function ChangePasswordCard({ me }: { me: Me }) {
+/**
+ * Settings → Account → Security: your password, and signing out of every
+ * device. Whether the password form has anything typed in is reported
+ * (`onDirty`), so closing Settings asks before throwing it away.
+ */
+export function SecuritySettings({ onDirty }: { onDirty?: (dirty: boolean) => void }) {
+  const { data: me, isLoading } = useMe();
+  if (isLoading || !me) return <AccountSkeleton />;
+  return (
+    <div className="flex flex-col gap-4">
+      <ChangePasswordCard me={me} onDirty={onDirty} />
+      <SignOutEverywhereCard />
+    </div>
+  );
+}
+
+function ChangePasswordCard({ me, onDirty }: { me: Me; onDirty?: (dirty: boolean) => void }) {
   const hasPassword = me.providers.includes("LOCAL");
   const changePassword = useChangePassword();
 
@@ -72,11 +98,13 @@ function ChangePasswordCard({ me }: { me: Me }) {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema(hasPassword)),
     defaultValues: { currentPassword: "", password: "", confirmPassword: "" },
   });
+
+  useEffect(() => onDirty?.(isDirty), [onDirty, isDirty]);
 
   const onSubmit = handleSubmit((values) => {
     changePassword.mutate(
@@ -96,7 +124,7 @@ function ChangePasswordCard({ me }: { me: Me }) {
   });
 
   return (
-    <Card id="security" className="scroll-mt-20">
+    <Card>
       <CardHeader>
         <CardTitle>{hasPassword ? "Change password" : "Set a password"}</CardTitle>
         <CardDescription>
@@ -177,7 +205,9 @@ function SignOutEverywhereCard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Sign out everywhere?</DialogTitle>
-            <DialogDescription>You&apos;ll need to sign in again on every device, including this one.</DialogDescription>
+            <DialogDescription>
+              You&apos;ll need to sign in again on every device, including this one.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
@@ -203,7 +233,6 @@ function AccountSkeleton() {
           <Skeleton className="h-4 w-56" />
         </div>
       </div>
-      <Skeleton className="h-64 w-full rounded-3xl" />
       <Skeleton className="h-40 w-full rounded-3xl" />
     </div>
   );

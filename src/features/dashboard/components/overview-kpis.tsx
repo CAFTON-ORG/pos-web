@@ -101,7 +101,6 @@ export function OverviewKpis({ overview }: { overview: Overview }) {
         key="low"
         label="Low stock"
         icon={TriangleAlert}
-        tone="warning"
         value={overview.lowStock}
         format={formatCount}
         footnote={overview.lowStock === 0 ? "Nothing running low" : "At or under their reorder level"}
@@ -116,7 +115,6 @@ export function OverviewKpis({ overview }: { overview: Overview }) {
         key="out"
         label="Out of stock"
         icon={PackageX}
-        tone="destructive"
         value={overview.outOfStock}
         format={formatCount}
         footnote={overview.outOfStock === 0 ? "Everything's in stock" : "None left on hand"}

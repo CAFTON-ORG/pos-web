@@ -46,7 +46,8 @@ function hrefOf(n: AppNotification): string | null {
     case "USER":
       return `${ROUTES.employees}?employee=${n.entity.id}`;
     case "SETTINGS":
-      return `${ROUTES.settings}?tab=setup`;
+      // Settings opens over the page you're on (#128).
+      return "?settings=store-setup";
   }
 }
 

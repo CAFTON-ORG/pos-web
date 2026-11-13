@@ -3,59 +3,56 @@
 import { useState } from "react";
 import type { NavGroup } from "@/constants/navigation";
 
-const KEY = "cafton.sidebar.groups";
+/** The open group's id; "" when the person closed them all. */
+const KEY = "cafton.sidebar.open-group";
 
-type Saved = Record<string, boolean>;
-
-function read(): Saved {
+function read(): string | null {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Saved) : {};
+    return localStorage.getItem(KEY);
   } catch {
-    return {};
+    return null;
   }
 }
 
-function write(saved: Saved) {
+function write(id: string) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(saved));
+    localStorage.setItem(KEY, id);
   } catch {
     // Private mode or blocked storage: the choice just isn't remembered.
   }
 }
 
 /**
- * Which module groups are open. Each person's open/close choice is remembered
- * on this device; a group they haven't touched follows its `defaultOpen`. The
- * group holding the current page opens when you land in it (on load, or by
- * navigating into it), without overwriting the saved choice, and stays open
- * until you close it. `toggled` turns true on the first click, so the menu
- * only animates in response to the person, never on page load.
+ * Which module group is open: one at a time, like an accordion, so the
+ * sidebar never grows into a long list. Opening a group closes the one that
+ * was open; closing it leaves them all closed. The choice is remembered on
+ * this device, and a device that hasn't chosen yet opens the `defaultOpen`
+ * group. The group holding the current page opens when you land in it (on
+ * load, or by navigating into it). `toggled` turns true on the first click, so
+ * the menu only animates in response to the person, never on page load.
  */
 export function useNavGroups(activeGroupId: string | null) {
-  const [saved, setSaved] = useState(read);
-  // Groups opened for you this session because you landed in them.
-  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set(activeGroupId ? [activeGroupId] : []));
+  // undefined: never chosen on this device (follow `defaultOpen`); null: all closed.
+  const [openId, setOpenId] = useState<string | null | undefined>(() => {
+    if (activeGroupId) return activeGroupId;
+    const saved = read();
+    return saved === null ? undefined : saved || null;
+  });
   const [lastActive, setLastActive] = useState(activeGroupId);
   const [toggled, setToggled] = useState(false);
 
-  // Landing in another group reveals it (React's "adjust state while rendering" pattern).
+  // Landing in another group opens it, and closes the rest (React's "adjust state while rendering" pattern).
   if (activeGroupId !== lastActive) {
     setLastActive(activeGroupId);
-    if (activeGroupId && !revealed.has(activeGroupId)) setRevealed(new Set(revealed).add(activeGroupId));
+    if (activeGroupId) setOpenId(activeGroupId);
   }
 
-  const isOpen = (group: NavGroup) => revealed.has(group.id) || (saved[group.id] ?? !!group.defaultOpen);
+  const isOpen = (group: NavGroup) => (openId === undefined ? !!group.defaultOpen : openId === group.id);
 
   const setOpen = (group: NavGroup, open: boolean) => {
-    const next = { ...saved, [group.id]: open };
-    setSaved(next);
-    write(next);
-    if (!open && revealed.has(group.id)) {
-      const rest = new Set(revealed);
-      rest.delete(group.id);
-      setRevealed(rest);
-    }
+    const next = open ? group.id : isOpen(group) ? null : (openId ?? null);
+    setOpenId(next);
+    write(next ?? "");
     setToggled(true);
   };
 

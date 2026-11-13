@@ -1,15 +1,11 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
-import { SettingsView } from "@/features/settings/components/settings-view";
+import { SettingsRedirect } from "@/features/settings/components/settings-redirect";
 
-export const metadata: Metadata = { title: "Settings · Cafton POS" };
-
-// SettingsView keeps its tab in the URL (useSearchParams), which Next.js needs
-// inside a Suspense boundary.
+// Settings is a modal now (#128): old links open it on the dashboard.
 export default function SettingsPage() {
   return (
     <Suspense>
-      <SettingsView />
+      <SettingsRedirect from="settings" />
     </Suspense>
   );
 }

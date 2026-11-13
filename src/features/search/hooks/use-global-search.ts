@@ -14,6 +14,8 @@ import { formatCentavos } from "@/features/products/lib/format";
 import { productsService } from "@/features/products/services/products.service";
 import { salesService } from "@/features/register/services/sales.service";
 import { suppliersService } from "@/features/suppliers/services/suppliers.service";
+import { categoriesFor } from "@/features/settings/lib/categories";
+import { useSettingsModal } from "@/features/settings/hooks/use-settings-modal";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { ApiError } from "@/lib/api/client";
 
@@ -24,7 +26,8 @@ export type SearchGroup = { label: string; results: SearchResult[] };
 const EACH = 5;
 
 /**
- * The header's search: pages from the nav, then products, customers,
+ * The header's search: pages from the nav, Settings' categories (a modal, not a
+ * page, so not in the nav), then products, customers,
  * suppliers, employees and a receipt by its number. Each kind is asked only of
  * people who can see it, and searched with the API's own search (live data,
  * never a local copy). Typing is debounced; groups fill in as they answer.
@@ -34,6 +37,7 @@ export function useGlobalSearch(text: string) {
   const { data: session } = useSession();
   const { data: me } = useMe();
   const { sections } = useActiveNav();
+  const settingsModal = useSettingsModal();
   const query = useDebouncedValue(text.trim(), 250);
   const token = session?.accessToken ?? "";
   const on = !!session && query.length >= 2;
@@ -90,6 +94,29 @@ export function useGlobalSearch(text: string) {
         hint: hit.group?.label ?? hit.section.label,
         href: hit.link.href,
         icon: hit.link.icon,
+      })),
+    });
+  }
+  // "settings" finds them all; otherwise a category by its name, group or what it's for.
+  const needle = query.toLowerCase();
+  const settings =
+    needle.length >= 2
+      ? categoriesFor(me?.role === "ADMIN").filter(
+          (c) =>
+            "settings".startsWith(needle) ||
+            needle.startsWith("setting") ||
+            `${c.label} ${c.description}`.toLowerCase().includes(needle),
+        )
+      : [];
+  if (settings.length) {
+    groups.push({
+      label: "Settings",
+      results: settings.slice(0, EACH).map((c) => ({
+        key: `settings:${c.id}`,
+        label: c.label,
+        hint: "Settings",
+        href: settingsModal.hrefWith(c.id),
+        icon: c.icon,
       })),
     });
   }

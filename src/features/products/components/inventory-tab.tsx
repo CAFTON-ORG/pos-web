@@ -130,7 +130,6 @@ export function InventoryTab() {
           icon={TriangleAlert}
           value={summary?.lowStock}
           note="At or below their alert level"
-          tone={summary?.lowStock ? "warn" : undefined}
           select={{
             active: filter === "low",
             label: `Show ${summary?.lowStock ?? ""} low-stock items`,
@@ -142,7 +141,6 @@ export function InventoryTab() {
           icon={CircleSlash}
           value={summary?.outOfStock}
           note="Nothing left on hand"
-          tone={summary?.outOfStock ? "alert" : undefined}
           select={{
             active: filter === "out",
             label: `Show ${summary?.outOfStock ?? ""} out-of-stock items`,
@@ -366,22 +364,19 @@ export function InventoryTab() {
 
 /**
  * A summary number. With `select` the whole tile is a filter button: pressed
- * while its filter is on. A non-zero low/out count gets a quiet colored icon;
- * the number itself stays neutral, and a zero never looks alarming.
+ * while its filter is on. Every tile's icon is the same muted color.
  */
 function SummaryCard({
   label,
   icon: Icon,
   value,
   note,
-  tone,
   select,
 }: {
   label: string;
   icon: ComponentType<{ className?: string }>;
   value: number | string | undefined;
   note: string;
-  tone?: "warn" | "alert";
   select?: { active: boolean; label: string; onSelect: () => void };
 }) {
   const card = (
@@ -399,13 +394,7 @@ function SummaryCard({
           {value === undefined ? <Skeleton className="h-8 w-16" /> : value}
         </CardTitle>
         <CardAction>
-          <Icon
-            className={cn(
-              "size-4 text-muted-foreground",
-              tone === "warn" && "text-warning",
-              tone === "alert" && "text-destructive",
-            )}
-          />
+          <Icon className="size-4 text-muted-foreground" />
         </CardAction>
       </CardHeader>
       <CardFooter className="text-xs text-muted-foreground">{note}</CardFooter>

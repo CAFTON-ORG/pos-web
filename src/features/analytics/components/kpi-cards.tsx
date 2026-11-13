@@ -27,8 +27,7 @@ import { Sparkline } from "./sparkline";
  * One stat tile: the number is the point, not a chart. With a `metric` it
  * shows the change against the period before; otherwise `footnote` says what
  * the number is (a stock count is "now", not "this week"). The whole tile
- * opens the list behind its number. A non-zero `tone` tints the icon only, so
- * the number stays neutral and a zero never looks alarming.
+ * opens the list behind its number. Every tile's icon is the same muted color.
  */
 export function KpiCard({
   label,
@@ -43,7 +42,6 @@ export function KpiCard({
   href,
   linkLabel,
   note,
-  tone,
 }: {
   label: string;
   icon: LucideIcon;
@@ -59,7 +57,6 @@ export function KpiCard({
   href: string;
   linkLabel: string;
   note?: string;
-  tone?: "warning" | "destructive";
 }) {
   const figure = metric?.value ?? value ?? 0;
 
@@ -78,13 +75,7 @@ export function KpiCard({
             <AnimatedNumber value={figure} format={format} decimals={decimals} />
           </CardTitle>
           <CardAction>
-            <Icon
-              className={cn(
-                "size-4 text-muted-foreground",
-                figure > 0 && tone === "warning" && "text-warning",
-                figure > 0 && tone === "destructive" && "text-destructive",
-              )}
-            />
+            <Icon className="size-4 text-muted-foreground" />
           </CardAction>
         </CardHeader>
         {trend && trend.length > 1 && (

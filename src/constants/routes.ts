@@ -16,7 +16,7 @@ export const ROUTES = {
   acceptInvite: "/accept-invite",
 
   dashboard: "/dashboard",
-  /** Your own account: details, change password, sign out everywhere. */
+  /** Old link: your account is in Settings now (`?settings=profile`); this redirects there. */
   account: "/account",
   /** The cashier screen: ring up sales. Everyone signed in. */
   register: "/register",
@@ -61,6 +61,6 @@ export const ROUTES = {
   locations: "/locations",
   /** The owner's consolidated reports across modules. Needs REPORTS_VIEW and COST_VIEW. */
   businessReports: "/reports",
-  /** Admin only: store details for receipts, and how the store is set up. */
+  /** Old link: Settings is a modal now (`?settings=<category>` on any page); this redirects there. */
   settings: "/settings",
 } as const;

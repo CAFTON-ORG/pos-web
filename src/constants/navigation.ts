@@ -17,7 +17,6 @@ import {
   RotateCcw,
   Package,
   ReceiptText,
-  Settings,
   ShoppingCart,
   Store,
   Tags,
@@ -150,12 +149,10 @@ export const NAVIGATION: NavSection[] = [
   {
     id: "system",
     label: "Analytics & System",
-    // Everyone: employees get this device's settings; the store's own are admin-only inside.
     entries: [
       link("Business Reports", ROUTES.businessReports, ChartNoAxesCombined, {
         permission: ["REPORTS_VIEW", "COST_VIEW"],
       }),
-      link("Settings", ROUTES.settings, Settings),
     ],
   },
 ];

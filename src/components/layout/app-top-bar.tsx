@@ -14,6 +14,7 @@ import { ROUTES } from "@/constants/routes";
 import { useCurrentLocation } from "@/features/locations/hooks/use-current-location";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { GlobalSearch } from "@/features/search/components/global-search";
+import { SettingsButton } from "@/features/settings/components/settings-button";
 import { useAppearance } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
 import { HeaderAccountMenu } from "./header-account-menu";
@@ -88,6 +89,7 @@ export function AppTopBar() {
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <GlobalSearch />
         <NotificationBell />
+        <SettingsButton />
         <HeaderAccountMenu />
       </div>
     </header>

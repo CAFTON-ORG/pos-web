@@ -1,40 +1,36 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
-import { AnimatePresence, motion, useAnimate } from "motion/react";
 import {
-  Check,
-  ChevronDown,
-  Eye,
-  MonitorSmartphone,
-  Receipt as ReceiptIcon,
-  ScrollText,
-  Settings2,
-  Store,
-} from "lucide-react";
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { Check, ChevronDown, Eye } from "lucide-react";
 import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { TabsList } from "@/components/ui/tabs";
-import { MotionTabs, MotionTabsContent, MotionTabsTrigger } from "@/components/shared/motion/motion-tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { AnimatedNumber } from "@/components/shared/motion/animated-number";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { ApiError } from "@/lib/api/client";
 import { useLeaveGuard } from "@/lib/leave-guard";
-import { DURATION, EASE, SPRING } from "@/lib/motion";
+import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
@@ -49,8 +45,6 @@ import { prepareLogo } from "@/features/receipts/lib/logo";
 import { settingsService } from "../services/settings.service";
 import { LogoField } from "./logo-field";
 import { ReceiptPreview } from "./receipt-preview";
-import { StorePreferencesSection } from "./store-preferences-section";
-import { StoreSetupSection } from "./store-setup-section";
 
 /** Longest each detail may be (pos-api's limits), shown as a counter on the multi-line ones. */
 const LIMITS = {
@@ -176,13 +170,11 @@ const FIELD_LABELS: Record<FormKey, string> = {
   showZeroRated: "Zero-Rated Sales line",
 };
 
-export const SETTINGS_TABS = ["store", "receipt", "bir", "setup", "device"] as const;
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
-type Section = Exclude<SettingsTab, "setup" | "device">;
-const SECTIONS: Section[] = ["store", "receipt", "bir"];
-const isSection = (tab: SettingsTab): tab is Section => (SECTIONS as string[]).includes(tab);
+/** The categories this form covers in the Settings modal. */
+export type StoreSection = "store" | "receipt" | "bir";
+type Section = StoreSection;
 
-/** Which fields each tab saves: one tab's Save never sends another's edits. */
+/** Which fields each category saves: one category's Save never sends another's edits. */
 const SECTION_FIELDS: Record<Section, FormKey[]> = {
   store: ["name", "address", "tin", "phone"],
   receipt: ["receiptHeader", "receiptFooter"],
@@ -216,23 +208,31 @@ const toForm = (store: StoreProfile): StoreFormValues => ({
 /** Someone else saved while these edits were open: who, when and what. */
 type Conflict = { section: Section; by: string | null; at: string | null; changed: string[] };
 
+/** Below this width the preview doesn't fit beside the fields, and opens from the footer's Preview instead. */
+const PREVIEW_BESIDE_PX = 672;
+
 /**
- * Settings' tabs. Store, Receipt and BIR registration are one form, so edits
- * survive switching tabs, but each tab saves only its own fields, against the
- * copy it was loaded from. When someone else saved in the meantime, the edits
- * stay on screen and the admin picks theirs or keeps their own. Store setup
- * saves on its own, switch by switch; This device is `device`.
+ * The store's details in the Settings modal: Store details, Receipt and BIR
+ * registration. They're one form, mounted for as long as the modal is open,
+ * so edits survive switching categories (even to Appearance and back), but
+ * each category saves only its own fields, against the copy it was loaded
+ * from. When someone else saved in the meantime, the edits stay on screen and
+ * the admin picks theirs or keeps their own.
+ *
+ * `section` is the category on screen (null while another one is); its Discard
+ * / Save go in the modal's footer (`footer`), and the unsaved count of each is
+ * reported for the nav (`onChanges`).
  */
-export function StoreDetailsTabs({
+export function StoreDetailsPanel({
   settings,
-  tab,
-  onTabChange,
-  device,
+  section: active,
+  footer,
+  onChanges,
 }: {
   settings: StoreSettings;
-  tab: SettingsTab;
-  onTabChange: (tab: SettingsTab) => void;
-  device: ReactNode;
+  section: Section | null;
+  footer: HTMLElement | null;
+  onChanges: (changes: Record<Section, number>) => void;
 }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
@@ -245,12 +245,23 @@ export function StoreDetailsTabs({
   // Fields a Discard just put back, flashed so it's clear what was undone.
   const [scope, animateFields] = useAnimate<HTMLDivElement>();
 
-  // ✓ Saved shows on the tab just saved for a moment before its save bar leaves.
+  // ✓ Saved shows in the footer for a moment after a save.
   const [justSaved, setJustSaved] = useState<Section | null>(null);
-  const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(savedTimer.current), []);
-  // From lg up the save bar only shows with changes; below it's always there (with Preview).
-  const wide = useMediaQuery("(min-width: 1024px)");
+  useEffect(() => {
+    if (!justSaved) return;
+    const timer = setTimeout(() => setJustSaved(null), 1500);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
+
+  // Whether the preview fits beside the fields, from the room the panel actually has.
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (!panel || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= PREVIEW_BESIDE_PX));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [panel]);
 
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(schema),
@@ -269,7 +280,7 @@ export function StoreDetailsTabs({
     formState: { errors, dirtyFields },
   } = form;
 
-  // The logo lives outside the form: it's uploaded on its own, and the Store tab saves its File id.
+  // The logo lives outside the form: it's uploaded on its own, and Store details saves its File id.
   const [logo, setLogo] = useState({ fileId: settings.store.logoFileId, url: settings.store.logoUrl });
   // The image as picked, for the before/after view; gone once the logo is discarded or removed.
   const [original, setOriginal] = useState<string | null>(null);
@@ -290,8 +301,12 @@ export function StoreDetailsTabs({
 
   const changes = (section: Section) =>
     SECTION_FIELDS[section].filter((key) => dirtyFields[key]).length + (section === "store" && logoChanged ? 1 : 0);
-  const anyChanges = SECTIONS.some((section) => changes(section) > 0);
+  const counts = { store: changes("store"), receipt: changes("receipt"), bir: changes("bir") };
+  const anyChanges = counts.store + counts.receipt + counts.bir > 0;
   useLeaveGuard(anyChanges);
+  useEffect(() => {
+    onChanges({ store: counts.store, receipt: counts.receipt, bir: counts.bir });
+  }, [onChanges, counts.store, counts.receipt, counts.bir]);
 
   const save = useMutation({
     mutationFn: (input: StoreProfileInput) => settingsService.updateStore(session!.accessToken, input),
@@ -375,7 +390,9 @@ export function StoreDetailsTabs({
     const input: StoreProfileInput = { expectedUpdatedAt: saved.updatedAt };
     for (const key of fields) {
       const value = values[key];
-      Object.assign(input, { [key]: typeof value === "string" ? (key === "name" ? value.trim() : blankToNull(value)) : value });
+      Object.assign(input, {
+        [key]: typeof value === "string" ? (key === "name" ? value.trim() : blankToNull(value)) : value,
+      });
     }
     if (section === "store" && logoChanged) input.logoFileId = logo.fileId;
 
@@ -385,8 +402,6 @@ export function StoreDetailsTabs({
         if (section === "store") setLogo({ fileId: store.logoFileId, url: store.logoUrl });
         setConflict(null);
         setJustSaved(section);
-        clearTimeout(savedTimer.current);
-        savedTimer.current = setTimeout(() => setJustSaved(null), 1500);
         toast.success("Saved. New receipts will show it.");
       },
       onError: (error) => {
@@ -414,12 +429,19 @@ export function StoreDetailsTabs({
     if (conflict?.section === section) setConflict(null);
   }
 
-  // Ctrl+S (⌘S) saves the open tab, instead of the browser saving the page.
+  function onSubmit(event: FormEvent<HTMLDivElement>) {
+    const name = (event.target as HTMLElement).getAttribute("data-section") as Section | null;
+    if (!name) return;
+    event.preventDefault();
+    void saveSection(name);
+  }
+
+  // Ctrl+S (⌘S) saves the category on screen, instead of the browser saving the page.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s" || !isSection(tab)) return;
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s" || !active) return;
       event.preventDefault();
-      if (changes(tab) > 0 && !save.isPending && !logoUpload.uploading) void saveSection(tab);
+      if (changes(active) > 0 && !save.isPending && !logoUpload.uploading) void saveSection(active);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -440,69 +462,56 @@ export function StoreDetailsTabs({
     />
   );
 
-  /** A tab of the details form: its fields, the receipt preview beside them, and its own save bar. */
-  const section = (name: Section, title: string, description: string, fields: ReactNode, extra?: ReactNode) => (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>
-            {description}
-            <span className="mt-1 block text-xs">{lastChanged}</span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            noValidate
-            onFocus={point}
-            onInput={point}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveSection(name);
-            }}
-          >
-            <FieldGroup>{fields}</FieldGroup>
-            {extra}
-            <AnimatePresence initial={false}>
-              {conflict?.section === name && (
-                <motion.div
-                  key="conflict"
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: DURATION.base, ease: EASE }}
-                >
-                  <ConflictNotice
-                    conflict={conflict}
-                    saving={save.isPending}
-                    onTakeTheirs={() => discard(name)}
-                    onKeepMine={() => void saveSection(name)}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <SaveBar
-              changes={changes(name)}
-              saving={save.isPending || logoUpload.uploading}
-              justSaved={justSaved === name}
-              wide={wide}
-              onDiscard={() => discard(name)}
-              onPreview={() => setPreviewOpen(true)}
-            />
-          </form>
-        </CardContent>
-      </Card>
-      {/* Beside the form on wide screens, staying in view (and scrolling on its own when taller than it). */}
-      <aside
-        aria-label="Receipt preview"
-        className="hidden w-[calc(72mm+3.5rem)] lg:sticky lg:top-[calc(var(--app-header-height,0px)_+_1.5rem)] lg:block lg:max-h-[calc(var(--page-height,100svh)_-_1.5rem)] lg:overflow-y-auto"
+  /** A category of the details form: its fields, with the receipt preview beside them when there's room. */
+  const section = (name: Section, fields: ReactNode, extra?: ReactNode) => (
+    <div className={cn("grid items-start gap-6", wide && "grid-cols-[minmax(0,1fr)_auto]")}>
+      <form
+        id={`store-form-${name}`}
+        data-section={name}
+        noValidate
+        className="flex min-w-0 flex-col"
+        onFocus={point}
+        onInput={point}
       >
-        {preview}
-      </aside>
+        <p className="mb-5 text-xs text-muted-foreground">{lastChanged}</p>
+        <FieldGroup>{fields}</FieldGroup>
+        {extra}
+        <AnimatePresence initial={false}>
+          {conflict?.section === name && (
+            <motion.div
+              key="conflict"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: DURATION.base, ease: EASE }}
+            >
+              <ConflictNotice
+                conflict={conflict}
+                saving={save.isPending}
+                onTakeTheirs={() => discard(name)}
+                onKeepMine={() => void saveSection(name)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </form>
+      {/* Beside the fields when there's room, staying in view under the modal's header while they scroll. */}
+      {wide && (
+        <aside
+          aria-label="Receipt preview"
+          className="sticky top-[calc(var(--modal-head,0px)+0.5rem)] w-[calc(72mm+3.5rem)]"
+        >
+          {preview}
+        </aside>
+      )}
     </div>
   );
 
-  const textField = (key: TextKey, label: string, props: { placeholder?: string; description?: ReactNode; rows?: number }) => (
+  const textField = (
+    key: TextKey,
+    label: string,
+    props: { placeholder?: string; description?: ReactNode; rows?: number },
+  ) => (
     <Field data-part={key} data-invalid={!!errors[key]}>
       <FieldLabel htmlFor={`store-${key}`}>{label}</FieldLabel>
       {props.rows ? (
@@ -533,185 +542,147 @@ export function StoreDetailsTabs({
     </Field>
   );
 
-  const tabTrigger = (value: SettingsTab, icon: ReactNode, label: string) => {
-    const unsaved = isSection(value) ? changes(value) : 0;
-    return (
-      <MotionTabsTrigger value={value} className="px-3 pointer-coarse:px-4">
-        {icon}
-        {label}
-        <AnimatePresence initial={false}>
-          {unsaved > 0 && (
-            <motion.span
-              key="unsaved"
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: DURATION.fast }}
-              className="flex"
-            >
-              <Badge className="tabular-nums">
-                {/* The number pops a little each time it changes. */}
-                <motion.span key={unsaved} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={SPRING}>
-                  {unsaved}
-                </motion.span>
-                <span className="sr-only"> unsaved {unsaved === 1 ? "change" : "changes"}</span>
-              </Badge>
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </MotionTabsTrigger>
-    );
-  };
-
   return (
-    <MotionTabs
-      ref={scope}
-      value={tab}
-      order={SETTINGS_TABS}
-      onValueChange={(value) => onTabChange(value as SettingsTab)}
-    >
-      {/* Edits are kept when switching tabs; a badge counts each tab's unsaved ones. Scrolls sideways on phones. */}
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
-        <TabsList aria-label="Settings sections" className="pointer-coarse:h-11!">
-          {tabTrigger("store", <Store />, "Store")}
-          {tabTrigger("receipt", <ReceiptIcon />, "Receipt")}
-          {tabTrigger("bir", <ScrollText />, "BIR registration")}
-          {tabTrigger("setup", <Settings2 />, "Store setup")}
-          {tabTrigger("device", <MonitorSmartphone />, "This device")}
-        </TabsList>
+    // One submit handler for the category forms (each says which it is), also for Save in the footer.
+    <div ref={setPanel} className="min-w-0" onSubmit={onSubmit}>
+      <div ref={scope}>
+        {active === "store" &&
+          section(
+            "store",
+            <>
+              <LogoField
+                printed={logo.url}
+                original={original}
+                uploading={logoUpload.uploading}
+                progress={logoUpload.progress}
+                pasteActive
+                onPick={(file) => void pickLogo(file)}
+                onRemove={removeLogo}
+              />
+              {textField("name", "Store name", {})}
+              {textField("address", "Address", { rows: 2 })}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {textField("tin", "TIN", {
+                  placeholder: "123-456-789-00000",
+                  description: `Shown as ${settings.vatRegistered ? "VAT Reg TIN" : "Non-VAT Reg TIN"}.`,
+                })}
+                {textField("phone", "Phone", {})}
+              </div>
+            </>,
+          )}
+
+        {active === "receipt" &&
+          section(
+            "receipt",
+            <>
+              {textField("receiptHeader", "Extra lines at the top", {
+                rows: 2,
+                placeholder: "Branch: Quiapo\nOpen 7am–9pm",
+                description: "Under the address and phone: a branch name, opening hours.",
+              })}
+              {textField("receiptFooter", "Message at the bottom", { rows: 2, placeholder: DEFAULT_RECEIPT_FOOTER })}
+            </>,
+          )}
+
+        {active === "bir" &&
+          section(
+            "bir",
+            <>
+              <FieldDescription>
+                Copy these from the store&apos;s BIR registration, as your accountant says the invoice must show them.
+                Blank ones aren&apos;t printed.
+              </FieldDescription>
+              {BIR_FIELDS.map((field) => (
+                <Fragment key={field.key}>
+                  {textField(field.key, field.label, {
+                    placeholder: field.placeholder,
+                    description: (
+                      <>
+                        {field.description} <span className="text-foreground/70">{field.help}</span>
+                      </>
+                    ),
+                    rows: "multiline" in field ? 3 : undefined,
+                  })}
+                </Fragment>
+              ))}
+              {settings.vatRegistered && (
+                <Controller
+                  control={control}
+                  name="showZeroRated"
+                  render={({ field }) => (
+                    <Field data-part="showZeroRated" orientation="horizontal">
+                      <FieldContent>
+                        <FieldLabel htmlFor="store-zero-rated">Show “Zero-Rated Sales”</FieldLabel>
+                        <FieldDescription>
+                          The store has none, so it always prints 0.00. Keep it if your registration lists it.
+                        </FieldDescription>
+                      </FieldContent>
+                      <Switch
+                        id="store-zero-rated"
+                        checked={field.value}
+                        onCheckedChange={(on) => field.onChange(!!on)}
+                      />
+                    </Field>
+                  )}
+                />
+              )}
+            </>,
+            <Collapsible className="mt-6 rounded-2xl border">
+              <CollapsibleTrigger
+                render={
+                  <Button type="button" variant="ghost" className="group w-full justify-between pointer-coarse:h-11" />
+                }
+              >
+                Still to confirm with your accountant
+                <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                {/* Mounted on open, so the items come in one after another each time (no height animation). */}
+                <ul className="flex list-disc flex-col gap-1 px-4 pb-3 pl-8 text-sm text-muted-foreground">
+                  {ACCOUNTANT_CHECKLIST.map((item, i) => (
+                    <motion.li
+                      key={item}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.base, ease: EASE, delay: i * 0.05 }}
+                    >
+                      {item}
+                    </motion.li>
+                  ))}
+                </ul>
+              </CollapsibleContent>
+            </Collapsible>,
+          )}
       </div>
 
-      <MotionTabsContent value="store" className="pt-2">
-        {section(
-          "store",
-          "Store",
-          "Who the store is, at the top of every receipt.",
-          <>
-            <LogoField
-              printed={logo.url}
-              original={original}
-              uploading={logoUpload.uploading}
-              progress={logoUpload.progress}
-              pasteActive={tab === "store"}
-              onPick={(file) => void pickLogo(file)}
-              onRemove={removeLogo}
-            />
-            {textField("name", "Store name", {})}
-            {textField("address", "Address", { rows: 2 })}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {textField("tin", "TIN", {
-                placeholder: "123-456-789-00000",
-                description: `Shown as ${settings.vatRegistered ? "VAT Reg TIN" : "Non-VAT Reg TIN"}.`,
-              })}
-              {textField("phone", "Phone", {})}
-            </div>
-          </>,
+      {/* Discard / Save for the category on screen, in the modal's footer. */}
+      {active &&
+        footer &&
+        createPortal(
+          <SaveActions
+            form={`store-form-${active}`}
+            changes={changes(active)}
+            saving={save.isPending || logoUpload.uploading}
+            justSaved={justSaved === active}
+            onDiscard={() => discard(active)}
+            onPreview={wide ? undefined : () => setPreviewOpen(true)}
+          />,
+          footer,
         )}
-      </MotionTabsContent>
 
-      <MotionTabsContent value="receipt" className="pt-2">
-        {section(
-          "receipt",
-          "Receipt",
-          "Extra lines under the store's details, and the message at the bottom.",
-          <>
-            {textField("receiptHeader", "Extra lines at the top", {
-              rows: 2,
-              placeholder: "Branch: Quiapo\nOpen 7am–9pm",
-              description: "Under the address and phone: a branch name, opening hours.",
-            })}
-            {textField("receiptFooter", "Message at the bottom", { rows: 2, placeholder: DEFAULT_RECEIPT_FOOTER })}
-          </>,
-        )}
-      </MotionTabsContent>
-
-      <MotionTabsContent value="bir" className="pt-2">
-        {section(
-          "bir",
-          "BIR registration",
-          "Copy these from the store's BIR registration, as your accountant says the invoice must show them. Blank ones aren't printed.",
-          <>
-            {BIR_FIELDS.map((field) => (
-              <Fragment key={field.key}>
-                {textField(field.key, field.label, {
-                  placeholder: field.placeholder,
-                  description: (
-                    <>
-                      {field.description} <span className="text-foreground/70">{field.help}</span>
-                    </>
-                  ),
-                  rows: "multiline" in field ? 3 : undefined,
-                })}
-              </Fragment>
-            ))}
-            {settings.vatRegistered && (
-              <Controller
-                control={control}
-                name="showZeroRated"
-                render={({ field }) => (
-                  <Field data-part="showZeroRated" orientation="horizontal">
-                    <FieldContent>
-                      <FieldLabel htmlFor="store-zero-rated">Show “Zero-Rated Sales”</FieldLabel>
-                      <FieldDescription>
-                        The store has none, so it always prints 0.00. Keep it if your registration lists it.
-                      </FieldDescription>
-                    </FieldContent>
-                    <Switch id="store-zero-rated" checked={field.value} onCheckedChange={(on) => field.onChange(!!on)} />
-                  </Field>
-                )}
-              />
-            )}
-          </>,
-          <Collapsible className="mt-6 rounded-2xl border">
-            <CollapsibleTrigger
-              render={<Button type="button" variant="ghost" className="group w-full justify-between pointer-coarse:h-11" />}
-            >
-              Still to confirm with your accountant
-              <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open:rotate-180" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              {/* Mounted on open, so the items come in one after another each time (no height animation). */}
-              <ul className="flex list-disc flex-col gap-1 px-4 pb-3 pl-8 text-sm text-muted-foreground">
-                {ACCOUNTANT_CHECKLIST.map((item, i) => (
-                  <motion.li
-                    key={item}
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: DURATION.base, ease: EASE, delay: i * 0.05 }}
-                  >
-                    {item}
-                  </motion.li>
-                ))}
-              </ul>
-            </CollapsibleContent>
-          </Collapsible>,
-        )}
-      </MotionTabsContent>
-
-      <MotionTabsContent value="setup" className="pt-2">
-        <div className="flex flex-col gap-4">
-          <StoreSetupSection settings={settings} />
-          <StorePreferencesSection settings={settings} />
-        </div>
-      </MotionTabsContent>
-
-      <MotionTabsContent value="device" className="pt-2">
-        {device}
-      </MotionTabsContent>
-
-      {/* Phones and tablets: the preview is a sheet, opened from the bar at the bottom. */}
-      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent side="bottom" className="lg:hidden">
-          <SheetHeader>
-            <SheetTitle>Receipt preview</SheetTitle>
-          </SheetHeader>
-          <SheetBody>
+      {/* Without room beside the fields, the preview opens over the modal. */}
+      <Dialog open={previewOpen && !!active} onOpenChange={setPreviewOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Receipt preview</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
             <div className="mx-auto w-full max-w-[calc(72mm+3.5rem)]">{preview}</div>
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
       {printer.printArea}
-    </MotionTabs>
+    </div>
   );
 }
 
@@ -755,7 +726,14 @@ function ConflictNotice({
           Your edits on this tab are still here. Fields you weren&apos;t editing now show theirs.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-10" disabled={saving} onClick={onTakeTheirs}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="pointer-coarse:h-10"
+            disabled={saving}
+            onClick={onTakeTheirs}
+          >
             Reload theirs
           </Button>
           <Button type="button" size="sm" className="pointer-coarse:h-10" disabled={saving} onClick={onKeepMine}>
@@ -775,96 +753,83 @@ const popIn = {
 };
 
 /**
- * Sticks to the bottom of the tab: how many changes, Discard and Save once
- * there are some. On phones and tablets it's always there, with the Preview;
- * from lg up it slides in with the first change and away once saved, after
- * showing ✓ Saved for a moment. Saving starts on the click; only the
- * confirmation animates.
+ * The modal footer's content for a store category: how many changes, Discard
+ * and Save once there are some (Save submits the category's form by its id),
+ * and ✓ Saved for a moment after saving. Preview, when the receipt doesn't
+ * fit beside the fields. Saving starts on the click; only the confirmation
+ * animates.
  */
-function SaveBar({
+function SaveActions({
+  form,
   changes,
   saving,
   justSaved,
-  wide,
   onDiscard,
   onPreview,
 }: {
+  form: string;
   changes: number;
   saving: boolean;
   justSaved: boolean;
-  wide: boolean;
   onDiscard: () => void;
-  onPreview: () => void;
+  onPreview?: () => void;
 }) {
-  const visible = !wide || changes > 0 || justSaved;
   const status =
     changes === 0 ? (
       "All changes saved"
     ) : (
       <>
-        <AnimatedNumber value={changes} format={String} duration={0.3} /> unsaved{" "}
-        {changes === 1 ? "change" : "changes"}
+        <AnimatedNumber value={changes} format={String} duration={0.3} /> unsaved {changes === 1 ? "change" : "changes"}
       </>
     );
 
   return (
-    <AnimatePresence initial={false}>
-      {visible && (
-        // Edge to edge of the card (its padding is --card-spacing), so it reads as the card's footer.
-        <motion.div
-          key="save-bar"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
-          transition={{ duration: DURATION.base, ease: EASE }}
-          className="sticky bottom-0 z-10 -mx-(--card-spacing) mt-6 flex flex-wrap items-center justify-between gap-3 border-t bg-card/95 px-(--card-spacing) py-3 backdrop-blur"
-        >
-          <span className="text-sm text-muted-foreground" role="status">
-            {status}
-          </span>
-          <div className="flex gap-2">
-            {!wide && (
-              <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={onPreview}>
-                <Eye data-icon="inline-start" />
-                Preview
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
+      <span className="text-sm text-muted-foreground" role="status">
+        {status}
+      </span>
+      <div className="flex gap-2">
+        {onPreview && (
+          <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={onPreview}>
+            <Eye data-icon="inline-start" />
+            Preview
+          </Button>
+        )}
+        <AnimatePresence mode="popLayout" initial={false}>
+          {changes > 0 ? (
+            <motion.div key="actions" {...popIn} className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="pointer-coarse:h-11"
+                disabled={saving}
+                onClick={onDiscard}
+              >
+                Discard
               </Button>
-            )}
-            <AnimatePresence mode="popLayout" initial={false}>
-              {changes > 0 ? (
-                <motion.div key="actions" {...popIn} className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="pointer-coarse:h-11"
-                    disabled={saving}
-                    onClick={onDiscard}
-                  >
-                    Discard
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="pointer-coarse:h-11"
-                    disabled={saving}
-                    aria-keyshortcuts="Control+S Meta+S"
-                  >
-                    {saving && <Spinner data-icon="inline-start" />}
-                    {saving ? "Saving…" : "Save"}
-                  </Button>
-                </motion.div>
-              ) : justSaved ? (
-                <motion.span
-                  key="saved"
-                  {...popIn}
-                  className="flex h-8 items-center gap-1.5 px-2 text-sm font-medium text-success pointer-coarse:h-11"
-                >
-                  <Check className="size-4" />
-                  Saved
-                </motion.span>
-              ) : null}
-            </AnimatePresence>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+              <Button
+                type="submit"
+                form={form}
+                className="pointer-coarse:h-11"
+                disabled={saving}
+                aria-keyshortcuts="Control+S Meta+S"
+              >
+                {saving && <Spinner data-icon="inline-start" />}
+                {saving ? "Saving…" : "Save"}
+              </Button>
+            </motion.div>
+          ) : justSaved ? (
+            <motion.span
+              key="saved"
+              {...popIn}
+              className="flex h-8 items-center gap-1.5 px-2 text-sm font-medium text-success pointer-coarse:h-11"
+            >
+              <Check className="size-4" />
+              Saved
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, KeyRound, LogOut, SlidersHorizontal, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +17,7 @@ import { ROUTES } from "@/constants/routes";
 import { useLogout } from "@/features/auth/hooks/use-login";
 import { useMe } from "@/features/auth/hooks/use-me";
 import { ROLE_LABELS } from "@/features/auth/types";
-import { confirmLeave } from "@/lib/leave-guard";
+import { useSettingsModal } from "@/features/settings/hooks/use-settings-modal";
 
 /**
  * Who's signed in, at the right of the header: avatar and name (just the
@@ -30,6 +29,7 @@ export function HeaderAccountMenu() {
   const router = useRouter();
   const { data: me } = useMe();
   const logout = useLogout();
+  const settings = useSettingsModal();
 
   return (
     <DropdownMenu>
@@ -50,13 +50,14 @@ export function HeaderAccountMenu() {
             <span className="truncate text-xs font-normal">{me?.email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem render={<Link href={ROUTES.account} onNavigate={confirmLeave} />}>
+          {/* Each opens Settings over this page, on its category: nothing is left, so nothing is lost. */}
+          <DropdownMenuItem onClick={() => settings.open("profile")}>
             <UserIcon /> My profile
           </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={`${ROUTES.account}#security`} onNavigate={confirmLeave} />}>
+          <DropdownMenuItem onClick={() => settings.open("security")}>
             <KeyRound /> Account settings
           </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={`${ROUTES.settings}?tab=device`} onNavigate={confirmLeave} />}>
+          <DropdownMenuItem onClick={() => settings.open("appearance")}>
             <SlidersHorizontal /> Preferences
           </DropdownMenuItem>
           <DropdownMenuSeparator />

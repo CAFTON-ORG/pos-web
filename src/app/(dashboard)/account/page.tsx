@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
-import { AccountView } from "@/features/auth/components/account-view";
+import { Suspense } from "react";
+import { SettingsRedirect } from "@/features/settings/components/settings-redirect";
 
-export const metadata: Metadata = { title: "Account · Cafton POS" };
-
+// Your account lives in Settings now (#128): old links open it there.
 export default function AccountPage() {
-  return <AccountView />;
+  return (
+    <Suspense>
+      <SettingsRedirect from="account" />
+    </Suspense>
+  );
 }
