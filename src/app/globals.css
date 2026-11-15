@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode, except inside a .light part of the page (see .light below). :where adds no specificity. */
+@custom-variant dark (&:is(.dark *):not(:where(.light, .light *)));
 
 @theme inline {
   --color-background: var(--background);
@@ -213,11 +214,53 @@
   --sidebar-border: oklch(1 0 0 / 10%);
 }
 
+/* Light mode for one part of the page, whatever the page's mode: the landing
+   page's light/dark comparison (#141) and its bento demos (#143). The colors
+   of :root above, without its non-color tokens (radius, fields), which belong
+   to the style. Give the element the page's data-accent and data-chart too. */
+.light {
+  --background: oklch(1 0 0);
+  --foreground: var(--base-950);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--base-950);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--base-950);
+  --primary: var(--base-900);
+  --primary-foreground: var(--base-50);
+  --secondary: var(--base-100);
+  --secondary-foreground: var(--base-900);
+  --muted: var(--base-100);
+  --muted-foreground: var(--base-500);
+  --accent: var(--base-100);
+  --accent-foreground: var(--base-900);
+  --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.527 0.154 150.069);
+  --warning: oklch(0.555 0.163 48.998);
+  --border: var(--base-200);
+  --input: var(--base-200);
+  --ring: var(--base-400);
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --sidebar: var(--base-50);
+  --sidebar-foreground: var(--base-950);
+  --sidebar-accent: var(--base-100);
+  --sidebar-accent-foreground: var(--base-900);
+  --sidebar-border: var(--base-200);
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
 /* Theme: the primary color. Default is the base color's own (above); Neutral
    is a pure gray. Colors: light mode a 600–700 shade under white text, dark
    mode a 400 shade under near-black text, all at least 4.5:1. The nav's
    current page takes a tint of it. */
-:root[data-accent="neutral"] {
+:root[data-accent="neutral"],
+.light[data-accent="neutral"] {
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
 }
@@ -225,7 +268,8 @@
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
 }
-:root:not([data-accent="default"], [data-accent="neutral"]) {
+:root:not([data-accent="default"], [data-accent="neutral"]),
+.light:not([data-accent="default"], [data-accent="neutral"]) {
   --primary-foreground: oklch(0.985 0 0);
   --ring: var(--primary);
   --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
@@ -235,49 +279,57 @@
   --primary-foreground: oklch(0.205 0 0);
   --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
 }
-:root[data-accent="red"] {
+:root[data-accent="red"],
+.light[data-accent="red"] {
   --primary: oklch(0.577 0.245 27.325);
 }
 .dark[data-accent="red"] {
   --primary: oklch(0.704 0.191 22.216);
 }
-:root[data-accent="rose"] {
+:root[data-accent="rose"],
+.light[data-accent="rose"] {
   --primary: oklch(0.514 0.222 16.935);
 }
 .dark[data-accent="rose"] {
   --primary: oklch(0.712 0.194 13.428);
 }
-:root[data-accent="orange"] {
+:root[data-accent="orange"],
+.light[data-accent="orange"] {
   --primary: oklch(0.553 0.195 38.402);
 }
 .dark[data-accent="orange"] {
   --primary: oklch(0.75 0.183 55.934);
 }
-:root[data-accent="green"] {
+:root[data-accent="green"],
+.light[data-accent="green"] {
   --primary: oklch(0.527 0.154 150.069);
 }
 .dark[data-accent="green"] {
   --primary: oklch(0.792 0.209 151.711);
 }
-:root[data-accent="blue"] {
+:root[data-accent="blue"],
+.light[data-accent="blue"] {
   --primary: oklch(0.546 0.245 262.881);
 }
 .dark[data-accent="blue"] {
   --primary: oklch(0.707 0.165 254.624);
 }
-:root[data-accent="yellow"] {
+:root[data-accent="yellow"],
+.light[data-accent="yellow"] {
   --primary: oklch(0.554 0.135 66.442);
 }
 .dark[data-accent="yellow"] {
   --primary: oklch(0.852 0.199 91.936);
 }
-:root[data-accent="violet"] {
+:root[data-accent="violet"],
+.light[data-accent="violet"] {
   --primary: oklch(0.541 0.281 293.009);
 }
 .dark[data-accent="violet"] {
   --primary: oklch(0.702 0.183 293.541);
 }
-:root[data-accent="indigo"] {
+:root[data-accent="indigo"],
+.light[data-accent="indigo"] {
   --primary: oklch(0.511 0.262 276.966);
 }
 .dark[data-accent="indigo"] {
@@ -300,7 +352,8 @@
    of one hue, alternating light and dark so neighbors stay apart. Series 1
    (single-series charts) is at least 3:1 against the page in both modes, and
    every chart also prints its values as text. Neutral follows the base color. */
-:root[data-chart="neutral"] {
+:root[data-chart="neutral"],
+.light[data-chart="neutral"] {
   --chart-1: var(--base-600);
   --chart-2: var(--base-400);
   --chart-3: var(--base-800);
@@ -314,7 +367,8 @@
   --chart-4: var(--base-500);
   --chart-5: var(--base-200);
 }
-:root[data-chart="blue"] {
+:root[data-chart="blue"],
+.light[data-chart="blue"] {
   --chart-1: oklch(0.546 0.245 262.881);
   --chart-2: oklch(0.707 0.165 254.624);
   --chart-3: oklch(0.424 0.199 265.638);
@@ -328,7 +382,8 @@
   --chart-4: oklch(0.623 0.214 259.815);
   --chart-5: oklch(0.882 0.059 254.128);
 }
-:root[data-chart="green"] {
+:root[data-chart="green"],
+.light[data-chart="green"] {
   --chart-1: oklch(0.627 0.194 149.214);
   --chart-2: oklch(0.792 0.209 151.711);
   --chart-3: oklch(0.448 0.119 151.328);
@@ -342,7 +397,8 @@
   --chart-4: oklch(0.723 0.219 149.579);
   --chart-5: oklch(0.925 0.084 155.995);
 }
-:root[data-chart="orange"] {
+:root[data-chart="orange"],
+.light[data-chart="orange"] {
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.75 0.183 55.934);
   --chart-3: oklch(0.47 0.157 37.304);
@@ -356,7 +412,8 @@
   --chart-4: oklch(0.705 0.213 47.604);
   --chart-5: oklch(0.901 0.076 70.697);
 }
-:root[data-chart="red"] {
+:root[data-chart="red"],
+.light[data-chart="red"] {
   --chart-1: oklch(0.577 0.245 27.325);
   --chart-2: oklch(0.704 0.191 22.216);
   --chart-3: oklch(0.444 0.177 26.899);
@@ -370,7 +427,8 @@
   --chart-4: oklch(0.637 0.237 25.331);
   --chart-5: oklch(0.885 0.062 18.334);
 }
-:root[data-chart="violet"] {
+:root[data-chart="violet"],
+.light[data-chart="violet"] {
   --chart-1: oklch(0.541 0.281 293.009);
   --chart-2: oklch(0.702 0.183 293.541);
   --chart-3: oklch(0.432 0.232 292.759);
@@ -535,6 +593,23 @@
   h6 {
     @apply font-heading;
   }
+}
+
+/* The landing page's mode switch (#141) uncovers the new mode across the page
+   with a clip-path animation of its own: no default cross-fade under it. */
+:root[data-mode-wipe]::view-transition-old(root),
+:root[data-mode-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The landing page's "Preview reduced motion" (#142): CSS transitions and
+   animations finish at once, as motion-reduce would make them. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
 }
 
 /* Receipts (see useReceiptPrinter): while one is on the page, printing shows
