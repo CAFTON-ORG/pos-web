@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -47,6 +47,8 @@ function useMounted() {
 }
 
 const keys = <T extends object>(record: T) => Object.keys(record) as (keyof T & string)[];
+
+const INSTANT = { duration: 0 };
 
 /* ---------- Previews: miniatures drawn from each option's own values (corners, colors) and the theme's tokens. ---------- */
 
@@ -145,6 +147,7 @@ function ChoiceCard({
   description,
   preview,
   disabled,
+  snap,
 }: {
   group: string;
   value: string;
@@ -153,6 +156,8 @@ function ChoiceCard({
   description?: string;
   preview: ReactNode;
   disabled?: boolean;
+  /** Follow a resize at once (the text size changed) instead of springing after it. */
+  snap?: boolean;
 }) {
   const id = useId();
   const still = useStaticModals();
@@ -175,7 +180,7 @@ function ChoiceCard({
       {checked && (
         <motion.span
           layoutId={still ? undefined : `appearance-${group}`}
-          transition={SPRING}
+          transition={snap ? INSTANT : SPRING}
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-primary"
         />
@@ -294,9 +299,14 @@ const SIZES = keys(TEXT_SIZES);
 
 /**
  * Text size as a slider, like a volume control: a small "A" at one end, a
- * large one at the other, stepping through the sizes. Each step applies as it
- * is reached, so the app grows and shrinks while you drag. The size's name
- * shows beside it and is what a screen reader hears.
+ * large one at the other, stepping through the sizes. The size's name shows
+ * beside it and is what a screen reader hears.
+ *
+ * A drag applies the size when it's let go, not at each step: the slider is
+ * sized in rem, so resizing the app mid-drag moves the track under the
+ * pointer, which then lands on the step before and flips back and forth
+ * between the two. While dragging, the thumb and the name follow along; each
+ * arrow key press still applies at once.
  */
 function TextSizeSlider({
   labelledBy,
@@ -307,7 +317,9 @@ function TextSizeSlider({
   value: TextSize;
   onChange: (size: TextSize) => void;
 }) {
-  const index = Math.max(0, SIZES.indexOf(value));
+  const [dragging, setDragging] = useState<number | null>(null);
+  const index = dragging ?? Math.max(0, SIZES.indexOf(value));
+  const step = (next: number | readonly number[]) => (Array.isArray(next) ? next[0] : next) as number;
   return (
     <div className="flex max-w-sm items-center gap-3">
       <span aria-hidden className="text-xs font-semibold text-muted-foreground">
@@ -321,9 +333,10 @@ function TextSizeSlider({
         max={SIZES.length - 1}
         step={1}
         value={[index]}
-        onValueChange={(next) => {
-          const step = Array.isArray(next) ? next[0] : next;
-          const size = SIZES[step];
+        onValueChange={(next) => setDragging(step(next))}
+        onValueCommitted={(next) => {
+          setDragging(null);
+          const size = SIZES[step(next)];
           if (size && size !== value) onChange(size);
         }}
         className="flex-1 py-2 pointer-coarse:py-3"
@@ -332,7 +345,7 @@ function TextSizeSlider({
         A
       </span>
       <span className="w-20 shrink-0 text-sm text-muted-foreground tabular-nums" aria-hidden>
-        {TEXT_SIZES[value]}
+        {TEXT_SIZES[SIZES[index]]}
       </span>
     </div>
   );
@@ -386,6 +399,13 @@ export function AppearanceSettings() {
   const mode = ((useMounted() && theme) || "system") as Mode;
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
+  // A text size change resizes every card. The chosen ones' rings snap with
+  // them; only picking another card slides a ring over.
+  const [last, setLast] = useState({ appearance, mode, resized: false });
+  if (last.appearance !== appearance || last.mode !== mode) {
+    setLast({ appearance, mode, resized: last.appearance.textSize !== appearance.textSize });
+  }
+  const snap = last.resized;
   const isDefault =
     keys(DEFAULT_APPEARANCE).every((key) => appearance[key] === DEFAULT_APPEARANCE[key]) && mode === "system";
   const set =
@@ -428,6 +448,7 @@ export function AppearanceSettings() {
                 key={value}
                 group="mode"
                 value={value}
+                snap={snap}
                 checked={mode === value}
                 label={MODES[value].label}
                 description={MODES[value].description}
@@ -443,6 +464,7 @@ export function AppearanceSettings() {
                 key={style}
                 group="style"
                 value={style}
+                snap={snap}
                 checked={appearance.style === style}
                 label={STYLES[style].label}
                 description={STYLES[style].description}
@@ -494,6 +516,7 @@ export function AppearanceSettings() {
                 key={chart}
                 group="chart"
                 value={chart}
+                snap={snap}
                 checked={appearance.chartColor === chart}
                 label={CHART_COLORS[chart].label}
                 preview={
@@ -549,6 +572,7 @@ export function AppearanceSettings() {
                 key={side}
                 group="sidebar"
                 value={side}
+                snap={snap}
                 checked={appearance.sidebarSide === side}
                 label={SIDEBAR_SIDES[side]}
                 preview={<MiniApp surface="var(--background)" panel="var(--muted)" line="var(--border)" side={side} />}

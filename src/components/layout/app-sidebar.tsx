@@ -18,7 +18,7 @@ import {
 import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { ThemeToggleItem } from "@/components/shared/theme-toggle";
 import { ROUTES } from "@/constants/routes";
-import { useAppearance } from "@/lib/appearance-store";
+import { useAppearanceValue } from "@/lib/appearance-store";
 import { confirmLeave } from "@/lib/leave-guard";
 import { LocationSwitcher } from "./location-switcher";
 import { NavSections } from "./nav-links";
@@ -40,7 +40,7 @@ import { useTooltipSide } from "./use-tooltip-side";
  * controls live in the header (AppTopBar), not here.
  */
 export function AppSidebar() {
-  const { sidebarSide } = useAppearance();
+  const sidebarSide = useAppearanceValue("sidebarSide");
   const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const tooltipSide = useTooltipSide();
   const collapsed = state === "collapsed" && !isMobile;

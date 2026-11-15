@@ -15,7 +15,7 @@ import { useCurrentLocation } from "@/features/locations/hooks/use-current-locat
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { SettingsButton } from "@/features/settings/components/settings-button";
-import { useAppearance } from "@/lib/appearance-store";
+import { useAppearanceValue } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
 import { HeaderAccountMenu } from "./header-account-menu";
 import { useActiveNav } from "./use-active-nav";
@@ -35,7 +35,7 @@ const OTHER_PAGES: Record<string, string> = { [ROUTES.account]: "Account" };
  */
 export function AppTopBar() {
   const { trail, pathname } = useActiveNav();
-  const { sidebarSide } = useAppearance();
+  const sidebarSide = useAppearanceValue("sidebarSide");
   const { current, multiple } = useCurrentLocation();
 
   const crumbs = trail

@@ -27,6 +27,8 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { motion } from "motion/react";
+import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { formatPesoCompact } from "@/features/analytics/lib/format";
 import { useMe } from "@/features/auth/hooks/use-me";
@@ -232,30 +234,46 @@ export function BusinessReportsView() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+          {/* Only the open report says what it covers; the rest are just their names (the
+              description is their tooltip). The others slide to make room (transform only). */}
           <nav aria-label="Reports" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-            {reports.map((r) => (
-              <Item
-                key={r.id}
-                size="sm"
-                variant={r.id === report ? "muted" : "outline"}
-                aria-current={r.id === report ? "page" : undefined}
-                className={cn("text-left", r.id === report && "border-ring")}
-                render={
-                  <button
-                    type="button"
-                    onClick={() => update({ report: r.id === "sales" ? null : r.id }, { push: true })}
-                  />
-                }
-              >
-                <ItemMedia variant="icon" className="hidden sm:flex">
-                  <r.icon />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>{r.label}</ItemTitle>
-                  <ItemDescription className="hidden sm:block">{r.description}</ItemDescription>
-                </ItemContent>
-              </Item>
-            ))}
+            {reports.map((r) => {
+              const open = r.id === report;
+              return (
+                <motion.div key={r.id} layout="position" transition={SPRING} className="flex">
+                  <Item
+                    size="sm"
+                    variant={open ? "muted" : "outline"}
+                    aria-current={open ? "page" : undefined}
+                    title={open ? undefined : r.description}
+                    className={cn("w-full text-left", open && "border-ring")}
+                    render={
+                      <button
+                        type="button"
+                        onClick={() => update({ report: r.id === "sales" ? null : r.id }, { push: true })}
+                      />
+                    }
+                  >
+                    <ItemMedia variant="icon" className="hidden sm:flex">
+                      <r.icon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{r.label}</ItemTitle>
+                      {open && (
+                        <motion.span
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: DURATION.base, ease: EASE }}
+                          className="hidden sm:block"
+                        >
+                          <ItemDescription>{r.description}</ItemDescription>
+                        </motion.span>
+                      )}
+                    </ItemContent>
+                  </Item>
+                </motion.div>
+              );
+            })}
           </nav>
 
           <div className="flex min-w-0 flex-col gap-4">
