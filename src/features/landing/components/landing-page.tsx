@@ -3,6 +3,7 @@ import { AccessibilitySection } from "./accessibility-section";
 import { BusinessBenefits } from "./business-benefits";
 import { CustomizePanel } from "./customize-panel";
 import { FeatureBento } from "./feature-bento";
+import { FinalCta } from "./final-cta";
 import { STRIPES } from "./landing-frame";
 import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
@@ -42,6 +43,7 @@ export function LandingPage() {
           <FeatureBento />
           <AccessibilitySection />
           <WhoSection />
+          <FinalCta />
         </main>
         {/* On a page shorter than the screen, the column runs on down to the footer. */}
         <div aria-hidden className="mx-auto w-full max-w-[1200px] flex-1 bg-background min-[1200px]:border-x" />

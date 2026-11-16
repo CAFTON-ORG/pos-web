@@ -13,12 +13,21 @@ import { cn } from "@/lib/utils";
  * knows about the session, so the page itself renders on the server and a
  * signed-in visitor is never bounced through a redirect.
  */
-export function SessionCta({ size = "default", className }: { size?: "default" | "lg"; className?: string }) {
+export function SessionCta({
+  size = "default",
+  variant = "default",
+  className,
+}: {
+  size?: "default" | "lg";
+  variant?: "default" | "outline";
+  className?: string;
+}) {
   const { data: session } = useSession();
   const signedIn = !!session;
   return (
     <Button
       size={size}
+      variant={variant}
       nativeButton={false}
       render={<Link href={signedIn ? ROUTES.dashboard : ROUTES.login} />}
       className={cn(size === "lg" && "h-11 px-5 text-base", className)}
