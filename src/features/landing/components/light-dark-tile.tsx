@@ -4,63 +4,82 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowUpRight, ChevronsLeftRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAppearance } from "@/lib/appearance-store";
+import { Progress } from "@/components/ui/progress";
+import type { ChartColor, Theme } from "@/lib/appearance";
 import { cn } from "@/lib/utils";
 
-const HOURS = [
-  { hour: "7 AM", value: 34 },
-  { hour: "8 AM", value: 72 },
-  { hour: "9 AM", value: 58 },
-  { hour: "10 AM", value: 41 },
-  { hour: "11 AM", value: 63 },
-  { hour: "12 PM", value: 96 },
-  { hour: "1 PM", value: 80 },
+/** Today's sales by category: five bars, one per chart color. */
+const CATEGORIES = [
+  { label: "Coffee", value: 92 },
+  { label: "Meals", value: 46 },
+  { label: "Non-coffee", value: 38 },
+  { label: "Pastries", value: 64 },
+  { label: "Add-ons", value: 22 },
 ];
 
-/** One mini dashboard card, drawn in whichever mode the element around it sets. */
+/**
+ * One mini dashboard card, drawn in whichever mode the element around it sets.
+ * The theme shows where the app uses it: the main button, the badge and the
+ * progress bar (and the divider's line); the bars are the chart colors.
+ */
 function Scene() {
   return (
-    <div className="flex h-full flex-col gap-4 bg-background p-5 text-foreground">
+    // Room at the bottom for the Light and Dark labels.
+    <div className="flex h-full flex-col gap-3 bg-background p-4 pb-11 text-foreground">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">Today&apos;s sales</span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            Today&apos;s sales
+            <Badge>Example</Badge>
+          </span>
           <span className="text-2xl font-semibold tracking-tight tabular-nums">₱18,240.00</span>
           <span className="flex items-center gap-1 text-sm text-success">
             <ArrowUpRight className="size-4" />
             12% on yesterday
           </span>
         </div>
-        <Badge variant="secondary">Example</Badge>
-      </div>
-      <div className="flex min-h-0 flex-1 items-end gap-2 rounded-xl border bg-card p-3">
-        {HOURS.map(({ hour, value }) => (
-          <span key={hour} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-            <span className="w-full rounded-t-md bg-chart-1" style={{ height: `${value}%` }} />
-            <span className="hidden text-[10px] text-muted-foreground sm:block">{hour}</span>
-          </span>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <Button size="sm" tabIndex={-1}>
+        <Button size="sm" tabIndex={-1} className="shrink-0">
           New sale
         </Button>
-        <Button size="sm" variant="outline" tabIndex={-1}>
-          View sales
-        </Button>
+      </div>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="shrink-0">Daily goal</span>
+        <Progress value={76} aria-label="Daily goal (example)" className="flex-1" />
+        <span className="shrink-0 font-medium text-foreground tabular-nums">76%</span>
+      </div>
+      <div className="flex min-h-0 flex-1 items-end gap-2 rounded-xl border bg-card p-3">
+        {CATEGORIES.map(({ label, value }, i) => (
+          <span key={label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+            <span
+              className="w-full rounded-t-md transition-colors"
+              style={{ height: `${value}%`, background: `var(--chart-${i + 1})` }}
+            />
+            <span className="hidden w-full truncate text-center text-[10px] text-muted-foreground sm:block">
+              {label}
+            </span>
+          </span>
+        ))}
       </div>
     </div>
   );
 }
 
 /**
- * Light and dark side by side (#141): the same screen twice, light under dark,
- * with the dark one uncovered from the divider rightwards. Drag the divider,
- * or use the arrow keys on it. Both halves use the page's theme and chart
- * colors (the `.light` and `.dark` scopes in globals.css), whatever mode the
- * page itself is in.
+ * Light and dark side by side (#141, #154): the same screen twice, light
+ * under dark, with the dark one uncovered from the divider rightwards. Drag
+ * the divider, or use the arrow keys on it. Both halves are drawn in the
+ * theme and chart colors given (the `.light` and `.dark` scopes in
+ * globals.css), whatever mode the page itself is in.
  */
-export function LightDarkTile() {
-  const { theme, chartColor } = useAppearance();
+export function LightDarkTile({
+  theme,
+  chartColor,
+  className,
+}: {
+  theme: Theme;
+  chartColor: ChartColor;
+  className?: string;
+}) {
   const [split, setSplit] = useState(50);
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -98,7 +117,7 @@ export function LightDarkTile() {
       onPointerMove={onPointerMove}
       onPointerUp={() => (dragging.current = false)}
       onPointerCancel={() => (dragging.current = false)}
-      className="relative h-72 cursor-ew-resize touch-none overflow-hidden rounded-2xl border select-none"
+      className={cn("relative h-64 cursor-ew-resize touch-none overflow-hidden rounded-2xl border select-none", className)}
     >
       <div aria-hidden className="light absolute inset-0" data-accent={theme} data-chart={chartColor}>
         <Scene />

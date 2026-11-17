@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -16,7 +15,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
-import { ThemeToggleItem } from "@/components/shared/theme-toggle";
 import { ROUTES } from "@/constants/routes";
 import { useAppearanceValue } from "@/lib/appearance-store";
 import { confirmLeave } from "@/lib/leave-guard";
@@ -120,11 +118,6 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          <ThemeToggleItem />
-        </SidebarMenu>
-      </SidebarFooter>
     </Sidebar>
   );
 }

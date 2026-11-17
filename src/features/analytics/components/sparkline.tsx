@@ -10,7 +10,11 @@ const PAD = 2;
 
 /** A tiny trend line for a stat tile: no axes, just the shape. It draws
  * itself left to right, and redraws when the numbers change. Decorative: the
- * tile's number is the value; the trend chart has the details. */
+ * tile's number is the value; the trend chart has the details.
+ *
+ * It starts from the same state on the server and in the browser (the server
+ * can't know the device's motion setting); with reduced motion the drawing
+ * just takes no time. */
 export function Sparkline({ values, className }: { values: number[]; className?: string }) {
   const reduce = useReducedMotion();
   if (values.length < 2) return null;
@@ -32,9 +36,9 @@ export function Sparkline({ values, className }: { values: number[]; className?:
         key={`area-${area}`}
         d={area}
         className="fill-chart-1/10"
-        initial={reduce ? false : { opacity: 0 }}
+        initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.5, duration: 0.5 }}
+        transition={reduce ? { duration: 0 } : { delay: 0.5, duration: 0.5 }}
       />
       <motion.path
         key={`line-${line}`}
@@ -44,9 +48,9 @@ export function Sparkline({ values, className }: { values: number[]; className?:
         strokeLinecap="round"
         strokeLinejoin="round"
         className="stroke-chart-1"
-        initial={reduce ? false : { pathLength: 0 }}
+        initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+        transition={reduce ? { duration: 0 } : { duration: 0.9, ease: EASE, delay: 0.15 }}
       />
     </svg>
   );

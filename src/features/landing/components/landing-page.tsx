@@ -1,9 +1,11 @@
 import { cn } from "@/lib/utils";
-import { AccessibilitySection } from "./accessibility-section";
 import { BusinessBenefits } from "./business-benefits";
+import { CapabilitiesStrip } from "./capabilities-strip";
+import { CustomizationSection } from "./customization-section";
 import { CustomizePanel } from "./customize-panel";
-import { FeatureBento } from "./feature-bento";
+import { FaqSection } from "./faq-section";
 import { FinalCta } from "./final-cta";
+import { HowItWorks } from "./how-it-works";
 import { STRIPES } from "./landing-frame";
 import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
@@ -14,20 +16,24 @@ import { WhoSection } from "./who-section";
 import { WorkflowSection } from "./workflow-section";
 
 /**
- * The public home page at `/` (#136), laid out like tailwindcss.com: a quiet
- * header, then full-width rows framed by hairlines around one centred column,
- * with diagonal stripes in the gutters. Everyone sees it, signed in or not;
- * only the header's main button changes. Rendered on the server: the mode
- * switch, the Customize panel and the demos are the only client parts.
+ * The public home page at `/` (#136, #145), laid out like tailwindcss.com: a
+ * quiet header, then full-width rows framed by hairlines around one centred
+ * column, with diagonal stripes in the gutters. Everyone sees it, signed in
+ * or not; only the account action changes. Rendered on the server: the
+ * header, the demos and the Customize panel are the client parts.
  *
- * Top to bottom: hero (#138), the Register in its device frame (#138, #140),
- * the feature bento (#143, with the light/dark tile from #141), the
- * accessibility try-on (#142), who it's for (#144).
+ * One story, top to bottom: what it is (hero, #148), what it runs (#149),
+ * try it (the Register, #150), how it works (#153), the whole flow of stock
+ * (#151), make it yours (#154), who it's for (#155), the facts (#156),
+ * questions (#158), then the next step (#152).
+ *
+ * `data-landing` turns on smooth scrolling to sections (globals.css), unless
+ * motion is reduced.
  */
 export function LandingPage() {
   return (
     <LandingMotion>
-      <div className={cn("flex min-h-svh flex-col", STRIPES)}>
+      <div data-landing className={cn("flex min-h-svh flex-col", STRIPES)}>
         <a
           href="#main"
           className="sr-only z-50 rounded-lg bg-background px-4 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -39,10 +45,12 @@ export function LandingPage() {
           <LandingHero />
           <BusinessBenefits />
           <RegisterSection />
+          <HowItWorks />
           <WorkflowSection />
-          <FeatureBento />
-          <AccessibilitySection />
+          <CustomizationSection />
           <WhoSection />
+          <CapabilitiesStrip />
+          <FaqSection />
           <FinalCta />
         </main>
         {/* On a page shorter than the screen, the column runs on down to the footer. */}

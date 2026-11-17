@@ -34,6 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // Smooth in-page scrolling on the landing page (globals.css); Next keeps route changes instant.
+      data-scroll-behavior="smooth"
       // next-themes and the appearance script set attributes here before React hydrates.
       suppressHydrationWarning
       {...Object.fromEntries(

@@ -24,7 +24,7 @@ import {
   type Font,
   type TextSize,
 } from "@/lib/appearance";
-import { resetAppearance, setAppearance, useAppearance } from "@/lib/appearance-store";
+import { resetAppearance, setAppearance, useAppearance, useAppearanceValue } from "@/lib/appearance-store";
 import { SPRING } from "@/lib/motion";
 import { useStaticModals } from "@/lib/modal-frame";
 import { cn } from "@/lib/utils";
@@ -351,20 +351,29 @@ function TextSizeSlider({
   );
 }
 
-/** One setting: its name and what it's for on the left, its options on the right (stacked when narrow). */
+/**
+ * One setting: its name and what it's for on the left, its options on the
+ * right (stacked when narrow). `setting` marks it for the landing page's
+ * Customize panel, which opens at a setting (#157).
+ */
 function Row({
   id,
+  setting,
   label,
   description,
   children,
 }: {
   id: string;
+  setting: string;
   label: string;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-3 border-t py-5 first:border-t-0 first:pt-0 @2xl/appearance:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl/appearance:gap-8">
+    <div
+      data-setting={setting}
+      className="grid scroll-mt-4 gap-3 border-t py-5 first:border-t-0 first:pt-0 @2xl/appearance:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl/appearance:gap-8"
+    >
       <div className="flex flex-col gap-0.5">
         <span id={id} className="text-sm font-medium">
           {label}
@@ -385,33 +394,225 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/**
- * How the whole app looks on this device (Settings → Appearance, #134). Every
- * option is shown, as a preview card, a swatch or a button, so nothing has to
- * be opened to be seen (fonts excepted). Each is a design token
- * (lib/appearance.ts → globals.css): a pick applies at once to every page,
- * here and in the device's other open tabs, so the app around this is the
- * live preview. Receipts keep their own look.
- */
-export function AppearanceSettings() {
-  const appearance = useAppearance();
-  const { theme, setTheme: setMode } = useTheme();
+/* ---------- The settings, one by one: the app's panel below shows them all, the landing page's Customize groups them its own way. ---------- */
+
+const set =
+  <K extends keyof Appearance>(key: K) =>
+  (value: string) =>
+    setAppearance({ [key]: value as Appearance[K] });
+
+/** Light, dark or system (next-themes). "system" until mounted, so the first render matches the server. */
+function useMode() {
+  const { theme, setTheme } = useTheme();
   const mode = ((useMounted() && theme) || "system") as Mode;
-  const ids = useId();
-  const id = (name: string) => `${ids}-${name}`;
-  // A text size change resizes every card. The chosen ones' rings snap with
-  // them; only picking another card slides a ring over.
+  return [mode, setTheme] as const;
+}
+
+/**
+ * A text size change resizes every card. The chosen ones' rings snap with
+ * them; only picking another card slides a ring over.
+ */
+function useSnap() {
+  const appearance = useAppearance();
+  const [mode] = useMode();
   const [last, setLast] = useState({ appearance, mode, resized: false });
   if (last.appearance !== appearance || last.mode !== mode) {
     setLast({ appearance, mode, resized: last.appearance.textSize !== appearance.textSize });
   }
-  const snap = last.resized;
+  return last.resized;
+}
+
+export function ModeSetting() {
+  const [mode, setMode] = useMode();
+  const snap = useSnap();
+  const id = useId();
+  return (
+    <Row id={id} setting="mode" label="Mode" description="Light, dark, or whatever the device is set to.">
+      <ChoiceCards name="mode" labelledBy={id} value={mode} onChange={setMode}>
+        {keys(MODES).map((value) => (
+          <ChoiceCard
+            key={value}
+            group="mode"
+            value={value}
+            snap={snap}
+            checked={mode === value}
+            label={MODES[value].label}
+            description={MODES[value].description}
+            preview={<ModePreview mode={value} />}
+          />
+        ))}
+      </ChoiceCards>
+    </Row>
+  );
+}
+
+export function StyleSetting() {
+  const { style } = useAppearance();
+  const snap = useSnap();
+  const id = useId();
+  return (
+    <Row id={id} setting="style" label="Style" description="Corners, spacing and density across the app.">
+      <ChoiceCards name="style" labelledBy={id} value={style} onChange={set("style")}>
+        {keys(STYLES).map((value) => (
+          <ChoiceCard
+            key={value}
+            group="style"
+            value={value}
+            snap={snap}
+            checked={style === value}
+            label={STYLES[value].label}
+            description={STYLES[value].description}
+            preview={<StylePreview radius={STYLES[value].radius} />}
+          />
+        ))}
+      </ChoiceCards>
+    </Row>
+  );
+}
+
+export function BaseColorSetting() {
+  const { baseColor } = useAppearance();
+  const id = useId();
+  return (
+    <Row
+      id={id}
+      setting="base"
+      label="Base colour"
+      description="The grays behind everything: backgrounds, borders, text."
+    >
+      <Swatches
+        name="baseColor"
+        labelledBy={id}
+        value={baseColor}
+        onChange={set("baseColor")}
+        options={keys(BASE_COLORS).map((base) => ({
+          value: base,
+          label: BASE_COLORS[base].label,
+          color: BASE_COLORS[base].swatch,
+        }))}
+      />
+    </Row>
+  );
+}
+
+export function ThemeSetting() {
+  const appearance = useAppearance();
+  const id = useId();
+  return (
+    <Row id={id} setting="theme" label="Theme" description="The accent: buttons, links and what's selected.">
+      <Swatches
+        name="theme"
+        labelledBy={id}
+        value={appearance.theme}
+        onChange={set("theme")}
+        options={keys(THEMES).map((theme) => ({
+          value: theme,
+          // Default is the base color's own darkest gray.
+          label: theme === "default" ? `Default (${BASE_COLORS[appearance.baseColor].label})` : THEMES[theme].label,
+          color: THEMES[theme].swatch ?? "var(--base-900)",
+          lock: themeLock(theme, appearance.baseColor),
+        }))}
+      />
+    </Row>
+  );
+}
+
+export function ChartColorSetting() {
+  const { chartColor } = useAppearance();
+  const snap = useSnap();
+  const id = useId();
+  return (
+    <Row id={id} setting="chart" label="Chart colours" description="The five colours charts and reports draw with.">
+      <ChoiceCards name="chartColor" labelledBy={id} value={chartColor} onChange={set("chartColor")}>
+        {keys(CHART_COLORS).map((chart) => (
+          <ChoiceCard
+            key={chart}
+            group="chart"
+            value={chart}
+            snap={snap}
+            checked={chartColor === chart}
+            label={CHART_COLORS[chart].label}
+            preview={
+              <ChartPreview
+                // The chosen one shows the live tokens (right for dark mode too).
+                colors={
+                  chart === chartColor ? [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`) : CHART_COLORS[chart].swatches
+                }
+              />
+            }
+          />
+        ))}
+      </ChoiceCards>
+    </Row>
+  );
+}
+
+export function HeadingFontSetting() {
+  const { headingFont } = useAppearance();
+  const id = useId();
+  return (
+    <Row id={id} setting="fonts" label="Heading font" description="Page titles and headings.">
+      <FontSelect id={`${id}-select`} value={headingFont} onChange={set("headingFont")} />
+    </Row>
+  );
+}
+
+export function BodyFontSetting() {
+  const { bodyFont } = useAppearance();
+  const id = useId();
+  return (
+    <Row id={id} setting="body-font" label="Body font" description="Everything else: lists, forms, buttons.">
+      <FontSelect id={`${id}-select`} value={bodyFont} onChange={set("bodyFont")} />
+    </Row>
+  );
+}
+
+export function TextSizeSetting() {
+  const textSize = useAppearanceValue("textSize");
+  const id = useId();
+  return (
+    <Row
+      id={id}
+      setting="text-size"
+      label="Text size"
+      description={
+        textSize === "lg" || textSize === "xl" ? "Buttons grow too: easier to tap." : "Larger text makes buttons bigger too."
+      }
+    >
+      <TextSizeSlider labelledBy={id} value={textSize} onChange={set("textSize")} />
+    </Row>
+  );
+}
+
+export function SidebarSetting() {
+  const { sidebarSide } = useAppearance();
+  const snap = useSnap();
+  const id = useId();
+  return (
+    <Row id={id} setting="sidebar" label="Sidebar side" description="Where the menu sits. On phones it opens from this side.">
+      <ChoiceCards name="sidebarSide" labelledBy={id} value={sidebarSide} onChange={set("sidebarSide")}>
+        {keys(SIDEBAR_SIDES).map((side) => (
+          <ChoiceCard
+            key={side}
+            group="sidebar"
+            value={side}
+            snap={snap}
+            checked={sidebarSide === side}
+            label={SIDEBAR_SIDES[side]}
+            preview={<MiniApp surface="var(--background)" panel="var(--muted)" line="var(--border)" side={side} />}
+          />
+        ))}
+      </ChoiceCards>
+    </Row>
+  );
+}
+
+/** Back to how the app looks out of the box, with an Undo. Off while nothing has been changed. */
+export function ResetAppearanceButton({ className }: { className?: string }) {
+  const appearance = useAppearance();
+  const [mode, setMode] = useMode();
   const isDefault =
     keys(DEFAULT_APPEARANCE).every((key) => appearance[key] === DEFAULT_APPEARANCE[key]) && mode === "system";
-  const set =
-    <K extends keyof Appearance>(key: K) =>
-    (value: string) =>
-      setAppearance({ [key]: value as Appearance[K] });
 
   function reset() {
     const before = { appearance, mode };
@@ -429,157 +630,56 @@ export function AppearanceSettings() {
   }
 
   return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={cn("pointer-coarse:h-10", className)}
+      disabled={isDefault}
+      onClick={reset}
+    >
+      <RotateCcw data-icon="inline-start" />
+      Reset to defaults
+    </Button>
+  );
+}
+
+/**
+ * How the whole app looks on this device (Settings → Appearance, #134). Every
+ * option is shown, as a preview card, a swatch or a button, so nothing has to
+ * be opened to be seen (fonts excepted). Each is a design token
+ * (lib/appearance.ts → globals.css): a pick applies at once to every page,
+ * here and in the device's other open tabs, so the app around this is the
+ * live preview. Receipts keep their own look.
+ */
+export function AppearanceSettings() {
+  return (
     <div className="@container/appearance flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-md text-sm text-muted-foreground">
           The look of the whole app on this device. Changes apply straight away; receipts always print the same.
         </p>
-        <Button variant="outline" size="sm" className="pointer-coarse:h-10" disabled={isDefault} onClick={reset}>
-          <RotateCcw data-icon="inline-start" />
-          Reset to defaults
-        </Button>
+        <ResetAppearanceButton />
       </div>
 
       <Group title="Look">
-        <Row id={id("mode")} label="Mode" description="Light, dark, or whatever the device is set to.">
-          <ChoiceCards name="mode" labelledBy={id("mode")} value={mode} onChange={setMode}>
-            {keys(MODES).map((value) => (
-              <ChoiceCard
-                key={value}
-                group="mode"
-                value={value}
-                snap={snap}
-                checked={mode === value}
-                label={MODES[value].label}
-                description={MODES[value].description}
-                preview={<ModePreview mode={value} />}
-              />
-            ))}
-          </ChoiceCards>
-        </Row>
-        <Row id={id("style")} label="Style" description="Corners, spacing and density across the app.">
-          <ChoiceCards name="style" labelledBy={id("style")} value={appearance.style} onChange={set("style")}>
-            {keys(STYLES).map((style) => (
-              <ChoiceCard
-                key={style}
-                group="style"
-                value={style}
-                snap={snap}
-                checked={appearance.style === style}
-                label={STYLES[style].label}
-                description={STYLES[style].description}
-                preview={<StylePreview radius={STYLES[style].radius} />}
-              />
-            ))}
-          </ChoiceCards>
-        </Row>
+        <ModeSetting />
+        <StyleSetting />
       </Group>
 
       <Group title="Colour">
-        <Row id={id("base")} label="Base colour" description="The grays behind everything: backgrounds, borders, text.">
-          <Swatches
-            name="baseColor"
-            labelledBy={id("base")}
-            value={appearance.baseColor}
-            onChange={set("baseColor")}
-            options={keys(BASE_COLORS).map((base) => ({
-              value: base,
-              label: BASE_COLORS[base].label,
-              color: BASE_COLORS[base].swatch,
-            }))}
-          />
-        </Row>
-        <Row id={id("theme")} label="Theme" description="The accent: buttons, links and what's selected.">
-          <Swatches
-            name="theme"
-            labelledBy={id("theme")}
-            value={appearance.theme}
-            onChange={set("theme")}
-            options={keys(THEMES).map((theme) => ({
-              value: theme,
-              // Default is the base color's own darkest gray.
-              label: theme === "default" ? `Default (${BASE_COLORS[appearance.baseColor].label})` : THEMES[theme].label,
-              color: THEMES[theme].swatch ?? "var(--base-900)",
-              lock: themeLock(theme, appearance.baseColor),
-            }))}
-          />
-        </Row>
-        <Row id={id("chart")} label="Chart colours" description="The five colours charts and reports draw with.">
-          <ChoiceCards
-            name="chartColor"
-            labelledBy={id("chart")}
-            value={appearance.chartColor}
-            onChange={set("chartColor")}
-          >
-            {keys(CHART_COLORS).map((chart) => (
-              <ChoiceCard
-                key={chart}
-                group="chart"
-                value={chart}
-                snap={snap}
-                checked={appearance.chartColor === chart}
-                label={CHART_COLORS[chart].label}
-                preview={
-                  <ChartPreview
-                    // The chosen one shows the live tokens (right for dark mode too).
-                    colors={
-                      chart === appearance.chartColor
-                        ? [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`)
-                        : CHART_COLORS[chart].swatches
-                    }
-                  />
-                }
-              />
-            ))}
-          </ChoiceCards>
-        </Row>
+        <BaseColorSetting />
+        <ThemeSetting />
+        <ChartColorSetting />
       </Group>
 
       <Group title="Text">
-        <Row id={id("heading")} label="Heading font" description="Page titles and headings.">
-          <FontSelect id={id("heading-select")} value={appearance.headingFont} onChange={set("headingFont")} />
-        </Row>
-        <Row id={id("body")} label="Body font" description="Everything else: lists, forms, buttons.">
-          <FontSelect id={id("body-select")} value={appearance.bodyFont} onChange={set("bodyFont")} />
-        </Row>
-        <Row
-          id={id("size")}
-          label="Text size"
-          description={
-            appearance.textSize === "lg" || appearance.textSize === "xl"
-              ? "Buttons grow too: easier to tap."
-              : "Larger text makes buttons bigger too."
-          }
-        >
-          <TextSizeSlider labelledBy={id("size")} value={appearance.textSize} onChange={set("textSize")} />
-        </Row>
+        <HeadingFontSetting />
+        <BodyFontSetting />
+        <TextSizeSetting />
       </Group>
 
       <Group title="Layout">
-        <Row
-          id={id("sidebar")}
-          label="Sidebar side"
-          description="Where the menu sits. On phones it opens from this side."
-        >
-          <ChoiceCards
-            name="sidebarSide"
-            labelledBy={id("sidebar")}
-            value={appearance.sidebarSide}
-            onChange={set("sidebarSide")}
-          >
-            {keys(SIDEBAR_SIDES).map((side) => (
-              <ChoiceCard
-                key={side}
-                group="sidebar"
-                value={side}
-                snap={snap}
-                checked={appearance.sidebarSide === side}
-                label={SIDEBAR_SIDES[side]}
-                preview={<MiniApp surface="var(--background)" panel="var(--muted)" line="var(--border)" side={side} />}
-              />
-            ))}
-          </ChoiceCards>
-        </Row>
+        <SidebarSetting />
       </Group>
     </div>
   );

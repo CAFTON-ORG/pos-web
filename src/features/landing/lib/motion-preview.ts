@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * The accessibility try-on's "Preview reduced motion" (#142): while it's on,
+ * "Preview reduced motion" (#142; in the accessibility card and the Customize
+ * panel since #154 / #157): while it's on,
  * the landing page moves as it would with the device's reduced-motion setting
  * on. Motion components read it through `LandingMotion`, the mode switch
  * checks it before wiping, and CSS transitions stop through `data-motion` on

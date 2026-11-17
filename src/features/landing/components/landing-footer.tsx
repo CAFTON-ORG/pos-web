@@ -1,44 +1,38 @@
-import Link from "next/link";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
-import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { COLUMN, GUTTER } from "./landing-frame";
+import { SessionLink } from "./session-cta";
 
 const LINK = "rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 /**
- * Only places a visitor can actually go: sections of this page, and the
- * sign-in pages. No links into the app, which a signed-out visitor can't
- * open. A Resources column (FAQ) joins when the FAQ exists (#158), and Get
- * started when there's a sign-up (#145).
+ * Only places a visitor can actually go: sections of this page, and Sign in
+ * (Open dashboard when signed in). No links into the app, which a signed-out
+ * visitor can't open; Get started joins Account when there's a sign-up (#145).
  */
-const COLUMNS: { title: string; links: { label: string; href: string; page?: boolean }[] }[] = [
+const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
       { label: "Features", href: "#features" },
       { label: "Register demo", href: "#register" },
-      { label: "From order to sale", href: "#workflow" },
+      { label: "How it works", href: "#how" },
       { label: "Customization", href: "#customization" },
-      { label: "Who it's for", href: "#who" },
     ],
   },
   {
-    title: "Account",
-    links: [
-      { label: "Sign in", href: ROUTES.login, page: true },
-      { label: "Forgot password", href: ROUTES.forgotPassword, page: true },
-    ],
+    title: "Resources",
+    links: [{ label: "FAQ", href: "#faq" }],
   },
 ];
 
-/** The landing page's footer (#137, #152): the brand, the page's sections, the account pages, the copyright line. */
+/** The landing page's footer (#137, #152): the brand, the page's sections, the FAQ, the account action, the copyright line. */
 export function LandingFooter() {
   return (
     <footer className="border-b">
       <div className={cn("mx-auto flex flex-col gap-10 bg-background py-[48px] min-[1200px]:border-x", COLUMN, GUTTER)}>
-        <div className="grid gap-10 sm:grid-cols-[2fr_1fr_1fr]">
-          <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
             <CaftonLogo size={28} withWordmark />
             <p className="max-w-xs text-sm text-muted-foreground">
               Checkout, stock, purchasing and the day&apos;s numbers in one place, for everyone on shift.
@@ -50,20 +44,22 @@ export function LandingFooter() {
               <ul className="flex flex-col gap-2">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    {link.page ? (
-                      <Link href={link.href} className={LINK}>
-                        {link.label}
-                      </Link>
-                    ) : (
-                      <a href={link.href} className={LINK}>
-                        {link.label}
-                      </a>
-                    )}
+                    <a href={link.href} className={LINK}>
+                      {link.label}
+                    </a>
                   </li>
                 ))}
               </ul>
             </nav>
           ))}
+          <nav aria-label="Account" className="flex flex-col gap-3">
+            <h2 className="text-sm font-medium">Account</h2>
+            <ul className="flex flex-col gap-2">
+              <li>
+                <SessionLink className={LINK} />
+              </li>
+            </ul>
+          </nav>
         </div>
         <p className="border-t pt-6 text-xs text-muted-foreground">
           © {new Date().getFullYear()} Cafton · Point of sale

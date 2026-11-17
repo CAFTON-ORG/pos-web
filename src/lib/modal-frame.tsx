@@ -111,7 +111,7 @@ export function useModalFrameState(): ModalFrame {
  * stops short of both.
  */
 export const FRAMED_BODY =
-  "scrollbar-slim relative min-h-0 flex-1 overflow-y-auto overscroll-contain " +
+  "relative min-h-0 flex-1 overflow-y-auto overscroll-contain " +
   "mt-[calc(var(--modal-head,0px)*-1)] mb-[calc(var(--modal-foot,0px)*-1)] " +
   "pt-[max(1.5rem,calc(var(--modal-head,0px)+0.25rem))] pb-[max(1.5rem,calc(var(--modal-foot,0px)+0.5rem))] " +
   "[--scrollbar-inset-top:max(12px,var(--modal-head,0px))] [--scrollbar-inset-bottom:max(12px,var(--modal-foot,0px))]";

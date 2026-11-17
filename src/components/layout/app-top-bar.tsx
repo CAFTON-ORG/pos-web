@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ModeSwitch } from "@/components/shared/mode-switch";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentLocation } from "@/features/locations/hooks/use-current-location";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -28,7 +29,8 @@ const OTHER_PAGES: Record<string, string> = { [ROUTES.account]: "Account" };
  * sidebar), the same on every module. Left: where you are (the module group or
  * section, then the page, from the same nav config as the sidebar) and, with
  * several locations, which one this device works at. Right: search across the
- * app, notifications, and your account. On phones it also holds the button
+ * app, notifications, light/dark (the same switch as the landing and sign-in
+ * pages), settings and your account. On phones it also holds the button
  * that opens the sidebar drawer, on the sidebar's side.
  *
  * Sticky at `--app-header-height`; things that stick inside pages sit below it.
@@ -89,6 +91,7 @@ export function AppTopBar() {
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <GlobalSearch />
         <NotificationBell />
+        <ModeSwitch className="mx-1" />
         <SettingsButton />
         <HeaderAccountMenu />
       </div>
