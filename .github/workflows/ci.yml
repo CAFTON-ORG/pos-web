@@ -1,0 +1,62 @@
+# Checks every PR and every push to main. Render deploys main only after these
+# pass (Auto-Deploy: "After CI Checks Pass"), so a broken build fails here,
+# not in a deploy.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same PR or branch cancels the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      # Version from package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      # next typegen writes next-env.d.ts and the route types (both gitignored)
+      # that tsc needs on a fresh checkout.
+      - run: pnpm typecheck
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The same Dockerfile Render builds. Not pushed anywhere: Render builds
+      # its own image from the repo. The client ID is a placeholder; only
+      # Render's build has the real one.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: |
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=ci-placeholder
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
