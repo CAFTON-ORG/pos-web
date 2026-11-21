@@ -249,6 +249,7 @@ export function SalesReturnsView() {
                         variant="link"
                         size="sm"
                         className="h-auto px-0 tabular-nums"
+                        nativeButton={false}
                         render={<a href={hrefWith({ sale: r.sale.id })} />}
                         onClick={(event) => {
                           event.preventDefault();

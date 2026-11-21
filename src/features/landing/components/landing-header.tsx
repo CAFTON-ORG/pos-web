@@ -18,8 +18,8 @@ import { SessionCta } from "./session-cta";
 
 /** The sections the header links to, in page order (#147). */
 const SECTIONS = [
-  { id: "register", label: "Product" },
   { id: "features", label: "Features" },
+  { id: "register", label: "Product" },
   { id: "how", label: "How it works" },
   { id: "who", label: "Who it's for" },
   { id: "faq", label: "FAQ" },

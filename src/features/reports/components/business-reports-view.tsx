@@ -307,7 +307,14 @@ function SeeMore({ links }: { links: { href: string; label: string }[] }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1">
       {links.map((l) => (
-        <Button key={l.href} variant="link" size="sm" className="h-auto px-0" render={<Link href={l.href} />}>
+        <Button
+          key={l.href}
+          variant="link"
+          size="sm"
+          className="h-auto px-0"
+          nativeButton={false}
+          render={<Link href={l.href} />}
+        >
           {l.label}
           <ArrowRight data-icon="inline-end" />
         </Button>
