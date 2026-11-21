@@ -15,7 +15,7 @@ import { initialSidebarOpen } from "@/components/layout/sidebar-state";
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { SettingsModal } from "@/features/settings/components/settings-modal";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { useAppearance } from "@/lib/appearance-store";
+import { useAppearanceValue } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, isLoading: isSessionLoading } = useSession();
   const { isLoading: isMeLoading } = useMe();
-  const { sidebarSide } = useAppearance();
+  const sidebarSide = useAppearanceValue("sidebarSide");
   // Read once on the client (the provider only mounts after sign-in is known, never on the server).
   const [sidebarDefaultOpen] = useState(initialSidebarOpen);
   // The Register in full-screen mode has the whole screen: no side nav. Any other page keeps it.

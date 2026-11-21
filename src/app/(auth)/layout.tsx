@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChartNoAxesColumn, PackageCheck, ScanBarcode } from "lucide-react";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { ModeSwitch } from "@/components/shared/mode-switch";
+import { CustomizeButton, CustomizePanel } from "@/features/landing/components/customize-panel";
 import { ROUTES } from "@/constants/routes";
 
 const HIGHLIGHTS = [
@@ -27,7 +28,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <Link href={ROUTES.home} className="rounded-xl lg:invisible" aria-label="Cafton POS home">
             <CaftonLogo size={32} withWordmark preload />
           </Link>
-          <ThemeToggle />
+          {/* As on the landing page's header: Customize (icon-only on phones) and the mode switch. */}
+          <div className="flex items-center gap-2">
+            <CustomizeButton variant="ghost" labelClassName="max-sm:sr-only" />
+            <ModeSwitch />
+          </div>
         </header>
 
         <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
@@ -38,6 +43,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           © {new Date().getFullYear()} Cafton · Point of sale
         </footer>
       </main>
+      <CustomizePanel />
     </div>
   );
 }

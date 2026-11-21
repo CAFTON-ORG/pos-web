@@ -1,19 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { LandingPage } from "@/features/landing/components/landing-page";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { ROUTES } from "@/constants/routes";
-import { useSession } from "@/features/auth/hooks/use-session";
-import { SplashScreen } from "@/components/shared/splash-screen";
+export const metadata: Metadata = {
+  title: "Cafton POS: point of sale for cafés and small shops",
+  description:
+    "A point-of-sale system for cafés and small shops: manage sales, inventory, purchasing and daily reports in one place.",
+};
 
-export default function RootPage() {
-  const router = useRouter();
-  const { data: session, isLoading } = useSession();
-
-  useEffect(() => {
-    if (isLoading) return;
-    router.replace(session ? ROUTES.dashboard : ROUTES.login);
-  }, [isLoading, session, router]);
-
-  return <SplashScreen />;
+// The public home page (#136). Signed in or not, everyone lands here; the header's button leads on.
+export default function HomePage() {
+  return <LandingPage />;
 }

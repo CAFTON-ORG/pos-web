@@ -64,3 +64,16 @@ function subscribe(listener: () => void) {
 export function useAppearance(): Appearance {
   return useSyncExternalStore(subscribe, read, () => DEFAULT_APPEARANCE);
 }
+
+/**
+ * One setting only: re-renders when that one changes, not on every pick. The
+ * layout reads the sidebar side this way, so a text size change just reflows
+ * it (no re-render, so its animated highlights don't spring after the resize).
+ */
+export function useAppearanceValue<K extends keyof Appearance>(key: K): Appearance[K] {
+  return useSyncExternalStore(
+    subscribe,
+    () => read()[key],
+    () => DEFAULT_APPEARANCE[key],
+  );
+}

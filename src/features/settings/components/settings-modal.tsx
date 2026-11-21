@@ -359,7 +359,7 @@ function SettingsNav({
       aria-label="Settings"
       onKeyDown={onKeyDown}
       className={cn(
-        "scrollbar-slim flex w-full shrink-0 flex-col gap-5 overflow-y-auto border-r bg-muted/50 p-4 sm:w-72",
+        "flex w-full shrink-0 flex-col gap-5 overflow-y-auto border-r bg-muted/50 p-4 sm:w-72",
         className,
       )}
     >

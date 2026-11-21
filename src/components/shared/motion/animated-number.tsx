@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,11 @@ import { cn } from "@/lib/utils";
  * written straight to the DOM each frame, so counting never re-renders React.
  * Screen readers get only the final value. With reduced motion it just shows
  * the value.
+ *
+ * It always renders from 0, so a page rendered on the server matches its
+ * first render in the browser whatever the device's motion setting (the
+ * server can't know it); with reduced motion it jumps to the value before
+ * the first paint.
  */
 export function AnimatedNumber({
   value,
@@ -29,14 +34,14 @@ export function AnimatedNumber({
   const reduce = useReducedMotion();
   const factor = 10 ** decimals;
   const round = (v: number) => Math.round(v * factor) / factor;
-  const current = useMotionValue(reduce ? value : 0);
+  const current = useMotionValue(0);
   const ref = useRef<HTMLSpanElement>(null);
 
   useMotionValueEvent(current, "change", (v) => {
     if (ref.current) ref.current.textContent = format(round(v));
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reduce) {
       current.jump(value);
       return;
