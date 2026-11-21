@@ -11,6 +11,7 @@ coverage
 state
 .git
 .gitignore
+.github
 .agents
 .claude
 .windsurf
