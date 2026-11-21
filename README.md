@@ -12,6 +12,21 @@ pnpm install
 pnpm dev                     # http://localhost:3001
 ```
 
+## Docker image (production)
+
+Production runs the `Dockerfile` (Render, Docker runtime). It builds with `output: "standalone"` and the runtime stage keeps only `.next/standalone` (a minimal `server.js` with the files it needs), `.next/static` and `public`, running as the `node` user on `PORT` (10000 by default).
+
+- **Build time:** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is inlined into the browser bundle, so pass it as a build arg (Render passes the service's env vars as build args). Changing it needs a rebuild, not a restart. `.env*` files never enter the image.
+- **Runtime:** `API_ORIGIN`, the pos-api origin the `/api/*` proxy forwards to. On Render, use pos-api's private-network address.
+- `GET /healthz` returns `200 {"status":"ok"}` without calling pos-api, so an API outage doesn't fail the web app's health check. `/api/health` checks the API through the proxy.
+
+Build it and run it against a local pos-api (from the container, the host is `host.docker.internal`):
+
+```bash
+docker build --build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=<client id> -t pos-web .
+docker run --rm -p 3001:10000 -e API_ORIGIN=http://host.docker.internal:3000 pos-web   # http://localhost:3001
+```
+
 ## How it fits together
 
 - **API proxy.** The browser only calls this app's own `/api/*` routes. [src/app/api/[...path]/route.ts](src/app/api/[...path]/route.ts) forwards them to `API_ORIGIN` on the same path and relays cookies, so the httpOnly refresh cookie is first-party and no CORS is involved.
