@@ -5,6 +5,7 @@ import { LandingRow } from "./landing-frame";
 import { DashboardGlance } from "./previews/dashboard-glance";
 import { PreviewFrame } from "./previews/preview-frame";
 import { RegisterMock } from "./register-mock";
+import { GetStartedCta } from "./session-cta";
 
 /**
  * The first screen (#148). In a few seconds it says what Cafton POS is, what
@@ -40,18 +41,16 @@ export function LandingHero() {
         </p>
         <div className="flex flex-col items-center gap-4">
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" nativeButton={false} render={<a href="#register" />} className="h-11 px-5 text-base">
-              Try the Register
-              <ArrowDown data-icon="inline-end" />
-            </Button>
+            <GetStartedCta size="lg" />
             <Button
               size="lg"
               variant="outline"
               nativeButton={false}
-              render={<a href="#features" />}
+              render={<a href="#register" />}
               className="h-11 px-5 text-base"
             >
-              Explore features
+              Try the Register
+              <ArrowDown data-icon="inline-end" />
             </Button>
           </div>
           <CustomizeLink className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { RotateCcw } from "lucide-react";
@@ -25,8 +24,6 @@ import {
   type TextSize,
 } from "@/lib/appearance";
 import { resetAppearance, setAppearance, useAppearance, useAppearanceValue } from "@/lib/appearance-store";
-import { SPRING } from "@/lib/motion";
-import { useStaticModals } from "@/lib/modal-frame";
 import { cn } from "@/lib/utils";
 
 const MODES = {
@@ -48,7 +45,6 @@ function useMounted() {
 
 const keys = <T extends object>(record: T) => Object.keys(record) as (keyof T & string)[];
 
-const INSTANT = { duration: 0 };
 
 /* ---------- Previews: miniatures drawn from each option's own values (corners, colors) and the theme's tokens. ---------- */
 
@@ -136,35 +132,33 @@ function ChartPreview({ colors }: { colors: readonly string[] }) {
 /**
  * One option as a card: its preview, then its name and what it does. A real
  * radio (shadcn's choice card), so arrow keys move between a group's cards,
- * but it shows no dot: the chosen card just gets the accent border, which
- * slides over from the previous one.
+ * but it shows no dot: the chosen card gets a ring with a gap around it, the
+ * same as the chosen color swatch. No animation.
  */
 function ChoiceCard({
-  group,
   value,
   checked,
   label,
   description,
   preview,
   disabled,
-  snap,
 }: {
-  group: string;
   value: string;
   checked: boolean;
   label: string;
   description?: string;
   preview: ReactNode;
   disabled?: boolean;
-  /** Follow a resize at once (the text size changed) instead of springing after it. */
-  snap?: boolean;
 }) {
   const id = useId();
-  const still = useStaticModals();
   return (
     <FieldLabel
       htmlFor={id}
-      className="relative min-w-0 overflow-hidden has-data-checked:bg-transparent *:data-[slot=field]:p-1.5"
+      className={cn(
+        "relative min-w-0 overflow-hidden has-data-checked:bg-transparent *:data-[slot=field]:p-1.5",
+        // On the card itself, so its own clipping can't hide it.
+        checked && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+      )}
     >
       <Field data-disabled={disabled || undefined} className="gap-1.5">
         <span className="relative block aspect-[16/10] overflow-hidden rounded-xl border bg-muted">
@@ -177,14 +171,6 @@ function ChoiceCard({
           {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
         </span>
       </Field>
-      {checked && (
-        <motion.span
-          layoutId={still ? undefined : `appearance-${group}`}
-          transition={snap ? INSTANT : SPRING}
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-primary"
-        />
-      )}
     </FieldLabel>
   );
 }
@@ -209,7 +195,7 @@ function ChoiceCards({
       aria-labelledby={labelledBy}
       value={value}
       onValueChange={(next) => typeof next === "string" && onChange(next)}
-      className="grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3"
+      className="-m-1 grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3 p-1"
     >
       {children}
     </RadioGroup>
@@ -255,7 +241,7 @@ function Swatches({
             // The swatch's own color, kept when checked; the ring says which is chosen.
             style={{ background: o.color } as CSSProperties}
             // A locked one is dimmed (disabled); the reason is written under the swatches.
-            className="size-8 rounded-full ring-offset-2 ring-offset-background data-checked:ring-2 data-checked:ring-ring pointer-coarse:size-10 [&_[data-slot=radio-group-indicator]]:hidden"
+            className="size-8 rounded-full ring-offset-2 ring-offset-background data-checked:ring-2 data-checked:ring-primary pointer-coarse:size-10 [&_[data-slot=radio-group-indicator]]:hidden"
           />
         ))}
         <span className="ml-1 text-sm text-muted-foreground" aria-live="polite">
@@ -408,23 +394,8 @@ function useMode() {
   return [mode, setTheme] as const;
 }
 
-/**
- * A text size change resizes every card. The chosen ones' rings snap with
- * them; only picking another card slides a ring over.
- */
-function useSnap() {
-  const appearance = useAppearance();
-  const [mode] = useMode();
-  const [last, setLast] = useState({ appearance, mode, resized: false });
-  if (last.appearance !== appearance || last.mode !== mode) {
-    setLast({ appearance, mode, resized: last.appearance.textSize !== appearance.textSize });
-  }
-  return last.resized;
-}
-
 export function ModeSetting() {
   const [mode, setMode] = useMode();
-  const snap = useSnap();
   const id = useId();
   return (
     <Row id={id} setting="mode" label="Mode" description="Light, dark, or whatever the device is set to.">
@@ -432,9 +403,7 @@ export function ModeSetting() {
         {keys(MODES).map((value) => (
           <ChoiceCard
             key={value}
-            group="mode"
             value={value}
-            snap={snap}
             checked={mode === value}
             label={MODES[value].label}
             description={MODES[value].description}
@@ -448,7 +417,6 @@ export function ModeSetting() {
 
 export function StyleSetting() {
   const { style } = useAppearance();
-  const snap = useSnap();
   const id = useId();
   return (
     <Row id={id} setting="style" label="Style" description="Corners, spacing and density across the app.">
@@ -456,9 +424,7 @@ export function StyleSetting() {
         {keys(STYLES).map((value) => (
           <ChoiceCard
             key={value}
-            group="style"
             value={value}
-            snap={snap}
             checked={style === value}
             label={STYLES[value].label}
             description={STYLES[value].description}
@@ -519,7 +485,6 @@ export function ThemeSetting() {
 
 export function ChartColorSetting() {
   const { chartColor } = useAppearance();
-  const snap = useSnap();
   const id = useId();
   return (
     <Row id={id} setting="chart" label="Chart colours" description="The five colours charts and reports draw with.">
@@ -527,9 +492,7 @@ export function ChartColorSetting() {
         {keys(CHART_COLORS).map((chart) => (
           <ChoiceCard
             key={chart}
-            group="chart"
             value={chart}
-            snap={snap}
             checked={chartColor === chart}
             label={CHART_COLORS[chart].label}
             preview={
@@ -586,7 +549,6 @@ export function TextSizeSetting() {
 
 export function SidebarSetting() {
   const { sidebarSide } = useAppearance();
-  const snap = useSnap();
   const id = useId();
   return (
     <Row id={id} setting="sidebar" label="Sidebar side" description="Where the menu sits. On phones it opens from this side.">
@@ -594,9 +556,7 @@ export function SidebarSetting() {
         {keys(SIDEBAR_SIDES).map((side) => (
           <ChoiceCard
             key={side}
-            group="sidebar"
             value={side}
-            snap={snap}
             checked={sidebarSide === side}
             label={SIDEBAR_SIDES[side]}
             preview={<MiniApp surface="var(--background)" panel="var(--muted)" line="var(--border)" side={side} />}

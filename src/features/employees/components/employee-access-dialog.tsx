@@ -15,11 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { ApiError } from "@/lib/api/client";
-import { useSetEmployeeEnabled, useSignOutEmployee } from "../hooks/use-employee-mutations";
+import { useRemoveEmployee, useSetEmployeeEnabled, useSignOutEmployee } from "../hooks/use-employee-mutations";
 import { displayName, fullDate } from "../lib/format";
 import type { Employee } from "../types";
 
-export type AccessAction = "disable" | "enable" | "sign-out";
+export type AccessAction = "disable" | "enable" | "sign-out" | "remove";
 
 const COPY: Record<
   AccessAction,
@@ -29,14 +29,20 @@ const COPY: Record<
     title: "Disable employee",
     confirm: "Disable",
     pending: "Disabling…",
-    done: (name) => `${name} was disabled and signed out.`,
+    done: (name) => `${name} was disabled in this business and signed out of it.`,
+  },
+  remove: {
+    title: "Remove from business",
+    confirm: "Remove",
+    pending: "Removing…",
+    done: (name) => `${name} was removed from the business.`,
   },
   enable: { title: "Enable employee", confirm: "Enable", pending: "Enabling…", done: (name) => `${name} can sign in again.` },
   "sign-out": {
-    title: "Sign out everywhere",
+    title: "Sign out of this business",
     confirm: "Sign them out",
     pending: "Signing out…",
-    done: (name) => `${name} was signed out on every device.`,
+    done: (name) => `${name} was signed out of this business on every device.`,
   },
 };
 
@@ -56,9 +62,10 @@ export function EmployeeAccessDialog({
 }) {
   const setEnabled = useSetEmployeeEnabled();
   const signOut = useSignOutEmployee();
+  const remove = useRemoveEmployee();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const pending = setEnabled.isPending || signOut.isPending;
+  const pending = setEnabled.isPending || signOut.isPending || remove.isPending;
   const copy = target ? COPY[target.action] : null;
   const destructive = target?.action !== "enable";
 
@@ -69,8 +76,8 @@ export function EmployeeAccessDialog({
     const onError = (error: unknown) =>
       toast.error(error instanceof ApiError ? error.message : `Couldn't ${action === "sign-out" ? "sign out" : action} ${name}.`);
 
-    if (action === "sign-out") {
-      signOut.mutate(employee.id, {
+    if (action === "sign-out" || action === "remove") {
+      (action === "remove" ? remove : signOut).mutate(employee.id, {
         onSuccess: () => {
           toast.success(copy.done(name));
           onOpenChange(false);
@@ -98,15 +105,21 @@ export function EmployeeAccessDialog({
           <DialogDescription>
             {target?.action === "disable" && (
               <>
-                {name} is signed out immediately and can&apos;t sign in until you enable them again. Their sales and
-                history stay intact.
+                {name} is signed out of this business immediately and can&apos;t work in it until you enable them
+                again. Their sales and history stay intact, and other businesses they work in aren&apos;t affected.
               </>
             )}
-            {target?.action === "enable" && <>Let {name} sign in to the POS again.</>}
+            {target?.action === "enable" && <>Let {name} work in this business again.</>}
+            {target?.action === "remove" && (
+              <>
+                {name} leaves this business and is signed out of it. Their past sales keep their name, they show up under
+                Former members, and you can invite them again later.
+              </>
+            )}
             {target?.action === "sign-out" && (
               <>
-                Ends {name}&apos;s session on every register and browser. They can sign straight back in. Use it if
-                they left a register signed in.
+                Ends {name}&apos;s sessions in this business on every register and browser. They can sign straight back
+                in. Use it if they left a register signed in.
               </>
             )}
           </DialogDescription>

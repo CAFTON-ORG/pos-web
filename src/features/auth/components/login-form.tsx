@@ -89,7 +89,11 @@ export function LoginForm() {
       <GoogleSignInButton onSuccess={goToDashboard} onError={setFormError} />
 
       <p className="text-center text-sm text-muted-foreground">
-        New here? Accounts are created by your store admin. Ask them to invite you.
+        New here?{" "}
+        <Link href={ROUTES.signUp} className="text-foreground underline underline-offset-4">
+          Create an account
+        </Link>
+        . Joining a team? Use the invite your admin sent you.
       </p>
     </div>
   );

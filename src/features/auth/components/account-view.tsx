@@ -28,7 +28,7 @@ import { ROUTES } from "@/constants/routes";
 import { useMe } from "../hooks/use-me";
 import { useChangePassword, useLogoutAll } from "../hooks/use-login";
 import { changePasswordSchema, type ChangePasswordInput } from "../schemas/auth.schema";
-import { ROLE_LABELS, type Me } from "../types";
+import { MEMBERSHIP_ROLE_LABELS, ROLE_LABELS, type Me } from "../types";
 
 /**
  * Settings → Account → Profile: who you are on this POS. Name and email are
@@ -46,7 +46,9 @@ export function ProfileSettings() {
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-lg font-semibold">{me.name}</span>
-            <Badge variant="secondary">{ROLE_LABELS[me.role]}</Badge>
+            <Badge variant="secondary">
+              {me.membershipRole ? MEMBERSHIP_ROLE_LABELS[me.membershipRole] : ROLE_LABELS[me.role]}
+            </Badge>
           </div>
           <span className="text-xs text-muted-foreground">
             Signs in with {me.providers.map((p) => (p === "LOCAL" ? "password" : "Google")).join(" and ") || "—"}

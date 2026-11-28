@@ -1,16 +1,15 @@
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LandingRow } from "./landing-frame";
-import { SessionCta } from "./session-cta";
+import { GetStartedCta, SessionCta } from "./session-cta";
 
 /**
  * The last word before the footer (#152): one clear next step, on a band in
  * the theme's primary color so it's the strongest thing on its screen in
  * every theme and mode.
  *
- * There is no public sign-up yet (#145), so there's no "Get started": the
- * main action is trying the Register, and the account action is Sign in (or
- * Open dashboard with a session). No made-up registration.
+ * The main action is Get started (sign-up, pos-web#177); trying the Register
+ * and signing in sit beside it.
  */
 export function FinalCta() {
   return (
@@ -26,21 +25,24 @@ export function FinalCta() {
           Explore a smarter way to manage your sales, inventory, and business operations with Cafton POS.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
+          <GetStartedCta size="lg" variant="secondary" />
           <Button
             size="lg"
-            variant="secondary"
+            variant="outline"
             nativeButton={false}
             render={<a href="#register" />}
-            className="h-11 px-5 text-base"
+            // An outline that reads on the primary band, in light and dark.
+            className="h-11 border-primary-foreground/40 bg-transparent px-5 text-base text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground dark:bg-transparent dark:hover:bg-primary-foreground/10"
           >
             Try the Register
             <ArrowUp data-icon="inline-end" />
           </Button>
           <SessionCta
             size="lg"
-            variant="outline"
-            // An outline that reads on the primary band, in light and dark.
-            className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground dark:bg-transparent dark:hover:bg-primary-foreground/10"
+            variant="ghost"
+            arrow={false}
+            // Text on the primary band, in light and dark.
+            className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground dark:hover:bg-primary-foreground/10"
           />
         </div>
       </div>

@@ -37,7 +37,7 @@ import { StaticModals, useStaticModals } from "@/lib/modal-frame";
 import { cn } from "@/lib/utils";
 import { ProfileSettings, SecuritySettings } from "@/features/auth/components/account-view";
 import { useMe } from "@/features/auth/hooks/use-me";
-import { ROLE_LABELS } from "@/features/auth/types";
+import { MEMBERSHIP_ROLE_LABELS, ROLE_LABELS } from "@/features/auth/types";
 import { useStoreSettings } from "@/features/products/hooks/use-store-settings";
 import { useReceiptPrinter } from "@/features/receipts/hooks/use-receipt-printer";
 import { sampleSale } from "@/features/receipts/lib/sample-sale";
@@ -51,6 +51,7 @@ import {
   type SettingsCategory,
   type SettingsCategoryInfo,
 } from "../lib/categories";
+import { BusinessSettings } from "@/features/businesses/components/business-settings";
 import { AppearanceSettings } from "./appearance-settings";
 import { PrinterAndRegisterSettings } from "./device-settings";
 import { StoreDetailsPanel, type StoreSection } from "./store-details-form";
@@ -259,6 +260,7 @@ function SettingsDialog({ modal, isAdmin }: { modal: ReturnType<typeof useSettin
               <div ref={content} className="min-w-0">
                 {panel("profile", <ProfileSettings />)}
                 {panel("security", <SecuritySettings onDirty={onSecurityDirty} />)}
+                {panel("business", <BusinessSettings />)}
                 {panel("appearance", <AppearanceSettings />)}
                 {panel("printer", <PrinterAndRegisterSettings onTestPrint={testPrint} />)}
                 {isAdmin && visited.some(isStoreSection) && (
@@ -373,7 +375,10 @@ function SettingsNav({
           <PersonAvatar name={me.name} email={me.email} seed={me.id} className="size-10" />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate font-medium">{me.name}</span>
-            <span className="truncate text-xs text-muted-foreground">{ROLE_LABELS[me.role]}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {me.membershipRole ? MEMBERSHIP_ROLE_LABELS[me.membershipRole] : ROLE_LABELS[me.role]}
+              {me.business && ` · ${me.business.name}`}
+            </span>
           </div>
           <Button size="sm" variant="secondary" onClick={() => onPick("profile")}>
             Edit

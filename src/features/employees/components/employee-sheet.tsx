@@ -16,7 +16,7 @@ import {
   ReceiptText,
   ShieldCheck,
   UserPlus,
-  UserX,
+  UserMinus, UserX,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -185,7 +185,7 @@ function Details({ employee, isSelf, now }: { employee: Employee; isSelf: boolea
             {isSelf && <span className="ml-1.5 text-sm font-normal text-muted-foreground">(you)</span>}
           </span>
           <div className="flex flex-wrap gap-1.5">
-            <RoleBadge role={employee.role} />
+            <RoleBadge role={employee.role} membershipRole={employee.membershipRole} />
             <StatusBadge status={employee.status} />
           </div>
         </div>
@@ -307,6 +307,13 @@ function SheetActions({
   actions: EmployeeActions;
 }) {
   const resendState = actions.resendState(employee);
+  const locked = actions.lockedReason(employee);
+  // A former member: their page reads, but there's nothing to do here (invite them again from Invite).
+  if (employee.status === "REMOVED") {
+    return <p className="text-sm text-muted-foreground">No longer part of this business. Invite them again to bring them back.</p>;
+  }
+  // The owner, or an admin when you aren't the owner: say why instead of showing buttons that fail.
+  if (locked) return <p className="text-sm text-muted-foreground">{locked}</p>;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
@@ -330,7 +337,7 @@ function SheetActions({
         {employee.status === "ACTIVE" && (
           <Button variant="outline" className="flex-1" onClick={() => actions.access(employee, "sign-out")}>
             <LogOut data-icon="inline-start" />
-            Sign out everywhere
+            Sign out of this business
           </Button>
         )}
         {employee.status === "DISABLED" ? (
@@ -359,10 +366,18 @@ function SheetActions({
           </Button>
         )}
       </div>
-      <Button onClick={() => actions.edit(employee)}>
-        <Pencil data-icon="inline-start" />
-        Edit
-      </Button>
+      <div className="flex gap-2">
+        {!isSelf && (
+          <Button variant="outline" className="flex-1 text-destructive" onClick={() => actions.access(employee, "remove")}>
+            <UserMinus data-icon="inline-start" />
+            Remove
+          </Button>
+        )}
+        <Button className="flex-1" onClick={() => actions.edit(employee)}>
+          <Pencil data-icon="inline-start" />
+          Edit
+        </Button>
+      </div>
     </div>
   );
 }

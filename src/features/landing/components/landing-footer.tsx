@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { cn } from "@/lib/utils";
 import { COLUMN, GUTTER } from "./landing-frame";
+import { ROUTES } from "@/constants/routes";
 import { SessionLink } from "./session-cta";
 
 const LINK = "rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground";
@@ -8,7 +10,7 @@ const LINK = "rounded-sm text-sm text-muted-foreground transition-colors hover:t
 /**
  * Only places a visitor can actually go: sections of this page, and Sign in
  * (Open dashboard when signed in). No links into the app, which a signed-out
- * visitor can't open; Get started joins Account when there's a sign-up (#145).
+ * visitor can't open, except creating an account (pos-web#177).
  */
 const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
@@ -55,6 +57,11 @@ export function LandingFooter() {
           <nav aria-label="Account" className="flex flex-col gap-3">
             <h2 className="text-sm font-medium">Account</h2>
             <ul className="flex flex-col gap-2">
+              <li>
+                <Link href={ROUTES.signUp} className={LINK}>
+                  Create account
+                </Link>
+              </li>
               <li>
                 <SessionLink className={LINK} />
               </li>

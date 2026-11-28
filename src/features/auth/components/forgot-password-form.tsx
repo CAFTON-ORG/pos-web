@@ -6,10 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Check, CircleCheck, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
 import { FloatingLabelInput, FloatingLabelPasswordInput } from "@/components/shared/floating-label-input";
 import { SplashScreen } from "@/components/shared/splash-screen";
@@ -29,6 +27,7 @@ import {
 import { AuthPageHeader } from "./auth-page-header";
 import { FormError, errorMessage } from "./form-error";
 import { PasswordChecklist } from "./password-checklist";
+import { OtpCodeField } from "./otp-code-field";
 
 /** Seconds before "Resend code" can be pressed again. */
 const RESEND_COOLDOWN = 30;
@@ -252,30 +251,14 @@ function OtpStep({
             control={control}
             name="otp"
             render={({ field }) => (
-              <InputOTP
-                maxLength={6}
-                pattern={REGEXP_ONLY_DIGITS}
-                autoComplete="one-time-code"
-                autoFocus
-                aria-label="6-digit code"
+              <OtpCodeField
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 onComplete={() => onSubmit()}
                 disabled={verifyOtp.isPending}
-                containerClassName="justify-center gap-2"
-              >
-                {[0, 3].map((start, group) => (
-                  <div key={start} className="contents">
-                    {group > 0 && <InputOTPSeparator />}
-                    <InputOTPGroup>
-                      {[start, start + 1, start + 2].map((index) => (
-                        <InputOTPSlot key={index} index={index} aria-invalid={invalid} className="size-12 text-lg" />
-                      ))}
-                    </InputOTPGroup>
-                  </div>
-                ))}
-              </InputOTP>
+                invalid={invalid}
+              />
             )}
           />
           {errors.otp && <p className="text-center text-sm text-destructive">{errors.otp.message}</p>}

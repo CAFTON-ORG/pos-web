@@ -120,7 +120,7 @@ export function EmployeesList({
                   </div>
                 </div>
                 <div aria-hidden className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-11">
-                  <RoleBadge role={employee.role} />
+                  <RoleBadge role={employee.role} membershipRole={employee.membershipRole} />
                   <StatusBadge status={employee.status} />
                   <span className="text-xs text-muted-foreground">{seen.label}</span>
                 </div>
@@ -135,7 +135,7 @@ export function EmployeesList({
               >
                 <Person employee={employee} isSelf={isSelf} muted={disabled} />
                 <span aria-hidden>
-                  <RoleBadge role={employee.role} />
+                  <RoleBadge role={employee.role} membershipRole={employee.membershipRole} />
                 </span>
                 <span aria-hidden className={cn(disabled && "opacity-60")}>
                   <AccessSummary employee={employee} />

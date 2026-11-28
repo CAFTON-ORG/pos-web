@@ -1,11 +1,18 @@
-import type { Permission, Role, UserStatus } from "@/features/auth/types";
+import type { MembershipRole, Permission, Role, UserStatus } from "@/features/auth/types";
 
-/** A staff account as the admin employee screens see it (`/api/admin/employees`). */
+/**
+ * A member of the business as the admin employee screens see it
+ * (`/api/admin/employees`). `id` is their account's; `role` is for access
+ * (the owner is ADMIN), `membershipRole` their actual role here; `status`
+ * is theirs in this business only.
+ */
 export type Employee = {
   id: string;
+  membershipId: string;
   email: string;
   name: string;
   role: Role;
+  membershipRole: MembershipRole;
   status: UserStatus;
   /** What was granted, not effective: meaningless for an admin, who has everything. */
   permissions: Permission[];
@@ -182,4 +189,5 @@ export const STATUS_LABELS: Record<UserStatus, string> = {
   INVITED: "Invited",
   ACTIVE: "Active",
   DISABLED: "Disabled",
+  REMOVED: "Former member",
 };

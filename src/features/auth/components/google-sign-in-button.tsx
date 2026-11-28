@@ -25,8 +25,8 @@ declare global {
   }
 }
 
-/** Google sign-in for staff an admin has already added — the API never creates
- * an account from a Google sign-in. Uses the explicit button only: One Tap's
+/** Google sign-in, and sign-up: a Google account new to the POS gets an
+ * account with no business yet (pos-api#57). Uses the explicit button only: One Tap's
  * auto-select would silently sign in whoever last used Google on a shared
  * register. */
 export function GoogleSignInButton({

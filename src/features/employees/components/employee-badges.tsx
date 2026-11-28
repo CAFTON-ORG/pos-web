@@ -1,15 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { CircleCheck, CircleSlash, MailQuestion, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Crown, CircleCheck, CircleSlash, MailQuestion, ShieldCheck, UserMinus, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ROLE_LABELS, type Role, type UserStatus } from "@/features/auth/types";
+import { ROLE_LABELS, type MembershipRole, type Role, type UserStatus } from "@/features/auth/types";
 import { DURATION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { PERMISSION_OPTIONS, STATUS_LABELS, type Employee } from "../types";
 
-export function RoleBadge({ role }: { role: Role }) {
+/** Admin or Employee; the business's owner (exactly one) gets an Owner badge instead. */
+export function RoleBadge({ role, membershipRole }: { role: Role; membershipRole?: MembershipRole }) {
+  if (membershipRole === "OWNER") {
+    return (
+      <Badge className="gap-1">
+        <Crown className="size-3" />
+        Owner
+      </Badge>
+    );
+  }
   return <Badge variant={role === "ADMIN" ? "default" : "secondary"}>{ROLE_LABELS[role]}</Badge>;
 }
 
@@ -17,11 +26,13 @@ const STATUS_ICONS: Record<UserStatus, LucideIcon> = {
   ACTIVE: CircleCheck,
   INVITED: MailQuestion,
   DISABLED: CircleSlash,
+  REMOVED: UserMinus,
 };
 
 /** Status with an icon, so it's never told by color alone. Cross-fades when it changes. */
 export function StatusBadge({ status }: { status: UserStatus }) {
-  const variant = status === "DISABLED" ? "destructive" : status === "INVITED" ? "outline" : "secondary";
+  const variant =
+    status === "DISABLED" ? "destructive" : status === "INVITED" || status === "REMOVED" ? "outline" : "secondary";
   const Icon = STATUS_ICONS[status];
   return (
     <span className="inline-grid">

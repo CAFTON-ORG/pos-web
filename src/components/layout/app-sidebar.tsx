@@ -18,6 +18,7 @@ import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { ROUTES } from "@/constants/routes";
 import { useAppearanceValue } from "@/lib/appearance-store";
 import { confirmLeave } from "@/lib/leave-guard";
+import { BusinessSwitcher } from "./business-switcher";
 import { LocationSwitcher } from "./location-switcher";
 import { NavSections } from "./nav-links";
 import { NavSearch } from "./nav-search";
@@ -33,8 +34,8 @@ import { useTooltipSide } from "./use-tooltip-side";
  *
  * It sits beside the main content, never inside it (see the dashboard
  * layout): it stays put while pages scroll, and its own list scrolls when it
- * outgrows the screen. Top to bottom: brand, location switcher (several
- * locations only), page search, the pages, then the theme switch. Account
+ * outgrows the screen. Top to bottom: brand, business switcher, location
+ * switcher (several locations only), page search, the pages, then the theme switch. Account
  * controls live in the header (AppTopBar), not here.
  */
 export function AppSidebar() {
@@ -103,6 +104,7 @@ export function AppSidebar() {
               </>
             )}
           </SidebarMenuItem>
+          <BusinessSwitcher />
           <LocationSwitcher />
         </SidebarMenu>
         <NavSearch query={query} onQuery={setQuery} />

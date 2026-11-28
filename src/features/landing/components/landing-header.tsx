@@ -14,7 +14,7 @@ import { setCustomizeOpen } from "../lib/customize-panel";
 import { prefersStill } from "../lib/motion-preview";
 import { CustomizeButton } from "./customize-panel";
 import { COLUMN, GUTTER, HEADER_HEIGHT } from "./landing-frame";
-import { SessionCta } from "./session-cta";
+import { GetStartedCta, SessionCta } from "./session-cta";
 
 /** The sections the header links to, in page order (#147). */
 const SECTIONS = [
@@ -67,14 +67,14 @@ function useActiveSection(header: RefObject<HTMLElement | null>) {
 
 /**
  * The landing page's header (#137, #147): the logo, the sections, and on the
- * right the account action and the page's main action, **Try the Register**
- * (there's no sign-up to "Get started" with yet, #145).
+ * right the account action, Try the Register, and the page's main action,
+ * **Get started** (sign-up, pos-web#177).
  *
- * - From xl: the sections inline, then the mode switch, Customize, Sign in
- *   and Try the Register.
+ * - From xl: the sections inline, then the mode switch, Customize, Sign in,
+ *   Try the Register and Get started.
  * - Below xl: a menu button opens the sections, Customize, the mode switch
  *   (and Sign in on phones) in a sheet from the top. On a phone the bar
- *   holds only the logo, Try the Register and the menu.
+ *   holds only the logo, Get started and the menu.
  *
  * Sticky; once the page has scrolled, its background turns translucent and
  * blurs what passes under it.
@@ -131,9 +131,10 @@ export function LandingHeader() {
             className="hidden xl:inline-flex"
           />
           <SessionCta variant="ghost" arrow={false} className="hidden sm:inline-flex" />
-          <Button nativeButton={false} render={<a href="#register" />}>
+          <Button variant="outline" nativeButton={false} render={<a href="#register" />} className="hidden md:inline-flex">
             Try the Register
           </Button>
+          <GetStartedCta arrow={false} />
           <SectionsMenu />
         </div>
       </div>

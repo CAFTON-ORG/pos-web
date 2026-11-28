@@ -14,6 +14,13 @@ export const ROUTES = {
   forgotPassword: "/forgot-password",
   /** Where an emailed invite link lands: `/accept-invite?token=…`. */
   acceptInvite: "/accept-invite",
+  /** Create an account: email, a code, then a business. */
+  signUp: "/sign-up",
+
+  /** Pick one of your businesses, answer invitations, or create one. Signed-in, any business or none. */
+  businesses: "/businesses",
+  /** Create a business (a new account's first stop). */
+  newBusiness: "/new-business",
 
   dashboard: "/dashboard",
   /** Old link: your account is in Settings now (`?settings=profile`); this redirects there. */

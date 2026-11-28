@@ -59,5 +59,6 @@ export const apiClient = {
   post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>(path, "POST", body, options),
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>(path, "PATCH", body, options),
   put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>(path, "PUT", body, options),
-  delete: <T>(path: string, options?: RequestOptions) => request<T>(path, "DELETE", undefined, options),
+  /** `body` for the few deletes that need one (confirming a business's name). */
+  delete: <T>(path: string, options?: RequestOptions, body?: unknown) => request<T>(path, "DELETE", body, options),
 };
