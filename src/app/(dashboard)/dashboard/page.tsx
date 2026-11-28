@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Stagger, StaggerItem } from "@/components/shared/motion/stagger";
 import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
 import { DashboardOverview } from "@/features/dashboard/components/dashboard-overview";
+import { WelcomeChecklist } from "@/features/businesses/components/welcome-checklist";
 
 /** Reveals top to bottom once per visit: the header, then each section
  * (which then reveals its own rows as its data arrives). The overview reads
@@ -14,6 +15,10 @@ export default function DashboardPage() {
       <StaggerItem>
         <DashboardHeader />
       </StaggerItem>
+      {/* Right after a business was created (?welcome=1). Reads the URL, hence Suspense. */}
+      <Suspense>
+        <WelcomeChecklist />
+      </Suspense>
       <Suspense>
         <DashboardOverview />
       </Suspense>

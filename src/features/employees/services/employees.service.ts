@@ -40,30 +40,38 @@ export const employeesService = {
   list: (accessToken: string, params: ListEmployeesParams = {}) =>
     apiClient.get<EmployeeListResult>(`${BASE}${toQuery(params)}`, { accessToken }),
 
-  /** `{ INVITED, ACTIVE, DISABLED }` for the same search and role as the list. */
+  /** `{ INVITED, ACTIVE, DISABLED, REMOVED }` for the same search and role as the list. */
   counts: (accessToken: string, params: { search?: string; role?: Role } = {}) =>
     apiClient.get<EmployeeStatusCounts>(`${BASE}/counts${toQuery(params)}`, { accessToken }),
 
   get: (accessToken: string, id: string) => apiClient.get<Employee>(`${BASE}/${id}`, { accessToken }),
 
-  /** Creates the account as INVITED and emails a set-password link. */
+  /**
+   * Invites someone to this business. A new email gets an account and a
+   * set-password link; an existing account gets a "join" email and accepts
+   * from its invitations. Someone who left can be invited again.
+   */
   invite: (accessToken: string, input: InviteEmployeeInput) =>
     apiClient.post<InviteEmployeeResult>(BASE, input, { accessToken }),
 
-  /** A role change signs the employee out everywhere so it takes effect at once. */
+  /** A role or access change signs them out of this business so it takes effect at once. */
   update: (accessToken: string, id: string, input: UpdateEmployeeInput) =>
     apiClient.patch<Employee>(`${BASE}/${id}`, input, { accessToken }),
 
   resendInvite: (accessToken: string, id: string) =>
     apiClient.post<{ inviteSent: boolean }>(`${BASE}/${id}/resend-invite`, undefined, { accessToken }),
 
-  /** Blocks sign-in and ends every session immediately. */
+  /** Blocks them in this business only, and ends their sessions here at once. Their other businesses are untouched. */
   disable: (accessToken: string, id: string) =>
     apiClient.post<Employee>(`${BASE}/${id}/disable`, undefined, { accessToken }),
 
   enable: (accessToken: string, id: string) =>
     apiClient.post<Employee>(`${BASE}/${id}/enable`, undefined, { accessToken }),
 
+  /** Ends their sessions in this business. */
   signOutEverywhere: (accessToken: string, id: string) =>
     apiClient.delete<string>(`${BASE}/${id}/sessions`, { accessToken }),
+
+  /** Takes them out of the business: listed as a former member, and can be invited again. */
+  remove: (accessToken: string, id: string) => apiClient.delete<Employee>(`${BASE}/${id}`, { accessToken }),
 };

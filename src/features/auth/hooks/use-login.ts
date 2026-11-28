@@ -62,6 +62,19 @@ export function useAcceptInvite() {
   });
 }
 
+export function useStartSignUp() {
+  return useMutation({ mutationFn: (email: string) => authService.startSignUp(email) });
+}
+
+export function useFinishSignUp() {
+  const startSession = useStartSession();
+  return useMutation({
+    mutationFn: (input: { email: string; code: string; name: string; password: string; confirmPassword: string }) =>
+      authService.finishSignUp(input),
+    onSuccess: startSession,
+  });
+}
+
 export function useLogout() {
   const endSession = useEndSession();
 

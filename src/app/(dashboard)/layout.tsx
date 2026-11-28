@@ -14,15 +14,20 @@ import { AppTopBar } from "@/components/layout/app-top-bar";
 import { initialSidebarOpen } from "@/components/layout/sidebar-state";
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { SettingsModal } from "@/features/settings/components/settings-modal";
+import { BusinessDialogs } from "@/features/businesses/components/business-dialogs";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useAppearanceValue } from "@/lib/appearance-store";
+import { setCurrentBusinessId } from "@/lib/current-business";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, isLoading: isSessionLoading } = useSession();
-  const { isLoading: isMeLoading } = useMe();
+  const { data: me, isLoading: isMeLoading } = useMe();
+  // What this device keeps per business (the Register's cart, the location) follows who's signed in.
+  setCurrentBusinessId(me?.business?.id ?? null);
+  const noBusiness = !!me && !me.business;
   const sidebarSide = useAppearanceValue("sidebarSide");
   // Read once on the client (the provider only mounts after sign-in is known, never on the server).
   const [sidebarDefaultOpen] = useState(initialSidebarOpen);
@@ -33,10 +38,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (!isSessionLoading && !session) router.replace(ROUTES.login);
   }, [isSessionLoading, session, router]);
 
+  // Signed in without a business (a new account, or one removed from every
+  // business): pick one, answer an invitation, or create one first.
+  useEffect(() => {
+    if (noBusiness) router.replace(ROUTES.businesses);
+  }, [noBusiness, router]);
+
   // Keep the brand splash up until we know who you are — including your role,
   // which decides what the sidebar and admin pages show. A `me` fetch that
   // errors falls through to rendering anyway rather than sticking on the splash.
-  const ready = !isSessionLoading && !!session && !isMeLoading;
+  const ready = !isSessionLoading && !!session && !isMeLoading && !noBusiness;
   const sidebar = !fullScreen && <AppSidebar />;
 
   return (
@@ -99,6 +110,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </Suspense>
         </SidebarProvider>
       )}
+      {/* "All businesses" and "Create business" (the switcher, Settings). Outside the ready
+          block: a business switch reloads that, and the modal closes itself after it. */}
+      {session && <BusinessDialogs />}
     </MotionProvider>
   );
 }

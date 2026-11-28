@@ -105,6 +105,17 @@ export function useSetEmployeeEnabled() {
   });
 }
 
+/** Removes someone from the business; the lists and counts reload. */
+export function useRemoveEmployee() {
+  const { data: session } = useSession();
+  const invalidate = useInvalidate();
+
+  return useMutation({
+    mutationFn: (id: string) => employeesService.remove(session!.accessToken, id),
+    onSettled: invalidate,
+  });
+}
+
 export function useSignOutEmployee() {
   const { data: session } = useSession();
 

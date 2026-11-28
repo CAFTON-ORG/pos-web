@@ -56,3 +56,17 @@ export function changePasswordSchema(requireCurrent: boolean) {
     .refine((data) => data.password === data.confirmPassword, matchesPassword);
 }
 export type ChangePasswordInput = z.infer<ReturnType<typeof changePasswordSchema>>;
+
+/** Sign-up step 1. The password is only sent with the code, in step 2. */
+export const signUpSchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter your name.").max(100, "Keep your name under 100 characters."),
+    email: z.email("Enter a valid email address."),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, matchesPassword);
+export type SignUpInput = z.infer<typeof signUpSchema>;
+
+export const signUpCodeSchema = z.object({ code: z.string().length(6, "Enter the 6-digit code.") });
+export type SignUpCodeInput = z.infer<typeof signUpCodeSchema>;

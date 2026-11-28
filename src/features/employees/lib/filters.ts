@@ -10,6 +10,8 @@ export const STATUS_FILTERS: { value: UserStatus; label: string }[] = [
   { value: "ACTIVE", label: "Active" },
   { value: "INVITED", label: "Invited" },
   { value: "DISABLED", label: "Disabled" },
+  // Left or removed: hidden from the list unless asked for.
+  { value: "REMOVED", label: "Former members" },
 ];
 
 export const SORTS: { value: string; label: string; sort: EmployeeSortField; dir: "asc" | "desc" }[] = [

@@ -13,13 +13,19 @@ import { LandingRow, SECTION_Y, SectionHeading } from "./landing-frame";
  * - printers: the receipt is printed from the browser at 58 or 80 mm
  * - GCash: a payment method recorded with the sale; no gateway
  * - employees: admins invite them (`/accept-invite`); each signs in on their
- *   own, with their own permissions
+ *   own, with their own permissions in each business
+ * - accounts: anyone signs up (`/sign-up`) and creates businesses; one account
+ *   switches between its businesses, each with its own data and staff
  * - offline: none; it needs a connection
  */
 const FAQS: { q: string; a: string }[] = [
   {
     q: "What is Cafton POS?",
     a: "A point-of-sale system for cafés and small shops. Besides the Register, it keeps your inventory, your purchasing from suppliers and your sales and business reports in one place.",
+  },
+  {
+    q: "How do I get started?",
+    a: "Create an account with your email (or Google), confirm the code we email you, and set up your business: its name, your first store and whether you're VAT-registered. Then add your products and ring up your first sale.",
   },
   {
     q: "Is it for small businesses?",
@@ -35,7 +41,11 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Can I manage multiple stores?",
-    a: "You can run several stores and warehouses of one business, with stock kept per location and transfers between them. It doesn't manage several separate businesses from one account.",
+    a: "Yes. One business can have several stores and warehouses, with stock kept per location and transfers between them.",
+  },
+  {
+    q: "Can I run more than one business?",
+    a: "Yes. One account can own or work in several businesses and switch between them from the sidebar. Each business keeps its own products, stock, sales and staff, and nobody in one sees another's.",
   },
   {
     q: "Does it support thermal printers?",
@@ -47,7 +57,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Can several employees use it?",
-    a: "Yes. An admin invites each employee, who signs in with their own account. What each one can see and do is set per employee, such as cost prices, purchasing or reports.",
+    a: "Yes. An admin invites each employee, who signs in with their own account. What each one can see and do is set per employee, such as cost prices, purchasing or reports. Someone who works at two businesses uses the same account for both.",
   },
   {
     q: "Does it work offline?",

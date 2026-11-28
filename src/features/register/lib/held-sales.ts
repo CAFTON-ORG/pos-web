@@ -1,17 +1,19 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { businessKey, onBusinessChange } from "@/lib/current-business";
 import type { CartState } from "../hooks/use-cart";
 import { CART_VERSION, isCartState, normalizeCart } from "./cart-storage";
 
 /**
  * Sales put aside to serve the next customer (they went back for an item, or
- * to get cash), kept in this device's storage next to the current cart.
+ * to get cash), kept in this device's storage next to the current cart, per
+ * business.
  */
 export type HeldSale = { id: string; label: string | null; heldAt: string; cart: CartState };
 
 export const MAX_HELD = 10;
-const KEY = "cafton.register.held";
+const KEY = () => businessKey("cafton.register.held");
 const EMPTY: HeldSale[] = [];
 const listeners = new Set<() => void>();
 let cached: { raw: string | null; sales: HeldSale[] } | null = null;
@@ -19,7 +21,7 @@ let cached: { raw: string | null; sales: HeldSale[] } | null = null;
 function read(): HeldSale[] {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY());
   } catch {
     // Blocked storage: nothing held.
   }
@@ -43,8 +45,8 @@ function read(): HeldSale[] {
 function write(sales: HeldSale[]) {
   const raw = JSON.stringify({ version: CART_VERSION, sales });
   try {
-    if (sales.length === 0) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, raw);
+    if (sales.length === 0) localStorage.removeItem(KEY());
+    else localStorage.setItem(KEY(), raw);
   } catch {
     // Can't persist: keep them for this page's lifetime at least.
     cached = { raw, sales };
@@ -55,11 +57,14 @@ function write(sales: HeldSale[]) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   // Another tab on this device holding or resuming a sale.
-  const onStorage = (event: StorageEvent) => event.key === KEY && listener();
+  const onStorage = (event: StorageEvent) => event.key === KEY() && listener();
   window.addEventListener("storage", onStorage);
+  // Another business: its own held sales.
+  const offBusiness = onBusinessChange(listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
+    offBusiness();
   };
 }
 

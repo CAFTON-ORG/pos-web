@@ -156,8 +156,9 @@ export function InviteEmployeeDialog({
             <DialogHeader>
               <DialogTitle>Add an employee</DialogTitle>
               <DialogDescription>
-                They&apos;ll get an email with a link to set their password. They can also sign in with Google if this
-                email is their Google account.
+                New to Cafton POS: they&apos;ll get an email with a link to set their password (or they can sign in with
+                Google). Already have an account: they&apos;ll get an invite to join this business and accept it when
+                they sign in. Former members can be invited again.
               </DialogDescription>
             </DialogHeader>
 

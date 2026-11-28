@@ -21,7 +21,7 @@ function useAccountAction() {
  * session are this and `SessionLink`, so the page itself renders on the
  * server and a signed-in visitor is never bounced through a redirect.
  *
- * There's no public sign-up yet (#145), so this is never "Get started".
+ * The page's main action is Get started (GetStartedCta), next to it.
  */
 export function SessionCta({
   size = "default",
@@ -46,6 +46,38 @@ export function SessionCta({
       className={cn(size === "lg" && "h-11 px-5 text-base", className)}
     >
       {label}
+      {arrow && <ArrowRight data-icon="inline-end" />}
+    </Button>
+  );
+}
+
+/**
+ * The page's main action (pos-web#177): **Get started**, to create an account
+ * and a business. A visitor who's already signed in is sent on to their
+ * dashboard by the sign-up page itself.
+ */
+export function GetStartedCta({
+  size = "default",
+  variant = "default",
+  arrow = true,
+  className,
+  onClick,
+}: {
+  size?: "default" | "lg";
+  variant?: "default" | "secondary" | "outline";
+  arrow?: boolean;
+  className?: string;
+  onClick?: () => void;
+}) {
+  return (
+    <Button
+      size={size}
+      variant={variant}
+      nativeButton={false}
+      render={<Link href={ROUTES.signUp} onClick={onClick} />}
+      className={cn(size === "lg" && "h-11 px-5 text-base", className)}
+    >
+      Get started
       {arrow && <ArrowRight data-icon="inline-end" />}
     </Button>
   );

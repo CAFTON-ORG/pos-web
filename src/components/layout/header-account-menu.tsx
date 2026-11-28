@@ -16,7 +16,7 @@ import { PersonAvatar } from "@/components/shared/person-avatar";
 import { ROUTES } from "@/constants/routes";
 import { useLogout } from "@/features/auth/hooks/use-login";
 import { useMe } from "@/features/auth/hooks/use-me";
-import { ROLE_LABELS } from "@/features/auth/types";
+import { MEMBERSHIP_ROLE_LABELS, ROLE_LABELS } from "@/features/auth/types";
 import { useSettingsModal } from "@/features/settings/hooks/use-settings-modal";
 
 /**
@@ -39,7 +39,9 @@ export function HeaderAccountMenu() {
         <PersonAvatar name={me?.name} email={me?.email ?? "?"} seed={me?.id} className="size-8 shrink-0" />
         <span className="hidden min-w-0 flex-col items-start text-left leading-tight md:flex">
           <span className="max-w-36 truncate text-sm font-medium">{me?.name ?? "…"}</span>
-          <span className="text-xs font-normal text-muted-foreground">{me ? ROLE_LABELS[me.role] : ""}</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {me ? (me.membershipRole ? MEMBERSHIP_ROLE_LABELS[me.membershipRole] : ROLE_LABELS[me.role]) : ""}
+          </span>
         </span>
         <ChevronDown className="hidden text-muted-foreground md:block" />
       </DropdownMenuTrigger>

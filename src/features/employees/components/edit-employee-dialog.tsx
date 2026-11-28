@@ -125,12 +125,19 @@ export function EditEmployeeDialog({
 
           <form onSubmit={onSubmit} noValidate className="contents">
             <DialogBody>
-              <FloatingLabelInput
-                label="Name"
-                icon={<User className="size-4" />}
-                error={errors.name?.message}
-                {...register("name")}
-              />
+              <div className="flex flex-col gap-1.5">
+                <FloatingLabelInput
+                  label="Name"
+                  icon={<User className="size-4" />}
+                  error={errors.name?.message}
+                  // A name belongs to the person's account: you can only fix it before they've joined.
+                  readOnly={employee?.status !== "INVITED"}
+                  {...register("name")}
+                />
+                {employee?.status !== "INVITED" && (
+                  <p className="text-xs text-muted-foreground">They manage their own name in their account.</p>
+                )}
+              </div>
               <RoleSelectField
                 control={control}
                 name="role"

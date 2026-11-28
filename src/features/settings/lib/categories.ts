@@ -1,4 +1,5 @@
 import {
+  Building2,
   KeyRound,
   Palette,
   Printer,
@@ -13,12 +14,14 @@ import {
 
 /**
  * The Settings modal's categories (#128), in the order the left panel lists
- * them. Account and This device are for everyone; Store is admins only.
+ * them. Account, Business and This device are for everyone (Business shows
+ * each role what it may do); Store is admins only.
  * `form`: saved with Discard / Save in the modal's footer (the others save as
  * you change them, or have their own buttons).
  */
 export const SETTINGS_GROUPS = [
   { id: "account", label: "Account" },
+  { id: "business", label: "Business" },
   { id: "device", label: "This device" },
   { id: "store", label: "Store" },
 ] as const;
@@ -49,6 +52,13 @@ export const SETTINGS_CATEGORIES = [
     description: "Your password, and signing out of every device.",
     group: "account",
     icon: KeyRound,
+  },
+  {
+    id: "business",
+    label: "Business",
+    description: "The business you're working in: its name, your role, and handing it over, leaving or deleting it.",
+    group: "business",
+    icon: Building2,
   },
   {
     id: "appearance",
