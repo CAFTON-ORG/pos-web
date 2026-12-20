@@ -68,7 +68,7 @@ export function ProductStory() {
           </dl>
         </div>
         <div className="min-w-0 flex-[1.2_1_420px] perspective-[1800px]">
-          <div className="rounded-[28px] bg-device p-3 shadow-2xl shadow-foreground/25 rotate-x-[8deg] -rotate-y-[16deg] -rotate-z-3">
+          <div className="rounded-[28px] bg-device p-3 shadow-2xl shadow-shade/25 rotate-x-[8deg] -rotate-y-[16deg] -rotate-z-3">
             <Shot
               shot={SCREENSHOTS.registerDesktop}
               sizes="(min-width: 1200px) 600px, 90vw"
@@ -78,7 +78,7 @@ export function ProductStory() {
         </div>
       </article>
 
-      <article className={cn("flex flex-wrap items-center gap-10 bg-card shadow-xl shadow-foreground/5", CARD)}>
+      <article className={cn("flex flex-wrap items-center gap-10 bg-card shadow-xl shadow-shade/5", CARD)}>
         <div className="min-w-0 flex-[1_1_320px]">
           <Tag>Any screen</Tag>
           <h3 className={cn("mb-3.5", STORY_TITLE)}>Sell from the phone in your pocket.</h3>
@@ -89,10 +89,10 @@ export function ProductStory() {
           <GetStartedCta size="lg" arrow={false} label="Start selling" className="rounded-full px-6" />
         </div>
         <div className="flex min-w-0 flex-[1.3_1_420px] items-end justify-center gap-[18px]">
-          <div className="w-[34%] max-w-[220px] translate-y-6 rounded-[34px] bg-device p-2 shadow-2xl shadow-foreground/25">
+          <div className="w-[34%] max-w-[220px] translate-y-6 rounded-[34px] bg-device p-2 shadow-2xl shadow-shade/25">
             <Shot shot={SCREENSHOTS.registerPhone} sizes="204px" className="h-auto w-full rounded-[27px]" />
           </div>
-          <div className="w-[34%] max-w-[220px] rounded-[34px] bg-device p-2 shadow-2xl shadow-foreground/25">
+          <div className="w-[34%] max-w-[220px] rounded-[34px] bg-device p-2 shadow-2xl shadow-shade/25">
             <Shot shot={SCREENSHOTS.currentSalePhone} sizes="204px" className="h-auto w-full rounded-[27px]" />
           </div>
         </div>
@@ -132,7 +132,7 @@ export function ProductStory() {
         tabIndex={-1}
         aria-labelledby="reports-title"
         className={cn(
-          "flex scroll-mt-[96px] flex-col items-center bg-card text-center shadow-xl shadow-foreground/5 outline-none",
+          "flex scroll-mt-[96px] flex-col items-center bg-card text-center shadow-xl shadow-shade/5 outline-none",
           CARD,
         )}
       >

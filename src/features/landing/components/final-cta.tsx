@@ -50,7 +50,7 @@ export function FinalCta() {
 
         <Form
           action={ROUTES.signUp}
-          className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-3xl bg-card p-7 text-card-foreground shadow-2xl shadow-foreground/30"
+          className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-3xl bg-card p-7 text-card-foreground shadow-2xl shadow-shade/30"
         >
           <h3 className="text-[22px] font-semibold">Create your account</h3>
           <FieldGroup className="gap-4">

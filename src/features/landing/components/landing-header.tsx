@@ -103,7 +103,7 @@ export function LandingHeader() {
     >
       <div
         className={cn(
-          "pointer-events-auto flex h-[60px] w-full items-center justify-between gap-3 rounded-full border border-border/60 bg-background/75 py-2 pr-2 pl-4 shadow-xl shadow-foreground/10 backdrop-blur-md sm:pl-5",
+          "pointer-events-auto flex h-[60px] w-full items-center justify-between gap-3 rounded-full border border-border/60 bg-background/75 py-2 pr-2 pl-4 shadow-xl shadow-shade/10 backdrop-blur-md sm:pl-5",
           "transition-[background-color] duration-200 group-data-[scrolled=true]/header:bg-background/90 motion-reduce:transition-none",
           COLUMN,
         )}

@@ -25,7 +25,7 @@ export const GUTTER = "px-[16px] sm:px-[24px]";
 export const HEADER_HEIGHT = 96;
 
 /** A card floating on the page's ground. */
-export const SURFACE = "border border-border/60 bg-card/80 shadow-xl shadow-foreground/5 backdrop-blur-sm";
+export const SURFACE = "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm";
 
 /** A small label in capitals, for a card's number and name ("01 · Register"). */
 export const MONO_LABEL = "font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";

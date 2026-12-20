@@ -52,7 +52,7 @@ export function ProductBento() {
           className="flex-[1.6_1_560px] max-sm:basis-full"
         >
           <div className="mt-7 w-[84%] self-end perspective-[1600px]">
-            <div className="origin-bottom-right rounded-t-[26px] bg-device p-3 pb-0 shadow-2xl shadow-foreground/25 rotate-x-[10deg] -rotate-y-[12deg] rotate-z-2">
+            <div className="origin-bottom-right rounded-t-[26px] bg-device p-3 pb-0 shadow-2xl shadow-shade/25 rotate-x-[10deg] -rotate-y-[12deg] rotate-z-2">
               <Shot
                 shot={SCREENSHOTS.registerTablet}
                 sizes="(min-width: 1200px) 560px, 80vw"

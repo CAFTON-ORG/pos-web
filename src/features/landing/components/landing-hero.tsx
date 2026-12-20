@@ -46,13 +46,13 @@ export function LandingHero() {
         the day&apos;s numbers, on any screen you already have.
       </p>
       <div className="relative mt-9 flex flex-wrap justify-center gap-3">
-        <GetStartedCta size="lg" arrow={false} className="h-[52px] rounded-full px-7 shadow-xl shadow-primary/30" />
+        <GetStartedCta size="lg" arrow={false} className="h-[52px] rounded-full px-7 shadow-xl shadow-primary/30 dark:shadow-shade/40" />
         <Button
           size="lg"
           variant="outline"
           nativeButton={false}
           render={<a href="#register" />}
-          className="h-[52px] rounded-full border-transparent bg-card px-7 text-base shadow-lg shadow-foreground/10"
+          className="h-[52px] rounded-full border-transparent bg-card px-7 text-base shadow-lg shadow-shade/10"
         >
           See the Register
         </Button>
@@ -60,7 +60,7 @@ export function LandingHero() {
 
       {/* The terminal: the screen tilted back from its bottom edge, on a neck and a base. */}
       <div className="relative mt-10 flex w-full max-w-[920px] flex-col items-center perspective-[2200px]">
-        <div className="w-full origin-bottom rounded-[30px] bg-device p-[14px] shadow-2xl shadow-foreground/30 rotate-x-[18deg] sm:rotate-x-[26deg]">
+        <div className="w-full origin-bottom rounded-[30px] bg-device p-[14px] shadow-2xl shadow-shade/30 rotate-x-[18deg] sm:rotate-x-[26deg]">
           <Shot
             shot={SCREENSHOTS.registerDesktop}
             sizes="(min-width: 968px) 892px, 92vw"
@@ -74,7 +74,7 @@ export function LandingHero() {
         />
         <div
           aria-hidden
-          className="h-[14px] w-[220px] rounded-full bg-device-stand shadow-xl shadow-foreground/20 sm:h-[18px] sm:w-[340px]"
+          className="h-[14px] w-[220px] rounded-full bg-device-stand shadow-xl shadow-shade/20 sm:h-[18px] sm:w-[340px]"
         />
       </div>
 

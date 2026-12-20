@@ -47,6 +47,7 @@
   --color-field-border: var(--field-border);
   --color-device: var(--device);
   --color-device-stand: var(--device-stand);
+  --color-shade: var(--shade);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -185,6 +186,8 @@
    * its stand, dark in both modes as hardware is. */
   --device: var(--base-900);
   --device-stand: var(--base-300);
+  /* What casts a shadow: dark in both modes, so dark mode gets depth, never a glow. */
+  --shade: var(--base-950);
 }
 
 .dark {
@@ -220,6 +223,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --device: var(--base-800);
   --device-stand: var(--base-700);
+  --shade: oklch(0 0 0);
 }
 
 /* Light mode for one part of the page, whatever the page's mode: the landing
