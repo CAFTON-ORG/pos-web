@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
@@ -30,6 +30,7 @@ import { FormError, errorMessage } from "@/features/auth/components/form-error";
 import { useMe } from "@/features/auth/hooks/use-me";
 import type { AuthResult } from "@/features/auth/types";
 import { useCreateBusiness, useMyBusinesses } from "../hooks/use-businesses";
+import { forgetBusinessName, rememberedBusinessName } from "../lib/pending-business-name";
 import { newBusinessSchema, type NewBusinessFormInput } from "../schemas/business.schema";
 import { BUSINESS_KINDS, type BusinessRequest } from "../types";
 
@@ -74,6 +75,12 @@ export function useNewBusinessForm(
     },
   });
 
+  // The name typed on the landing page's sign-up form, if there was one.
+  useEffect(() => {
+    const remembered = rememberedBusinessName();
+    if (remembered && !form.getValues("name")) form.setValue("name", remembered);
+  }, [form]);
+
   const onSubmit = form.handleSubmit((values) => {
     setFormError(null);
     create.mutate(
@@ -89,6 +96,7 @@ export function useNewBusinessForm(
       },
       {
         onSuccess: (result) => {
+          forgetBusinessName();
           if ("request" in result) {
             toast.success(`${result.request.name} was sent for approval. We'll email you once it's decided.`);
             onRequested(result.request);

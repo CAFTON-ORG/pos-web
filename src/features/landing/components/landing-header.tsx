@@ -18,10 +18,10 @@ import { GetStartedCta, SessionCta } from "./session-cta";
 
 /** The sections the header links to, in page order (#147). */
 const SECTIONS = [
-  { id: "features", label: "Features" },
-  { id: "register", label: "Product" },
   { id: "how", label: "How it works" },
-  { id: "who", label: "Who it's for" },
+  { id: "register", label: "Register" },
+  { id: "reports", label: "Reports" },
+  { id: "ph", label: "Made for PH" },
   { id: "faq", label: "FAQ" },
 ] as const;
 
@@ -66,18 +66,19 @@ function useActiveSection(header: RefObject<HTMLElement | null>) {
 }
 
 /**
- * The landing page's header (#137, #147): the logo, the sections, and on the
- * right the account action, Try the Register, and the page's main action,
- * **Get started** (sign-up, pos-web#177).
+ * The landing page's header (#137, #147): a floating pill with the logo, the
+ * sections, and on the right the mode switch, Customize, the account action
+ * and the page's main action, **Get started** (sign-up, pos-web#177).
  *
- * - From xl: the sections inline, then the mode switch, Customize, Sign in,
- *   Try the Register and Get started.
+ * - From xl: the sections inline, then the mode switch, Customize, Sign in
+ *   and Get started.
  * - Below xl: a menu button opens the sections, Customize, the mode switch
- *   (and Sign in on phones) in a sheet from the top. On a phone the bar
+ *   (and Sign in on phones) in a sheet from the top. On a phone the pill
  *   holds only the logo, Get started and the menu.
  *
- * Sticky; once the page has scrolled, its background turns translucent and
- * blurs what passes under it.
+ * Sticky; once the page has scrolled, the pill turns more opaque and blurs
+ * what passes under it. Only the pill takes the pointer, not the space
+ * around it.
  */
 export function LandingHeader() {
   const ref = useRef<HTMLElement>(null);
@@ -98,12 +99,15 @@ export function LandingHeader() {
     <header
       ref={ref}
       data-landing-header
-      className={cn(
-        "sticky top-0 z-40 border-b bg-background transition-[background-color,backdrop-filter] duration-200 motion-reduce:transition-none",
-        "data-[scrolled=true]:bg-background/80 data-[scrolled=true]:backdrop-blur-md",
-      )}
+      className={cn("group/header pointer-events-none sticky top-0 z-40 flex justify-center pt-[12px] sm:pt-[24px]", GUTTER)}
     >
-      <div className={cn("mx-auto flex h-[64px] items-center justify-between gap-3", COLUMN, GUTTER)}>
+      <div
+        className={cn(
+          "pointer-events-auto flex h-[60px] w-full items-center justify-between gap-3 rounded-full border border-border/60 bg-background/75 py-2 pr-2 pl-4 shadow-xl shadow-foreground/10 backdrop-blur-md sm:pl-5",
+          "transition-[background-color] duration-200 group-data-[scrolled=true]/header:bg-background/90 motion-reduce:transition-none",
+          COLUMN,
+        )}
+      >
         <Link href={ROUTES.home} className="shrink-0 rounded-xl" aria-label="Cafton POS home">
           {/* The wordmark gives way on the narrowest phones, so the bar never wraps. */}
           <CaftonLogo size={32} withWordmark preload wordmarkClassName="max-[419px]:sr-only" />
@@ -116,7 +120,7 @@ export function LandingHeader() {
               size="sm"
               nativeButton={false}
               render={<a href={`#${section.id}`} data-section-link={section.id} />}
-              className={LINK}
+              className={cn("rounded-full", LINK)}
             >
               {section.label}
             </Button>
@@ -130,11 +134,8 @@ export function LandingHeader() {
             labelClassName="sr-only 2xl:not-sr-only"
             className="hidden xl:inline-flex"
           />
-          <SessionCta variant="ghost" arrow={false} className="hidden sm:inline-flex" />
-          <Button variant="outline" nativeButton={false} render={<a href="#register" />} className="hidden md:inline-flex">
-            Try the Register
-          </Button>
-          <GetStartedCta arrow={false} />
+          <SessionCta variant="ghost" arrow={false} className="hidden rounded-full sm:inline-flex" />
+          <GetStartedCta arrow={false} className="rounded-full" />
           <SectionsMenu />
         </div>
       </div>
@@ -181,7 +182,13 @@ function SectionsMenu() {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={afterClose}>
-      <Button variant="ghost" size="icon" aria-label="Menu" onClick={() => onOpenChange(true)} className="xl:hidden">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Menu"
+        onClick={() => onOpenChange(true)}
+        className="rounded-full xl:hidden"
+      >
         <Menu />
       </Button>
       <SheetContent side="top">

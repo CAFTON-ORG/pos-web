@@ -245,24 +245,3 @@ export function CustomizeButton({
     </Button>
   );
 }
-
-/** Opens the panel from running text: the hero's quiet link, a customization card's link. */
-export function CustomizeLink({
-  target = null,
-  className,
-  children,
-}: {
-  target?: CustomizeTarget | null;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      variant="link"
-      onClick={() => setCustomizeOpen(true, target)}
-      className={cn("h-auto p-0 font-normal no-underline hover:no-underline", className)}
-    >
-      {children}
-    </Button>
-  );
-}

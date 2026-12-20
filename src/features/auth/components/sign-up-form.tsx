@@ -13,6 +13,7 @@ import { FloatingLabelInput, FloatingLabelPasswordInput } from "@/components/sha
 import { SplashScreen } from "@/components/shared/splash-screen";
 import { ApiError } from "@/lib/api/client";
 import { ROUTES } from "@/constants/routes";
+import { rememberBusinessName } from "@/features/businesses/lib/pending-business-name";
 import { useFinishSignUp, useStartSignUp } from "../hooks/use-login";
 import { useRequireGuest } from "../hooks/use-require-guest";
 import { signUpCodeSchema, signUpSchema, type SignUpCodeInput, type SignUpInput } from "../schemas/auth.schema";
@@ -32,11 +33,16 @@ const RESEND_COOLDOWN = 30;
  * API with the code. Signed in, a new account has no business yet: the
  * dashboard sends it on to create one (or to its invitations).
  */
-export function SignUpForm() {
+export function SignUpForm({ defaultEmail = "", businessName = "" }: { defaultEmail?: string; businessName?: string }) {
   const [redirecting, setRedirecting] = useState(false);
   const [details, setDetails] = useState<SignUpInput | null>(null);
   useRequireGuest(redirecting);
   const router = useRouter();
+
+  // From the landing page's form: the name waits for "Set up your business".
+  useEffect(() => {
+    if (businessName) rememberBusinessName(businessName);
+  }, [businessName]);
 
   function goOn() {
     setRedirecting(true);
@@ -53,13 +59,21 @@ export function SignUpForm() {
       {details ? (
         <CodeStep details={details} onBack={() => setDetails(null)} onSignedIn={goOn} />
       ) : (
-        <DetailsStep onSent={setDetails} onGoogle={goOn} />
+        <DetailsStep defaultEmail={defaultEmail} onSent={setDetails} onGoogle={goOn} />
       )}
     </div>
   );
 }
 
-function DetailsStep({ onSent, onGoogle }: { onSent: (details: SignUpInput) => void; onGoogle: () => void }) {
+function DetailsStep({
+  defaultEmail,
+  onSent,
+  onGoogle,
+}: {
+  defaultEmail: string;
+  onSent: (details: SignUpInput) => void;
+  onGoogle: () => void;
+}) {
   const startSignUp = useStartSignUp();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -69,7 +83,7 @@ function DetailsStep({ onSent, onGoogle }: { onSent: (details: SignUpInput) => v
     formState: { errors },
   } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { name: "", email: defaultEmail, password: "", confirmPassword: "" },
   });
   const [password, confirmPassword] = useWatch({ control, name: ["password", "confirmPassword"] });
 

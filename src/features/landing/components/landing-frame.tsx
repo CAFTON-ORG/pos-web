@@ -1,95 +1,110 @@
 import type { ComponentProps, ReactNode } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
+import type { Screenshot } from "../lib/screenshots";
 import { Reveal } from "./reveal";
 
 /**
- * The landing page's frame (#137), after tailwindcss.com: every section is a
- * full-width row with a hairline rule under it, and its content sits in one
- * centred column with hairline sides. Outside the column, on wide screens, the
- * gutters show faint diagonal stripes.
+ * The landing page's frame: floating, softly shadowed cards on a muted
+ * ground, around one centred column. Everything is drawn with theme tokens,
+ * so the page follows the device's appearance and whatever is picked in
+ * Customize (mode, colors, fonts, text size), as the app does.
  *
- * Widths and gutters are in px, not rem: changing the text size (Customize,
- * the accessibility card) grows the type inside but never moves the column,
- * so a control stays under the pointer while it's being used.
- *
- * The scale every section shares (#159):
- * - padding: `SECTION_Y` (48 / 64 / 72 px), the hero a little more
- * - headings: `SectionHeading` (30 / 36 / 48 px), the hero's h1 capped at 72
- * - cards: `rounded-3xl` grids with hairlines between, previews `rounded-2xl`
- *   with the only shadows
+ * Widths, gutters and section padding are in px, not rem: a bigger text size
+ * grows the type but never moves the column, so a control stays under the
+ * pointer while Customize changes it.
  */
 
-/** The page's column width, in px. */
+/** The page's column width. */
 export const COLUMN = "max-w-[1200px]";
 
-/** The side padding inside the column. */
-export const GUTTER = "px-[16px] sm:px-[24px] lg:px-[40px]";
+/** The side padding around the column. */
+export const GUTTER = "px-[16px] sm:px-[24px]";
 
-/** A section's top and bottom padding. */
-export const SECTION_Y = "py-[48px] sm:py-[64px] lg:py-[72px]";
+/** How far the floating header reaches down the screen, in px: sections jumped to stop below it. */
+export const HEADER_HEIGHT = 96;
 
-/** The sticky header's height, in px: sections leave this much room above them when jumped to. */
-export const HEADER_HEIGHT = 64;
+/** A card floating on the page's ground. */
+export const SURFACE = "border border-border/60 bg-card/80 shadow-xl shadow-foreground/5 backdrop-blur-sm";
 
-/** Diagonal hairlines in the border color, for the gutters beside the column. */
-export const STRIPES =
-  "bg-[repeating-linear-gradient(315deg,var(--border)_0,var(--border)_1px,transparent_0,transparent_50%)] [background-size:10px_10px]";
+/** A small label in capitals, for a card's number and name ("01 · Register"). */
+export const MONO_LABEL = "font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
 
 /**
- * One full-width row: a rule along the bottom, the column in the middle.
- * With an `id` it's a place the header and footer link to: it stops clear of
- * the sticky header and can take focus when jumped to. Its content makes one
- * entrance as it comes into view (`reveal={false}` for the first screen).
+ * One section of the page: the column, padded, with one entrance as it comes
+ * into view. With an `id` it's a place the header and footer link to: it
+ * stops clear of the floating header and takes focus when jumped to.
  */
-export function LandingRow({
+export function LandingSection({
   className,
   innerClassName,
-  reveal = true,
   children,
   ...props
-}: ComponentProps<"section"> & { innerClassName?: string; reveal?: boolean }) {
+}: ComponentProps<"section"> & { innerClassName?: string }) {
   return (
     <section
       tabIndex={props.id ? -1 : undefined}
-      className={cn("border-b outline-none", props.id && "scroll-mt-[64px]", className)}
+      className={cn("flex justify-center pt-[56px] pb-[24px] outline-none", GUTTER, "scroll-mt-[96px]", className)}
       {...props}
     >
-      <div className={cn("mx-auto bg-background min-[1200px]:border-x", COLUMN, GUTTER)}>
-        {reveal ? (
-          <Reveal className={innerClassName}>{children}</Reveal>
-        ) : (
-          <div className={innerClassName}>{children}</div>
-        )}
-      </div>
+      <Reveal className={cn("w-full", COLUMN, innerClassName)}>{children}</Reveal>
     </section>
   );
 }
 
-/**
- * A section's heading, as on tailwindcss.com: a small eyebrow above a large
- * headline, then a sentence or two. `id` goes on the headline so the section
- * can be labelled by it.
- */
-export function SectionHeading({
-  id,
-  eyebrow,
-  title,
-  children,
-  align = "start",
+/** A section's small rounded label above its heading ("How it works together"). */
+export function Eyebrow({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <p
+      className={cn(
+        "inline-block w-fit rounded-full bg-card px-3.5 py-1.5 text-xs font-semibold tracking-[0.06em] text-primary uppercase shadow-xs",
+        className,
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** A section's headline. `id` lets the section be labelled by it. */
+export function SectionTitle({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return (
+    <h2
+      id={id}
+      className={cn(
+        "text-[34px] leading-[1.05] font-bold tracking-tight text-balance sm:text-[44px] lg:text-[52px]",
+        className,
+      )}
+    >
+      {children}
+    </h2>
+  );
+}
+
+/** A card's headline, a step down from a section's. */
+export const STORY_TITLE = "text-[32px] leading-[1.05] font-bold tracking-tight text-balance lg:text-[46px]";
+
+/** A screenshot of the app. Sized by its className; the file's own size reserves the space. */
+export function Shot({
+  shot,
+  className,
+  sizes,
+  preload,
 }: {
-  id: string;
-  eyebrow: string;
-  title: ReactNode;
-  children?: ReactNode;
-  align?: "start" | "center";
+  shot: Screenshot;
+  className?: string;
+  sizes: string;
+  preload?: boolean;
 }) {
   return (
-    <div className={cn("flex max-w-3xl flex-col gap-4", align === "center" && "mx-auto items-center text-center")}>
-      <p className="font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">{eyebrow}</p>
-      <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
-        {title}
-      </h2>
-      {children && <div className="max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">{children}</div>}
-    </div>
+    <Image
+      src={shot.src}
+      alt={shot.alt}
+      width={shot.width}
+      height={shot.height}
+      sizes={sizes}
+      preload={preload}
+      className={cn("block", className)}
+    />
   );
 }

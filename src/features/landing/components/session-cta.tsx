@@ -60,12 +60,15 @@ export function GetStartedCta({
   size = "default",
   variant = "default",
   arrow = true,
+  label = "Get started",
   className,
   onClick,
 }: {
   size?: "default" | "lg";
   variant?: "default" | "secondary" | "outline";
   arrow?: boolean;
+  /** Its words, where the sentence around it asks for others ("Start selling"). */
+  label?: string;
   className?: string;
   onClick?: () => void;
 }) {
@@ -77,7 +80,7 @@ export function GetStartedCta({
       render={<Link href={ROUTES.signUp} onClick={onClick} />}
       className={cn(size === "lg" && "h-11 px-5 text-base", className)}
     >
-      Get started
+      {label}
       {arrow && <ArrowRight data-icon="inline-end" />}
     </Button>
   );

@@ -45,6 +45,8 @@
   --color-card: var(--card);
   --color-field: var(--field);
   --color-field-border: var(--field-border);
+  --color-device: var(--device);
+  --color-device-stand: var(--device-stand);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -179,6 +181,10 @@
   --sidebar-accent-foreground: var(--base-900);
   --sidebar-border: var(--base-200);
   --sidebar-ring: var(--ring);
+  /* The landing page's device frames around app screenshots: a dark bezel and
+   * its stand, dark in both modes as hardware is. */
+  --device: var(--base-900);
+  --device-stand: var(--base-300);
 }
 
 .dark {
@@ -212,6 +218,8 @@
   --sidebar-accent: var(--base-800);
   --sidebar-accent-foreground: var(--base-50);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --device: var(--base-800);
+  --device-stand: var(--base-700);
 }
 
 /* Light mode for one part of the page, whatever the page's mode: the landing
