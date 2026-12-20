@@ -1,6 +1,13 @@
 import { apiClient } from "@/lib/api/client";
 import type { AuthResult } from "@/features/auth/types";
-import type { BusinessUpdate, Invitation, MyBusiness, NewBusinessInput } from "../types";
+import type {
+  BusinessRequest,
+  BusinessUpdate,
+  CreateBusinessResult,
+  Invitation,
+  MyBusiness,
+  NewBusinessInput,
+} from "../types";
 
 /**
  * Businesses (pos-api#58) and invitations (#59). Everything that changes which
@@ -10,7 +17,12 @@ export const businessesService = {
   listMine: (accessToken: string) => apiClient.get<MyBusiness[]>("/api/businesses", { accessToken }),
 
   create: (accessToken: string, input: NewBusinessInput) =>
-    apiClient.post<AuthResult>("/api/businesses", input, { accessToken }),
+    apiClient.post<CreateBusinessResult>("/api/businesses", input, { accessToken }),
+
+  requests: (accessToken: string) => apiClient.get<BusinessRequest[]>("/api/businesses/requests", { accessToken }),
+
+  cancelRequest: (accessToken: string, requestId: string) =>
+    apiClient.delete<string>(`/api/businesses/requests/${requestId}`, { accessToken }),
 
   switchTo: (accessToken: string, businessId: string) =>
     apiClient.post<AuthResult>(`/api/businesses/${businessId}/switch`, undefined, { accessToken }),

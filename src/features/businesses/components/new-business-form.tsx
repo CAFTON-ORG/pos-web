@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Building2, MapPin, Phone, ReceiptText, Store } from "lucide-react";
+import { Building2, MapPin, Phone, ReceiptText, ShieldCheck, Store } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -30,7 +31,7 @@ import { useMe } from "@/features/auth/hooks/use-me";
 import type { AuthResult } from "@/features/auth/types";
 import { useCreateBusiness, useMyBusinesses } from "../hooks/use-businesses";
 import { newBusinessSchema, type NewBusinessFormInput } from "../schemas/business.schema";
-import { BUSINESS_KINDS } from "../types";
+import { BUSINESS_KINDS, type BusinessRequest } from "../types";
 
 /** The browser's time zone: the business's "today", reports and receipts use it. */
 function browserTimeZone() {
@@ -50,8 +51,14 @@ export const AFTER_CREATE = `${ROUTES.dashboard}?welcome=1`;
  * business" modal inside the app. On success the session already works in
  * the new business (see useEnterSession) before `onCreated` runs.
  */
-export function useNewBusinessForm(onCreated: (result: AuthResult) => void) {
+export function useNewBusinessForm(
+  onCreated: (result: AuthResult) => void,
+  onRequested: (request: BusinessRequest) => void,
+) {
   const create = useCreateBusiness();
+  const businesses = useMyBusinesses();
+  // Everyone may own one business; another one waits for Cafton's approval.
+  const needsApproval = (businesses.data ?? []).some((b) => b.role === "OWNER");
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<NewBusinessFormInput>({
     resolver: zodResolver(newBusinessSchema),
@@ -82,6 +89,11 @@ export function useNewBusinessForm(onCreated: (result: AuthResult) => void) {
       },
       {
         onSuccess: (result) => {
+          if ("request" in result) {
+            toast.success(`${result.request.name} was sent for approval. We'll email you once it's decided.`);
+            onRequested(result.request);
+            return;
+          }
           toast.success(`${result.user.business?.name ?? values.name} is ready.`);
           onCreated(result);
         },
@@ -90,7 +102,29 @@ export function useNewBusinessForm(onCreated: (result: AuthResult) => void) {
     );
   });
 
-  return { form, onSubmit, pending: create.isPending, formError };
+  const submitLabel = create.isPending
+    ? needsApproval
+      ? "Sending…"
+      : "Creating…"
+    : needsApproval
+      ? "Send for approval"
+      : "Create business";
+
+  return { form, onSubmit, pending: create.isPending, formError, needsApproval, submitLabel };
+}
+
+/** Shown above the form when the business will need Cafton's approval. */
+export function ApprovalNotice() {
+  return (
+    <Alert>
+      <ShieldCheck />
+      <AlertTitle>This one needs approval</AlertTitle>
+      <AlertDescription>
+        You already own a business. Another one is reviewed by Cafton first: we&apos;ll email you once it&apos;s
+        approved, and it shows up in your businesses.
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 /**
@@ -239,10 +273,13 @@ export function NewBusinessForm() {
   const { data: me } = useMe();
   const businesses = useMyBusinesses();
   const [leaving, setLeaving] = useState(false);
-  const { form, onSubmit, pending, formError } = useNewBusinessForm(() => {
-    setLeaving(true);
-    router.push(AFTER_CREATE);
-  });
+  const { form, onSubmit, pending, formError, needsApproval, submitLabel } = useNewBusinessForm(
+    () => {
+      setLeaving(true);
+      router.push(AFTER_CREATE);
+    },
+    () => router.push(me?.business ? ROUTES.dashboard : ROUTES.businesses),
+  );
   const first = !me?.business && businesses.data?.length === 0;
 
   if (leaving) return <SplashScreen />;
@@ -257,6 +294,8 @@ export function NewBusinessForm() {
           It has its own products, stock, staff and sales. You can change all of this later in Settings.
         </p>
       </div>
+
+      {needsApproval && <ApprovalNotice />}
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-8">
         <NewBusinessFields form={form} formError={formError} />
@@ -274,7 +313,7 @@ export function NewBusinessForm() {
           )}
           <Button type="submit" size="lg" disabled={pending}>
             {pending && <Spinner data-icon="inline-start" />}
-            {pending ? "Creating…" : "Create business"}
+            {submitLabel}
           </Button>
         </div>
       </form>

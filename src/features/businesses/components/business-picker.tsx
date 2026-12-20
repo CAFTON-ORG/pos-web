@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Building2, Check, ChevronRight, MailOpen, Plus } from "lucide-react";
+import { Building2, Check, ChevronRight, CircleX, Clock, MailOpen, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
@@ -18,6 +18,8 @@ import { errorMessage } from "@/features/auth/components/form-error";
 import { timeAgo } from "@/features/employees/lib/format";
 import {
   useAcceptInvitation,
+  useBusinessRequests,
+  useCancelBusinessRequest,
   useDeclineInvitation,
   useInvitations,
   useMyBusinesses,
@@ -35,9 +37,10 @@ export function BusinessPicker() {
   const { data: me } = useMe();
   const businesses = useMyBusinesses();
   const invitations = useInvitations();
+  const requests = useBusinessRequests();
   const [leaving, setLeaving] = useState(false);
 
-  const nothing = businesses.data?.length === 0 && invitations.data?.length === 0;
+  const nothing = businesses.data?.length === 0 && invitations.data?.length === 0 && requests.data?.length === 0;
   useEffect(() => {
     if (nothing) router.replace(ROUTES.newBusiness);
   }, [nothing, router]);
@@ -70,6 +73,66 @@ export function BusinessPicker() {
         Create a business
       </Button>
     </div>
+  );
+}
+
+/**
+ * Businesses the person asked for past their first one: waiting for Cafton's
+ * approval (they can cancel), or turned down recently, with the reason.
+ * Nothing when there are none.
+ */
+function BusinessRequests({ now }: { now: number }) {
+  const requests = useBusinessRequests();
+  const cancel = useCancelBusinessRequest();
+  if (!requests.data?.length) return null;
+
+  return (
+    <section aria-labelledby="requests" className="flex flex-col gap-3">
+      <h2 id="requests" className="text-sm font-medium text-muted-foreground">
+        Requests
+      </h2>
+      <ItemGroup className="gap-2">
+        {requests.data.map((request) => {
+          const pending = request.status === "PENDING";
+          return (
+            <Item key={request.id} variant="outline">
+              <ItemMedia variant="icon">{pending ? <Clock /> : <CircleX />}</ItemMedia>
+              <ItemContent>
+                <ItemTitle>
+                  {request.name}
+                  <Badge variant={pending ? "secondary" : "destructive"}>
+                    {pending ? "Waiting for approval" : "Not approved"}
+                  </Badge>
+                </ItemTitle>
+                <ItemDescription>
+                  {pending
+                    ? `Sent ${timeAgo(request.createdAt, now).toLowerCase()}`
+                    : (request.rejectionReason ?? "No reason was given.")}
+                </ItemDescription>
+              </ItemContent>
+              {pending && (
+                <ItemActions>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={cancel.isPending}
+                    onClick={() =>
+                      cancel.mutate(request.id, {
+                        onSuccess: () => toast.success(`Cancelled the request for ${request.name}.`),
+                        onError: (error) => toast.error(errorMessage(error)),
+                      })
+                    }
+                  >
+                    {cancel.isPending && cancel.variables === request.id && <Spinner data-icon="inline-start" />}
+                    Cancel request
+                  </Button>
+                </ItemActions>
+              )}
+            </Item>
+          );
+        })}
+      </ItemGroup>
+    </section>
   );
 }
 
@@ -175,6 +238,8 @@ export function BusinessList({
           </ItemGroup>
         </section>
       )}
+
+      <BusinessRequests now={now} />
 
       <section aria-labelledby="mine" className="flex flex-col gap-3">
         <h2 id="mine" className="text-sm font-medium text-muted-foreground">

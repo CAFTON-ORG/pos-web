@@ -11,6 +11,7 @@ import type { NewBusinessInput } from "../types";
 export const businessKeys = {
   mine: ["businesses", "mine"] as const,
   invitations: ["businesses", "invitations"] as const,
+  requests: ["businesses", "requests"] as const,
 };
 
 /**
@@ -60,8 +61,41 @@ function useSessionMutation<V>(run: (accessToken: string, input: V) => Promise<A
   });
 }
 
-export const useCreateBusiness = () =>
-  useSessionMutation((token, input: NewBusinessInput) => businessesService.create(token, input));
+/**
+ * Creates a business. The first one answers with a session in it, entered
+ * here; any after it is sent for Cafton's approval and the session stays.
+ */
+export function useCreateBusiness() {
+  const { data: session } = useSession();
+  const enter = useEnterSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: NewBusinessInput) => businessesService.create(session!.accessToken, input),
+    onSuccess: (result) => {
+      if ("request" in result) queryClient.invalidateQueries({ queryKey: businessKeys.requests });
+      else enter(result);
+    },
+  });
+}
+
+/** The person's requests for another business: waiting, or recently turned down. */
+export function useBusinessRequests() {
+  const { data: session } = useSession();
+  return useQuery({
+    queryKey: businessKeys.requests,
+    queryFn: () => businessesService.requests(session!.accessToken),
+    enabled: !!session,
+  });
+}
+
+export function useCancelBusinessRequest() {
+  const { data: session } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => businessesService.cancelRequest(session!.accessToken, requestId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: businessKeys.requests }),
+  });
+}
 
 export const useSwitchBusiness = () =>
   useSessionMutation((token, businessId: string) => businessesService.switchTo(token, businessId));
