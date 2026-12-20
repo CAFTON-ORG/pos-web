@@ -40,7 +40,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <footer className="px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">
-          © {new Date().getFullYear()} Cafton · Point of sale
+          © {new Date().getFullYear()} Cafton · Point of sale ·{" "}
+          <Link href={ROUTES.privacy} className="underline-offset-4 hover:text-foreground hover:underline">
+            Privacy &amp; cookies
+          </Link>
         </footer>
       </main>
       <CustomizePanel />

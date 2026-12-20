@@ -9,7 +9,8 @@ import { GetStartedCta, SessionCta, SessionLink } from "./session-cta";
 const LINK = "rounded-sm text-[15px] text-muted-foreground transition-colors hover:text-foreground";
 
 /**
- * Only places a visitor can actually go: sections of this page, and Sign in
+ * Only places a visitor can actually go: sections of the home page (as
+ * `/#id`, so they work from the privacy page too), Privacy & cookies, and Sign in
  * (Open dashboard when signed in). No links into the app, which a signed-out
  * visitor can't open, except creating an account (pos-web#177).
  */
@@ -17,15 +18,18 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "How it works", href: "#how" },
-      { label: "The Register", href: "#register" },
-      { label: "Dashboard & reports", href: "#reports" },
-      { label: "Made for the Philippines", href: "#ph" },
+      { label: "How it works", href: "/#how" },
+      { label: "The Register", href: "/#register" },
+      { label: "Dashboard & reports", href: "/#reports" },
+      { label: "Made for the Philippines", href: "/#ph" },
     ],
   },
   {
     title: "Resources",
-    links: [{ label: "FAQ", href: "#faq" }],
+    links: [
+      { label: "FAQ", href: "/#faq" },
+      { label: "Privacy & cookies", href: ROUTES.privacy },
+    ],
   },
 ];
 

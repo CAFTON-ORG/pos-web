@@ -9,6 +9,8 @@
 
 export const ROUTES = {
   home: "/",
+  /** What's kept about people and on their device, and why. Public. */
+  privacy: "/privacy",
 
   login: "/login",
   forgotPassword: "/forgot-password",
