@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readPreference, savePreference } from "@/lib/consent";
 
 /**
  * How this register prints receipts. It belongs to the device (each one has
@@ -19,12 +20,7 @@ const listeners = new Set<() => void>();
 let cached: { raw: string | null; prefs: PrinterPrefs } | null = null;
 
 function read(): PrinterPrefs {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(KEY);
-  } catch {
-    // Storage can be blocked (private window, site settings): use the defaults.
-  }
+  const raw = readPreference(KEY);
   if (cached?.raw === raw) return cached.prefs;
   let prefs = DEFAULTS;
   try {
@@ -41,12 +37,8 @@ function read(): PrinterPrefs {
 }
 
 export function savePrinterPrefs(prefs: PrinterPrefs) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(prefs));
-  } catch {
-    // Can't persist; the change still applies until the page reloads.
-    cached = { raw: JSON.stringify(prefs), prefs };
-  }
+  // Saved on the device only with consent to preferences; it applies for this visit either way.
+  savePreference(KEY, JSON.stringify(prefs));
   listeners.forEach((listener) => listener());
 }
 

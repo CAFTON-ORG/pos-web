@@ -47,7 +47,8 @@ export function useSignInWithGoogle() {
   const startSession = useStartSession();
 
   return useMutation({
-    mutationFn: (idToken: string) => authService.signInWithGoogle(idToken),
+    mutationFn: ({ idToken, acceptTerms }: { idToken: string; acceptTerms?: boolean }) =>
+      authService.signInWithGoogle(idToken, acceptTerms),
     onSuccess: startSession,
   });
 }
@@ -56,8 +57,17 @@ export function useAcceptInvite() {
   const startSession = useStartSession();
 
   return useMutation({
-    mutationFn: ({ token, password, confirmPassword }: { token: string; password: string; confirmPassword: string }) =>
-      authService.acceptInvite(token, password, confirmPassword),
+    mutationFn: ({
+      token,
+      password,
+      confirmPassword,
+      acceptTerms,
+    }: {
+      token: string;
+      password: string;
+      confirmPassword: string;
+      acceptTerms: boolean;
+    }) => authService.acceptInvite(token, password, confirmPassword, acceptTerms),
     onSuccess: startSession,
   });
 }
@@ -69,8 +79,14 @@ export function useStartSignUp() {
 export function useFinishSignUp() {
   const startSession = useStartSession();
   return useMutation({
-    mutationFn: (input: { email: string; code: string; name: string; password: string; confirmPassword: string }) =>
-      authService.finishSignUp(input),
+    mutationFn: (input: {
+      email: string;
+      code: string;
+      name: string;
+      password: string;
+      confirmPassword: string;
+      acceptTerms: boolean;
+    }) => authService.finishSignUp(input),
     onSuccess: startSession,
   });
 }

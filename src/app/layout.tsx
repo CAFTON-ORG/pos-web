@@ -9,6 +9,7 @@ import { AuthRefreshBridge } from "@/features/auth/components/auth-refresh-bridg
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollProgress } from "@/components/shared/scroll-progress";
 import { Toaster } from "@/components/ui/sonner";
+import { CookieConsent } from "@/components/shared/cookie-consent";
 
 // The heading and body fonts a device can pick in Settings (FONTS in lib/appearance.ts). Only the
 // default is preloaded: the others download only on a device that uses them.
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <TooltipProvider>
               {children}
               <Toaster richColors position="top-right" />
+              <CookieConsent />
             </TooltipProvider>
           </QueryProvider>
         </ThemeProvider>

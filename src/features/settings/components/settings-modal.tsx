@@ -57,6 +57,7 @@ import { PrinterAndRegisterSettings } from "./device-settings";
 import { StoreDetailsPanel, type StoreSection } from "./store-details-form";
 import { StorePreferencesSection } from "./store-preferences-section";
 import { StoreSetupSection } from "./store-setup-section";
+import { readPreference, savePreference } from "@/lib/consent";
 
 /** The category last opened on this device: where the gear opens next time. A convenience only. */
 const LAST_KEY = "cafton.settings.category";
@@ -65,7 +66,7 @@ const isStoreSection = (c: SettingsCategory): c is StoreSection => (STORE_SECTIO
 
 function readLast(): SettingsCategory | null {
   try {
-    const saved = localStorage.getItem(LAST_KEY);
+    const saved = readPreference(LAST_KEY);
     return isSettingsCategory(saved) ? saved : null;
   } catch {
     return null;
@@ -124,11 +125,8 @@ function SettingsDialog({ modal, isAdmin }: { modal: ReturnType<typeof useSettin
   if (requested && requested !== last) setLast(requested);
   useEffect(() => {
     if (!requested) return;
-    try {
-      localStorage.setItem(LAST_KEY, requested);
-    } catch {
-      // Not remembered this time.
-    }
+    // Remembered on the device only with consent to preferences.
+    savePreference(LAST_KEY, requested);
   }, [requested]);
 
   // Categories opened since Settings opened stay mounted, so their edits survive switching.

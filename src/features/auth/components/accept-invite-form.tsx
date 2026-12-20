@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +16,8 @@ import { ApiError } from "@/lib/api/client";
 import { ROUTES } from "@/constants/routes";
 import { useAcceptInvite } from "../hooks/use-login";
 import { useRequireGuest } from "../hooks/use-require-guest";
-import { acceptInviteSchema, type AcceptInviteInput } from "../schemas/auth.schema";
+import { acceptInviteSchema, TERMS_REQUIRED, type AcceptInviteInput } from "../schemas/auth.schema";
+import { TermsCheckbox } from "./terms-checkbox";
 import { AuthPageHeader } from "./auth-page-header";
 import { FormError, errorMessage } from "./form-error";
 import { GoogleSignInButton } from "./google-sign-in-button";
@@ -44,12 +45,16 @@ export function AcceptInviteForm({ token }: { token: string | null }) {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<AcceptInviteInput>({
     resolver: zodResolver(acceptInviteSchema),
-    defaultValues: { token: token ?? "", password: "", confirmPassword: "" },
+    defaultValues: { token: token ?? "", password: "", confirmPassword: "", acceptTerms: false },
   });
-  const [password, confirmPassword] = useWatch({ control, name: ["password", "confirmPassword"] });
+  const [password, confirmPassword, acceptTerms] = useWatch({
+    control,
+    name: ["password", "confirmPassword", "acceptTerms"],
+  });
 
   function goToDashboard() {
     setRedirecting(true);
@@ -101,6 +106,13 @@ export function AcceptInviteForm({ token }: { token: string | null }) {
             {...register("confirmPassword")}
           />
           <PasswordChecklist password={password} confirmPassword={confirmPassword} />
+          <Controller
+            control={control}
+            name="acceptTerms"
+            render={({ field }) => (
+              <TermsCheckbox checked={field.value} onCheckedChange={field.onChange} error={errors.acceptTerms?.message} />
+            )}
+          />
 
           <Button type="submit" size="lg" disabled={acceptInvite.isPending} className="h-11 w-full">
             {acceptInvite.isPending && <Spinner data-icon="inline-start" />}
@@ -110,7 +122,12 @@ export function AcceptInviteForm({ token }: { token: string | null }) {
 
         <OrDivider />
         <div className="flex flex-col gap-2">
-          <GoogleSignInButton onSuccess={goToDashboard} onError={setFormError} />
+          <GoogleSignInButton
+            onSuccess={goToDashboard}
+            onError={setFormError}
+            acceptTerms={acceptTerms}
+            onTermsMissing={() => setError("acceptTerms", { message: TERMS_REQUIRED })}
+          />
           <p className="text-center text-xs text-muted-foreground">
             Use the Google account for the email you were invited with.
           </p>

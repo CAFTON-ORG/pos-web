@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChartNoAxesColumn, PackageCheck, ScanBarcode } from "lucide-react";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
+import { CookieSettingsLink } from "@/components/shared/cookie-consent";
 import { ModeSwitch } from "@/components/shared/mode-switch";
 import { CustomizeButton, CustomizePanel } from "@/features/landing/components/customize-panel";
 import { ROUTES } from "@/constants/routes";
@@ -41,9 +42,14 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
         <footer className="px-4 py-5 text-center text-xs text-muted-foreground sm:px-6">
           © {new Date().getFullYear()} Cafton · Point of sale ·{" "}
+          <Link href={ROUTES.terms} className="underline-offset-4 hover:text-foreground hover:underline">
+            Terms
+          </Link>{" "}
+          ·{" "}
           <Link href={ROUTES.privacy} className="underline-offset-4 hover:text-foreground hover:underline">
             Privacy &amp; cookies
-          </Link>
+          </Link>{" "}
+          · <CookieSettingsLink className="text-xs text-muted-foreground hover:text-foreground" />
         </footer>
       </main>
       <CustomizePanel />

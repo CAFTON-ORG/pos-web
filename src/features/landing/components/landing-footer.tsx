@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
+import { CookieSettingsLink } from "@/components/shared/cookie-consent";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { COLUMN, GUTTER } from "./landing-frame";
@@ -28,6 +29,8 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     title: "Resources",
     links: [
       { label: "FAQ", href: "/#faq" },
+      { label: "Contact us", href: ROUTES.contact },
+      { label: "Terms of Service", href: ROUTES.terms },
       { label: "Privacy & cookies", href: ROUTES.privacy },
     ],
   },
@@ -67,6 +70,11 @@ export function LandingFooter() {
                     </a>
                   </li>
                 ))}
+                {column.title === "Resources" && (
+                  <li>
+                    <CookieSettingsLink className={LINK} />
+                  </li>
+                )}
               </ul>
             </nav>
           ))}

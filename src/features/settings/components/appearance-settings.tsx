@@ -25,6 +25,7 @@ import {
 } from "@/lib/appearance";
 import { resetAppearance, setAppearance, useAppearance, useAppearanceValue } from "@/lib/appearance-store";
 import { cn } from "@/lib/utils";
+import { useSetMode } from "@/lib/use-set-mode";
 
 const MODES = {
   light: { label: "Light", description: "Always light" },
@@ -389,9 +390,10 @@ const set =
 
 /** Light, dark or system (next-themes). "system" until mounted, so the first render matches the server. */
 function useMode() {
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const setMode = useSetMode();
   const mode = ((useMounted() && theme) || "system") as Mode;
-  return [mode, setTheme] as const;
+  return [mode, setMode] as const;
 }
 
 export function ModeSetting() {

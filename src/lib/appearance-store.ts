@@ -9,18 +9,13 @@ import {
   parseAppearance,
   type Appearance,
 } from "./appearance";
+import { readPreference, savePreference } from "./consent";
 
 const listeners = new Set<() => void>();
 let cached: { raw: string | null; appearance: Appearance } | null = null;
 
 function read(): Appearance {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(APPEARANCE_KEY);
-  } catch {
-    // Blocked storage: whatever was set this visit (cached), else the defaults.
-    return cached?.appearance ?? DEFAULT_APPEARANCE;
-  }
+  const raw = readPreference(APPEARANCE_KEY);
   if (cached?.raw !== raw) cached = { raw, appearance: parseAppearance(raw) };
   return cached.appearance;
 }
@@ -32,11 +27,8 @@ function read(): Appearance {
 export function setAppearance(patch: Partial<Appearance>) {
   const appearance = normalizeAppearance({ ...read(), ...patch });
   const raw = JSON.stringify(appearance);
-  try {
-    localStorage.setItem(APPEARANCE_KEY, raw);
-  } catch {
-    // Can't persist; it still applies until the page reloads.
-  }
+  // Saved on the device only with consent to preferences; it applies either way.
+  savePreference(APPEARANCE_KEY, raw);
   cached = { raw, appearance };
   applyAppearance(appearance);
   listeners.forEach((listener) => listener());

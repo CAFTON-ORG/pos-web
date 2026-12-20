@@ -7,6 +7,7 @@ import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EASE, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useSetMode } from "@/lib/use-set-mode";
 
 /** next-themes only knows the real mode in the browser, so the first render shows a neutral stand-in. */
 const noop = () => () => {};
@@ -48,7 +49,8 @@ const KNOB_TRAVEL = 60 - 24 - 2 * 3 - 2;
  * the app's top bar. "System" is in Customize and Settings → This device.
  */
 export function ModeSwitch({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
+  const setTheme = useSetMode();
   const mounted = useMounted();
   const dark = mounted && resolvedTheme === "dark";
 

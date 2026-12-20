@@ -2,24 +2,18 @@
 
 import { useState } from "react";
 import type { NavGroup } from "@/constants/navigation";
+import { readPreference, savePreference } from "@/lib/consent";
 
 /** The open group's id; "" when the person closed them all. */
 const KEY = "cafton.sidebar.open-group";
 
 function read(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
+  return readPreference(KEY);
 }
 
 function write(id: string) {
-  try {
-    localStorage.setItem(KEY, id);
-  } catch {
-    // Private mode or blocked storage: the choice just isn't remembered.
-  }
+  // Remembered on the device only with consent to preferences.
+  savePreference(KEY, id);
 }
 
 /**

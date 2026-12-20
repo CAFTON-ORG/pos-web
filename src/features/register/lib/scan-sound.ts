@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readPreference, savePreference } from "@/lib/consent";
 
 /**
  * A short beep when a scan adds an item, and a low one when it doesn't, so the
@@ -11,19 +12,12 @@ const KEY = "cafton.register.sound";
 const listeners = new Set<() => void>();
 
 function read() {
-  try {
-    return localStorage.getItem(KEY) === "on";
-  } catch {
-    return false;
-  }
+  return readPreference(KEY) === "on";
 }
 
 export function setScanSound(on: boolean) {
-  try {
-    localStorage.setItem(KEY, on ? "on" : "off");
-  } catch {
-    // Can't persist (blocked storage): the toggle won't stick, and that's all.
-  }
+  // Saved on the device only with consent to preferences; it applies for this visit either way.
+  savePreference(KEY, on ? "on" : "off");
   listeners.forEach((listener) => listener());
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { readPreference, savePreference } from "@/lib/consent";
 
 /**
  * The Register's full-screen mode: no side nav (the dashboard layout leaves it
@@ -13,11 +14,7 @@ const KEY = "cafton.register.fullscreen";
 const listeners = new Set<() => void>();
 
 function read() {
-  try {
-    return localStorage.getItem(KEY) === "on";
-  } catch {
-    return false;
-  }
+  return readPreference(KEY) === "on";
 }
 
 function subscribe(listener: () => void) {
@@ -36,11 +33,8 @@ export function useRegisterFullScreen() {
  * and the Register asks for real full screen with a tap.
  */
 export function setRegisterFullScreen(on: boolean, { browser = true } = {}) {
-  try {
-    localStorage.setItem(KEY, on ? "on" : "off");
-  } catch {
-    // Blocked storage: the mode can't be turned on (it's read from storage). Real full screen still is.
-  }
+  // Saved on the device only with consent to preferences; it applies for this visit either way.
+  savePreference(KEY, on ? "on" : "off");
   listeners.forEach((listener) => listener());
   if (!browser) return;
   if (on) enterBrowserFullScreen();

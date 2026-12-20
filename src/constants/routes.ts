@@ -9,8 +9,12 @@
 
 export const ROUTES = {
   home: "/",
+  /** The Terms of Service people agree to at sign-up. Public. */
+  terms: "/terms",
   /** What's kept about people and on their device, and why. Public. */
   privacy: "/privacy",
+  /** Write to Cafton: a form that emails the team. Public. */
+  contact: "/contact",
 
   login: "/login",
   forgotPassword: "/forgot-password",

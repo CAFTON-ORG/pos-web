@@ -30,11 +30,16 @@ export const resetPasswordSchema = z
   .refine((data) => data.password === data.confirmPassword, matchesPassword);
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+/** The Terms checkbox (TermsCheckbox): unticked by default, required. Same words as pos-api's refusal. */
+export const TERMS_REQUIRED = "Agree to the Terms of Service and Privacy Policy to continue.";
+const acceptTerms = z.boolean().refine((value) => value, TERMS_REQUIRED);
+
 export const acceptInviteSchema = z
   .object({
     token: z.string(),
     password: newPassword,
     confirmPassword: z.string(),
+    acceptTerms,
   })
   .refine((data) => data.password === data.confirmPassword, matchesPassword);
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
@@ -64,6 +69,7 @@ export const signUpSchema = z
     email: z.email("Enter a valid email address."),
     password: newPassword,
     confirmPassword: z.string(),
+    acceptTerms,
   })
   .refine((data) => data.password === data.confirmPassword, matchesPassword);
 export type SignUpInput = z.infer<typeof signUpSchema>;

@@ -16,13 +16,20 @@ import { ROUTES } from "@/constants/routes";
 import { rememberBusinessName } from "@/features/businesses/lib/pending-business-name";
 import { useFinishSignUp, useStartSignUp } from "../hooks/use-login";
 import { useRequireGuest } from "../hooks/use-require-guest";
-import { signUpCodeSchema, signUpSchema, type SignUpCodeInput, type SignUpInput } from "../schemas/auth.schema";
+import {
+  signUpCodeSchema,
+  signUpSchema,
+  TERMS_REQUIRED,
+  type SignUpCodeInput,
+  type SignUpInput,
+} from "../schemas/auth.schema";
 import { AuthPageHeader } from "./auth-page-header";
 import { FormError, errorMessage } from "./form-error";
 import { GoogleSignInButton } from "./google-sign-in-button";
 import { OrDivider } from "./or-divider";
 import { OtpCodeField } from "./otp-code-field";
 import { PasswordChecklist } from "./password-checklist";
+import { TermsCheckbox } from "./terms-checkbox";
 
 /** Seconds before "Resend code" can be pressed again. */
 const RESEND_COOLDOWN = 30;
@@ -80,12 +87,16 @@ function DetailsStep({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: defaultEmail, password: "", confirmPassword: "" },
+    defaultValues: { name: "", email: defaultEmail, password: "", confirmPassword: "", acceptTerms: false },
   });
-  const [password, confirmPassword] = useWatch({ control, name: ["password", "confirmPassword"] });
+  const [password, confirmPassword, acceptTerms] = useWatch({
+    control,
+    name: ["password", "confirmPassword", "acceptTerms"],
+  });
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
@@ -132,6 +143,13 @@ function DetailsStep({
             {...register("confirmPassword")}
           />
           <PasswordChecklist password={password} confirmPassword={confirmPassword} />
+          <Controller
+            control={control}
+            name="acceptTerms"
+            render={({ field }) => (
+              <TermsCheckbox checked={field.value} onCheckedChange={field.onChange} error={errors.acceptTerms?.message} />
+            )}
+          />
           <Button type="submit" size="lg" disabled={startSignUp.isPending} className="h-11 w-full">
             {startSignUp.isPending && <Spinner data-icon="inline-start" />}
             {startSignUp.isPending ? "Sending code…" : "Continue"}
@@ -139,7 +157,12 @@ function DetailsStep({
         </form>
 
         <OrDivider />
-        <GoogleSignInButton onSuccess={onGoogle} onError={setFormError} />
+        <GoogleSignInButton
+          onSuccess={onGoogle}
+          onError={setFormError}
+          acceptTerms={acceptTerms}
+          onTermsMissing={() => setError("acceptTerms", { message: TERMS_REQUIRED })}
+        />
 
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
