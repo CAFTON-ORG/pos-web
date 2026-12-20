@@ -18,7 +18,7 @@ import { ROUTES } from "@/constants/routes";
 import { StaticModals } from "@/lib/modal-frame";
 import { openBusinessDialog, useBusinessDialog, type BusinessDialogView } from "../lib/business-dialog";
 import { BusinessList } from "./business-picker";
-import { AFTER_CREATE, NewBusinessFields, useNewBusinessForm } from "./new-business-form";
+import { AFTER_CREATE, ApprovalNotice, NewBusinessFields, useNewBusinessForm } from "./new-business-form";
 
 const close = () => openBusinessDialog(null);
 
@@ -84,10 +84,14 @@ function AllBusinesses() {
 
 function CreateBusiness() {
   const router = useRouter();
-  const { form, onSubmit, pending, formError } = useNewBusinessForm(() => {
-    close();
-    router.push(AFTER_CREATE);
-  });
+  const { form, onSubmit, pending, formError, needsApproval, submitLabel } = useNewBusinessForm(
+    () => {
+      close();
+      router.push(AFTER_CREATE);
+    },
+    // Sent for approval: back to the list, which shows it waiting.
+    () => openBusinessDialog("all"),
+  );
   return (
     <>
       <DialogHeader>
@@ -98,7 +102,10 @@ function CreateBusiness() {
       </DialogHeader>
       <form onSubmit={onSubmit} noValidate className="contents">
         <DialogBody>
-          <NewBusinessFields form={form} formError={formError} />
+          <div className="flex flex-col gap-8">
+            {needsApproval && <ApprovalNotice />}
+            <NewBusinessFields form={form} formError={formError} />
+          </div>
         </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={close}>
@@ -106,7 +113,7 @@ function CreateBusiness() {
           </Button>
           <Button type="submit" disabled={pending}>
             {pending && <Spinner data-icon="inline-start" />}
-            {pending ? "Creating…" : "Create business"}
+            {submitLabel}
           </Button>
         </DialogFooter>
       </form>

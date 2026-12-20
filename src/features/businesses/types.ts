@@ -1,4 +1,4 @@
-import type { BusinessRef, MembershipRole } from "@/features/auth/types";
+import type { AuthResult, BusinessRef, MembershipRole } from "@/features/auth/types";
 
 /** One of the signed-in person's businesses (`GET /api/businesses`). */
 export type MyBusiness = BusinessRef & {
@@ -35,6 +35,25 @@ export type NewBusinessInput = {
   vatRegistered?: boolean;
   sampleCategories?: BusinessKind;
 };
+
+/**
+ * A request for another business (`GET /api/businesses/requests`). Everyone
+ * may own one business; another one waits for Cafton's approval.
+ */
+export type BusinessRequest = {
+  id: string;
+  name: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  rejectionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+/**
+ * `POST /api/businesses`: a new session in the new business (the first one),
+ * or a request sent for approval (any after it), with the session unchanged.
+ */
+export type CreateBusinessResult = AuthResult | { request: BusinessRequest };
 
 /** `PATCH /api/businesses/current`. */
 export type BusinessUpdate = { id: string; name: string; slug: string; timezone: string };
