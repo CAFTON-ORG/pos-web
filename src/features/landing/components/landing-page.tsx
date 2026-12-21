@@ -5,6 +5,7 @@ import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
 import { LandingMotion } from "./landing-motion";
+import { LandingSplash } from "./landing-splash";
 import { MadeForPh } from "./made-for-ph";
 import { ProductBento } from "./product-bento";
 import { ProductStory } from "./product-story";
@@ -22,6 +23,9 @@ import { SaleFlow } from "./sale-flow";
  * One story, top to bottom: what it is (hero), what it runs (#how), one sale
  * through the app, each part on its own stage (#register, #reports), the
  * local details (#ph), questions (#faq), then the next step.
+ *
+ * On a page load, the app's splash screen covers it until it has loaded
+ * (`LandingSplash`).
  *
  * `data-landing` turns on smooth scrolling to sections (globals.css), unless
  * motion is reduced.
@@ -49,6 +53,7 @@ export function LandingPage() {
         <LandingFooter />
       </div>
       <CustomizePanel />
+      <LandingSplash />
     </LandingMotion>
   );
 }
