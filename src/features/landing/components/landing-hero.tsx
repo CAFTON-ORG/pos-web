@@ -26,9 +26,13 @@ export function LandingHero() {
       aria-labelledby="hero-title"
       className={cn("relative flex flex-col items-center pt-[48px] pb-[24px] text-center", GUTTER)}
     >
-      <HeroWatermark className="pointer-events-none absolute top-[10px] left-1/2 -translate-x-1/2 text-[clamp(120px,22vw,330px)] leading-none font-extrabold tracking-[-0.04em] whitespace-nowrap text-primary/5 select-none">
-        CAFTON
-      </HeroWatermark>
+      {/* Clipped to the hero itself: on a phone the word is wider than the screen, and a browser without
+          overflow-x: clip (the page's own guard, Safari before 16) would let it scroll sideways. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <HeroWatermark className="absolute top-[10px] left-1/2 -translate-x-1/2 text-[clamp(120px,22vw,330px)] leading-none font-extrabold tracking-[-0.04em] whitespace-nowrap text-primary/5 select-none">
+          CAFTON
+        </HeroWatermark>
+      </div>
 
       <p className="relative mb-6 rounded-full border border-border/60 bg-card/80 px-4 py-2 text-sm font-medium text-primary shadow-xs">
         Point of sale for cafés and shops in the Philippines
@@ -45,7 +49,8 @@ export function LandingHero() {
         One point of sale for the counter, the stockroom and the back office. Ring up sales, keep stock honest and see
         the day&apos;s numbers, on any screen you already have.
       </p>
-      <div className="relative mt-9 flex flex-wrap justify-center gap-3">
+      {/* On phones the two don't fit side by side, so they stack at full width rather than as two odd-sized pills. */}
+      <div className="relative mt-9 flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:max-w-[400px] max-sm:flex-col">
         <GetStartedCta size="lg" arrow={false} className="h-[52px] rounded-full px-7 shadow-xl shadow-primary/30 dark:shadow-shade/40" />
         <Button
           size="lg"

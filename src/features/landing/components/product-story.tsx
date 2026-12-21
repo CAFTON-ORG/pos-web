@@ -69,8 +69,9 @@ export function ProductStory() {
             </p>
             <dl className="mt-7 flex flex-col">
               {KEYS.map(({ keys, text }) => (
-                <div key={text} className="flex items-center gap-5 border-t py-4 last:border-b">
-                  <dt className="w-[130px] flex-none">
+                <div key={text} className="flex items-center gap-4 border-t py-4 last:border-b sm:gap-5">
+                  {/* Narrower on phones, so the description keeps room to read (F4 F8 is the widest pair). */}
+                  <dt className="w-[92px] flex-none sm:w-[130px]">
                     <KbdGroup>
                       {keys.map((key) => (
                         <Kbd key={key} className="h-8 min-w-10 px-2 text-base font-semibold text-primary">
@@ -112,13 +113,13 @@ export function ProductStory() {
           <div className="flex min-w-0 flex-[1.3_1_420px] items-end justify-center gap-[18px]">
             <Parallax
               distance={20}
-              className="w-[34%] max-w-[220px] translate-y-6 rounded-[34px] bg-device p-2 shadow-2xl shadow-shade/25"
+              className="w-[42%] max-w-[220px] translate-y-6 rounded-[34px] sm:w-[34%] bg-device p-2 shadow-2xl shadow-shade/25"
             >
               <Shot shot={SCREENSHOTS.registerPhone} sizes="204px" className="h-auto w-full rounded-[27px]" />
             </Parallax>
             <Parallax
               distance={-14}
-              className="w-[34%] max-w-[220px] rounded-[34px] bg-device p-2 shadow-2xl shadow-shade/25"
+              className="w-[42%] max-w-[220px] rounded-[34px] sm:w-[34%] bg-device p-2 shadow-2xl shadow-shade/25"
             >
               <Shot shot={SCREENSHOTS.currentSalePhone} sizes="204px" className="h-auto w-full rounded-[27px]" />
             </Parallax>

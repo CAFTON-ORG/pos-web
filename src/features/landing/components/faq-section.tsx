@@ -48,7 +48,7 @@ export function FaqSection() {
         {FAQS.map(({ q, a }) => (
           <RevealItem
             key={q}
-            className="rounded-[20px] border border-border/60 bg-card/80 px-6 py-[22px] backdrop-blur-sm"
+            className="rounded-[20px] border border-border/60 bg-card/80 px-6 py-[22px] backdrop-blur-sm max-md:backdrop-blur-none"
           >
             <dt className="mb-2 text-[17px] font-semibold">{q}</dt>
             <dd className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{a}</dd>

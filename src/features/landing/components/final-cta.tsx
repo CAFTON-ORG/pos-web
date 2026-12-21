@@ -23,7 +23,7 @@ const STEPS = [
 export function FinalCta() {
   return (
     <section aria-labelledby="cta-title" className={cn("flex justify-center pt-[56px]", GUTTER)}>
-      <Reveal className="flex w-full max-w-[1200px] flex-wrap items-center gap-12 rounded-[36px] bg-primary p-7 text-primary-foreground sm:p-14">
+      <Reveal className="flex w-full max-w-[1200px] flex-wrap items-center gap-12 rounded-[36px] bg-primary p-5 text-primary-foreground sm:p-14">
         <div className="min-w-0 flex-[1_1_380px]">
           <h2
             id="cta-title"
@@ -51,7 +51,7 @@ export function FinalCta() {
 
         <Form
           action={ROUTES.signUp}
-          className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-3xl bg-card p-7 text-card-foreground shadow-2xl shadow-shade/30"
+          className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-3xl bg-card p-5 text-card-foreground sm:p-7 shadow-2xl shadow-shade/30"
         >
           <h3 className="text-[22px] font-semibold">Create your account</h3>
           <FieldGroup className="gap-4">

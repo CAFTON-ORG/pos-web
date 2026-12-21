@@ -26,8 +26,13 @@ export const HEADER_HEIGHT = 96;
 /** Keeps a jumped-to section clear of the floating header: `HEADER_HEIGHT` as a scroll margin. */
 export const SCROLL_MARGIN = "scroll-mt-[96px]";
 
-/** A card floating on the page's ground. */
-export const SURFACE = "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm";
+/**
+ * A card floating on the page's ground. Below md the blur is dropped: there's
+ * only the flat ground behind a card, so it looks the same, and phones don't
+ * redraw a blur for every card that moves in as the page scrolls.
+ */
+export const SURFACE =
+  "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm max-md:backdrop-blur-none";
 
 /** A small label in capitals, for a card's number and name ("01 · Register"). */
 export const MONO_LABEL = "font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";

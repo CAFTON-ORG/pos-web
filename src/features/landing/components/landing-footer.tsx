@@ -48,7 +48,8 @@ export function LandingFooter() {
       className={cn("dark mt-[64px] flex justify-center bg-background pt-[56px] pb-[32px] text-foreground", GUTTER)}
     >
       <div className={cn("flex w-full flex-col gap-14", COLUMN)}>
-        <div className="flex flex-wrap gap-12">
+        {/* Tighter across on phones, so two link columns sit side by side even at 320 px. */}
+        <div className="flex flex-wrap gap-x-6 gap-y-10 sm:gap-12">
           <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-[18px]">
             <CaftonLogo size={34} withWordmark wordmarkClassName="text-xl" />
             <p className="max-w-[360px] text-[15px] leading-relaxed text-muted-foreground">
@@ -60,7 +61,7 @@ export function LandingFooter() {
             </div>
           </div>
           {COLUMNS.map((column) => (
-            <nav key={column.title} aria-label={column.title} className="min-w-0 flex-[1_1_150px]">
+            <nav key={column.title} aria-label={column.title} className="min-w-0 flex-[1_1_130px]">
               <h2 className="mb-4 text-[13px] font-semibold tracking-[0.08em] uppercase">{column.title}</h2>
               <ul className="flex flex-col gap-3">
                 {column.links.map((link) => (
@@ -78,7 +79,7 @@ export function LandingFooter() {
               </ul>
             </nav>
           ))}
-          <nav aria-label="Account" className="min-w-0 flex-[1_1_150px]">
+          <nav aria-label="Account" className="min-w-0 flex-[1_1_130px]">
             <h2 className="mb-4 text-[13px] font-semibold tracking-[0.08em] uppercase">Account</h2>
             <ul className="flex flex-col gap-3">
               <li>

@@ -63,7 +63,7 @@ export function ProductBento() {
               <Shot
                 shot={SCREENSHOTS.registerTablet}
                 sizes="(min-width: 1200px) 560px, 80vw"
-                className="h-[290px] w-full rounded-t-2xl object-cover object-top"
+                className="h-[220px] w-full rounded-t-2xl object-cover object-top sm:h-[290px]"
               />
             </div>
           </div>
