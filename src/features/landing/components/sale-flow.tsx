@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { SCREENSHOTS, type Screenshot } from "../lib/screenshots";
 import { Eyebrow, LandingSection, SURFACE, SectionTitle, Shot } from "./landing-frame";
+import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
 const STEPS: { name: string; title: string; text: string; shot: Screenshot; position: string }[] = [
   {
@@ -37,14 +38,17 @@ const STEPS: { name: string; title: string; text: string; shot: Screenshot; posi
 export function SaleFlow() {
   return (
     <LandingSection aria-labelledby="flow-title">
-      <Eyebrow className="mb-4">How it works together</Eyebrow>
-      <SectionTitle id="flow-title">One sale, from the counter to the report.</SectionTitle>
-      <p className="mt-3 mb-7 text-lg leading-relaxed text-pretty text-muted-foreground">
-        Four steps, and every screen already knows what the last one did.
-      </p>
-      <ol className="flex flex-wrap gap-5">
+      <Reveal>
+        <Eyebrow className="mb-4">How it works together</Eyebrow>
+        <SectionTitle id="flow-title">One sale, from the counter to the report.</SectionTitle>
+        <p className="mt-3 mb-7 text-lg leading-relaxed text-pretty text-muted-foreground">
+          Four steps, and every screen already knows what the last one did.
+        </p>
+      </Reveal>
+      {/* The steps arrive in order, left to right, like the sale itself. */}
+      <RevealGroup as="ol" step={0.1} className="flex flex-wrap gap-5">
         {STEPS.map((step, index) => (
-          <li key={step.name} className={cn("min-w-0 flex-[1_1_240px] rounded-3xl p-5", SURFACE)}>
+          <RevealItem as="li" key={step.name} className={cn("min-w-0 flex-[1_1_240px] rounded-3xl p-5", SURFACE)}>
             <Shot
               shot={step.shot}
               sizes="(min-width: 1200px) 260px, (min-width: 640px) 45vw, 90vw"
@@ -55,9 +59,9 @@ export function SaleFlow() {
             </p>
             <h3 className="mb-1.5 text-[22px] font-semibold tracking-tight">{step.title}</h3>
             <p className="text-[15px] leading-normal text-pretty text-muted-foreground">{step.text}</p>
-          </li>
+          </RevealItem>
         ))}
-      </ol>
+      </RevealGroup>
     </LandingSection>
   );
 }

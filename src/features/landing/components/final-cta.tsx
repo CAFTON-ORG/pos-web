@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { GUTTER } from "./landing-frame";
+import { Reveal } from "./reveal";
 import { SessionLink } from "./session-cta";
 
 const STEPS = [
@@ -22,7 +23,7 @@ const STEPS = [
 export function FinalCta() {
   return (
     <section aria-labelledby="cta-title" className={cn("flex justify-center pt-[56px]", GUTTER)}>
-      <div className="flex w-full max-w-[1200px] flex-wrap items-center gap-12 rounded-[36px] bg-primary p-7 text-primary-foreground sm:p-14">
+      <Reveal className="flex w-full max-w-[1200px] flex-wrap items-center gap-12 rounded-[36px] bg-primary p-7 text-primary-foreground sm:p-14">
         <div className="min-w-0 flex-[1_1_380px]">
           <h2
             id="cta-title"
@@ -85,7 +86,7 @@ export function FinalCta() {
             <SessionLink className="font-medium text-primary underline-offset-4 hover:underline" />
           </p>
         </Form>
-      </div>
+      </Reveal>
     </section>
   );
 }

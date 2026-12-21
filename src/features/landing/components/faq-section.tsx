@@ -1,4 +1,5 @@
 import { Eyebrow, LandingSection, SectionTitle } from "./landing-frame";
+import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
 /**
  * The questions an owner asks before trying a POS (#158), answered only with
@@ -34,7 +35,7 @@ const FAQS: { q: string; a: string }[] = [
 export function FaqSection() {
   return (
     <LandingSection id="faq" aria-labelledby="faq-title" innerClassName="flex flex-wrap gap-10">
-      <div className="min-w-0 flex-[1_1_300px]">
+      <Reveal className="min-w-0 flex-[1_1_300px]">
         <Eyebrow className="mb-4">FAQ</Eyebrow>
         <SectionTitle id="faq-title" className="mb-3.5">
           Questions before you start.
@@ -42,15 +43,18 @@ export function FaqSection() {
         <p className="text-[17px] leading-relaxed text-pretty text-muted-foreground">
           Something else on your mind? Get started and try the Register at your own counter.
         </p>
-      </div>
-      <dl className="flex min-w-0 flex-[1.6_1_480px] flex-col gap-3">
+      </Reveal>
+      <RevealGroup as="dl" className="flex min-w-0 flex-[1.6_1_480px] flex-col gap-3">
         {FAQS.map(({ q, a }) => (
-          <div key={q} className="rounded-[20px] border border-border/60 bg-card/80 px-6 py-[22px] backdrop-blur-sm">
+          <RevealItem
+            key={q}
+            className="rounded-[20px] border border-border/60 bg-card/80 px-6 py-[22px] backdrop-blur-sm"
+          >
             <dt className="mb-2 text-[17px] font-semibold">{q}</dt>
             <dd className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{a}</dd>
-          </div>
+          </RevealItem>
         ))}
-      </dl>
+      </RevealGroup>
     </LandingSection>
   );
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SCREENSHOTS } from "../lib/screenshots";
 import { LandingSection, MONO_LABEL, SURFACE, SectionTitle, Shot } from "./landing-frame";
+import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
 function BentoCard({
   number,
@@ -19,14 +20,17 @@ function BentoCard({
   children: ReactNode;
 }) {
   return (
-    <article className={cn("flex min-w-0 flex-col overflow-hidden rounded-[28px] px-7 pt-7", SURFACE, className)}>
+    <RevealItem
+      as="article"
+      className={cn("flex min-w-0 flex-col overflow-hidden rounded-[28px] px-7 pt-7", SURFACE, className)}
+    >
       <p className={MONO_LABEL}>
         {number} · {name}
       </p>
       <h3 className="mt-2.5 mb-1.5 text-[26px] font-semibold tracking-tight">{title}</h3>
       <p className="max-w-[380px] text-[15px] leading-normal text-pretty text-muted-foreground">{text}</p>
       {children}
-    </article>
+    </RevealItem>
   );
 }
 
@@ -38,12 +42,15 @@ function BentoCard({
 export function ProductBento() {
   return (
     <LandingSection id="how" aria-labelledby="how-title">
-      <SectionTitle id="how-title">One system, every part of the counter.</SectionTitle>
-      <p className="mt-3 mb-7 max-w-[620px] text-lg leading-relaxed text-pretty text-muted-foreground">
-        The same clean screens from the till to the stockroom, so your staff learn it once.
-      </p>
+      <Reveal>
+        <SectionTitle id="how-title">One system, every part of the counter.</SectionTitle>
+        <p className="mt-3 mb-7 max-w-[620px] text-lg leading-relaxed text-pretty text-muted-foreground">
+          The same clean screens from the till to the stockroom, so your staff learn it once.
+        </p>
+      </Reveal>
 
-      <div className="flex flex-wrap gap-5">
+      {/* Each row's cards come in one after another as the row reaches the screen. */}
+      <RevealGroup className="flex flex-wrap gap-5">
         <BentoCard
           number="01"
           name="Register"
@@ -80,9 +87,9 @@ export function ProductBento() {
             <div aria-hidden className="-mx-3.5 h-3 rounded-b-xl bg-device-stand" />
           </div>
         </BentoCard>
-      </div>
+      </RevealGroup>
 
-      <div className="mt-5 flex flex-wrap gap-5">
+      <RevealGroup className="mt-5 flex flex-wrap gap-5">
         <BentoCard
           number="03"
           name="Mobile"
@@ -126,7 +133,7 @@ export function ProductBento() {
             className="mt-6 h-[210px] w-full rounded-2xl border object-cover object-left-top"
           />
         </BentoCard>
-      </div>
+      </RevealGroup>
     </LandingSection>
   );
 }

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Eyebrow, LandingSection, SURFACE, SectionTitle } from "./landing-frame";
+import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
 /**
  * What the app does for stores here, checked against the code (#156):
@@ -26,21 +27,23 @@ const DETAILS = [
 export function MadeForPh() {
   return (
     <LandingSection id="ph" aria-labelledby="ph-title" className="pt-[64px]">
-      <Eyebrow className="mb-4">Made for the Philippines</Eyebrow>
-      <SectionTitle id="ph-title" className="mb-10">
-        The local details are already there.
-      </SectionTitle>
-      <ul className="flex flex-wrap gap-4">
+      <Reveal>
+        <Eyebrow className="mb-4">Made for the Philippines</Eyebrow>
+        <SectionTitle id="ph-title" className="mb-10">
+          The local details are already there.
+        </SectionTitle>
+      </Reveal>
+      <RevealGroup as="ul" step={0.06} className="flex flex-wrap gap-4">
         {DETAILS.map((detail) => (
-          <li key={detail.title} className={cn("min-w-0 flex-[1_1_260px] rounded-[22px] p-6", SURFACE)}>
+          <RevealItem as="li" key={detail.title} className={cn("min-w-0 flex-[1_1_260px] rounded-[22px] p-6", SURFACE)}>
             <p aria-hidden className="mb-2 text-[28px] font-bold text-primary">
               {detail.mark}
             </p>
             <h3 className="mb-1.5 text-lg font-semibold">{detail.title}</h3>
             <p className="text-[15px] leading-normal text-pretty text-muted-foreground">{detail.text}</p>
-          </li>
+          </RevealItem>
         ))}
-      </ul>
+      </RevealGroup>
     </LandingSection>
   );
 }
