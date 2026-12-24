@@ -141,3 +141,33 @@ export const DEVICE_SHOTS = {
   },
   flowDashboard: { desktop: S.flowDashboard, tablet: S.dashboardTablet, phone: S.dashboardPhone, alt: "" },
 } satisfies Record<string, DeviceShots>;
+
+/** A short looping recording of the Register, one version per kind of device. */
+export type DemoVideo = { src: string; poster: string; width: number; height: number };
+
+/**
+ * The Register demo: tapping products in the Coffee Shop's Register adds them
+ * to the sale, and the total grows. About 7 seconds, silent, H.264 MP4 so it
+ * plays in every browser. Each starts on its empty-cart frame, its poster.
+ */
+export const REGISTER_DEMO: { desktop: DemoVideo; tablet: DemoVideo; phone: DemoVideo; alt: string } = {
+  desktop: {
+    src: "/landing/register-demo-desktop.mp4",
+    poster: "/landing/register-demo-desktop.jpg",
+    width: 1388,
+    height: 868,
+  },
+  tablet: {
+    src: "/landing/register-demo-tablet.mp4",
+    poster: "/landing/register-demo-tablet.jpg",
+    width: 820,
+    height: 992,
+  },
+  phone: {
+    src: "/landing/register-demo-phone.mp4",
+    poster: "/landing/register-demo-phone.jpg",
+    width: 500,
+    height: 992,
+  },
+  alt: "A sale on the Cafton POS Register: tapping product photos adds each item to the cart and the total goes up",
+};
