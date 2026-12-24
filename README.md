@@ -12,20 +12,19 @@ pnpm install
 pnpm dev                     # http://localhost:3001
 ```
 
-## Docker image (production)
+## Production (Vercel)
 
-Production runs the `Dockerfile` (Render, Docker runtime). It builds with `output: "standalone"` and the runtime stage keeps only `.next/standalone` (a minimal `server.js` with the files it needs), `.next/static` and `public`, running as the `node` user on `PORT` (10000 by default).
+Production runs on Vercel through its GitHub integration: every push to `main` builds a production deployment, and every other branch or PR gets a preview. Vercel holds a production deployment off the custom domain until CI's "Lint and type-check" job passes (Settings → Build and Deployment → Deployment Checks).
 
-- **Build time:** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is inlined into the browser bundle, so pass it as a build arg (Render passes the service's env vars as build args). Changing it needs a rebuild, not a restart. `.env*` files never enter the image.
-- **Runtime:** `API_ORIGIN`, the pos-api origin the `/api/*` proxy forwards to. On Render, use pos-api's private-network address.
-- `GET /healthz` returns `200 {"status":"ok"}` without calling pos-api, so an API outage doesn't fail the web app's health check. `/api/health` checks the API through the proxy.
+Vercel project settings: framework Next.js, root directory `./`, default build, install and output settings (pnpm comes from `packageManager`), Node.js 24 (from `engines`). Set the function region close to pos-api.
 
-Build it and run it against a local pos-api (from the container, the host is `host.docker.internal`):
+Environment variables (Settings → Environment Variables):
 
-```bash
-docker build --build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=<client id> -t pos-web .
-docker run --rm -p 3001:10000 -e API_ORIGIN=http://host.docker.internal:3000 pos-web   # http://localhost:3001
-```
+- `API_ORIGIN`: the pos-api origin the `/api/*` proxy forwards to, with no trailing slash (production: `https://pos.api.cafton.com`). Read on the server only.
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: inlined into the browser bundle at build time, so changing it needs a redeploy. Each domain that shows Google sign-in must be an authorized JavaScript origin on that OAuth client.
+- `PRIVACY_CONTACT_EMAIL`: optional, see `.env.example`.
+
+`GET /healthz` returns `200 {"status":"ok"}` without calling pos-api. `/api/health` checks the API through the proxy.
 
 ## How it fits together
 
