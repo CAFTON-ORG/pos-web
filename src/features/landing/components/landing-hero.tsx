@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SCREENSHOTS } from "../lib/screenshots";
+import { DEVICE_SHOTS } from "../lib/screenshots";
 import { GUTTER, Shot } from "./landing-frame";
 import { RevealGroup, RevealItem } from "./reveal";
 import { HeroTilt, HeroWatermark } from "./scroll-motion";
@@ -63,24 +63,26 @@ export function LandingHero() {
         </Button>
       </div>
 
-      {/* The terminal: the screen tilted back from its bottom edge, on a neck and a base. */}
-      <div className="relative mt-10 flex w-full max-w-[920px] flex-col items-center perspective-[2200px]">
+      {/* The Register on the visitor's kind of screen: a phone on a phone, a tablet on a tablet, and on a
+          desktop the terminal, tilted back from its bottom edge on a neck and a base. */}
+      <div className="relative mt-10 flex w-full max-w-[920px] flex-col items-center perspective-[2200px] max-sm:max-w-[290px] sm:max-lg:max-w-[540px]">
         {/* Tilted back at rest; it turns up to face the reader as the page scrolls (`--tilt`, 1 to 0). */}
-        <HeroTilt className="w-full origin-bottom rounded-[30px] bg-device p-[14px] shadow-2xl shadow-shade/30 rotate-x-[calc(18deg*var(--tilt,1))] sm:rotate-x-[calc(26deg*var(--tilt,1))]">
+        <HeroTilt className="w-full origin-bottom rounded-[30px] bg-device p-[14px] shadow-2xl shadow-shade/30 rotate-x-[calc(18deg*var(--tilt,1))] max-sm:rounded-[44px] max-sm:p-[10px] sm:rotate-x-[calc(26deg*var(--tilt,1))] sm:max-lg:rounded-[36px] sm:max-lg:p-[16px]">
           <Shot
-            shot={SCREENSHOTS.registerDesktop}
-            sizes="(min-width: 968px) 892px, 92vw"
+            shot={DEVICE_SHOTS.register}
+            sizes="(min-width: 64rem) 892px, (min-width: 40rem) 508px, 270px"
             preload
-            className="h-auto w-full rounded-[18px]"
+            className="h-auto w-full rounded-[18px] max-sm:rounded-[34px] sm:max-lg:rounded-[22px]"
           />
         </HeroTilt>
+        {/* The stand belongs to the desktop terminal only. */}
         <div
           aria-hidden
-          className="-mt-1.5 h-[56px] w-[90px] rounded-b-[10px] bg-device-stand sm:h-[80px] sm:w-[130px]"
+          className="-mt-1.5 hidden h-[80px] w-[130px] rounded-b-[10px] bg-device-stand lg:block"
         />
         <div
           aria-hidden
-          className="h-[14px] w-[220px] rounded-full bg-device-stand shadow-xl shadow-shade/20 sm:h-[18px] sm:w-[340px]"
+          className="hidden h-[18px] w-[340px] rounded-full bg-device-stand shadow-xl shadow-shade/20 lg:block"
         />
       </div>
 
