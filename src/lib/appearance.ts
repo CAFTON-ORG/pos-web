@@ -167,6 +167,13 @@ export const DEFAULT_APPEARANCE: Appearance = {
   sidebarSide: "left",
 };
 
+/**
+ * The mode (light, dark or system) for someone who hasn't picked one: light,
+ * whatever the device's own setting. Picking System in Settings still follows
+ * the device. next-themes keeps the mode, so it isn't part of `Appearance`.
+ */
+export const DEFAULT_MODE = "light";
+
 export const APPEARANCE_KEY = "cafton.appearance";
 
 const ALLOWED: { [K in keyof Appearance]: Record<Appearance[K], unknown> } = {

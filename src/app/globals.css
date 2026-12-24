@@ -800,6 +800,19 @@
   }
 }
 
+/* The landing page's splash (features/landing/components/landing-splash.tsx)
+   hides itself once the page has loaded. Should its script never get there,
+   this hides it anyway, well after it would have gone. */
+.landing-splash-fallback {
+  animation: landing-splash-fallback 0s linear 5s forwards;
+}
+@keyframes landing-splash-fallback {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 /* Reduced motion: the finished mark simply fades in; nothing moves. */
 @media (prefers-reduced-motion: reduce) {
   .cafton-mark,

@@ -2,7 +2,6 @@ import type { ComponentProps, ReactNode } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { Screenshot } from "../lib/screenshots";
-import { Reveal } from "./reveal";
 
 /**
  * The landing page's frame: floating, softly shadowed cards on a muted
@@ -24,16 +23,27 @@ export const GUTTER = "px-[16px] sm:px-[24px]";
 /** How far the floating header reaches down the screen, in px: sections jumped to stop below it. */
 export const HEADER_HEIGHT = 96;
 
-/** A card floating on the page's ground. */
-export const SURFACE = "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm";
+/** Keeps a jumped-to section clear of the floating header: `HEADER_HEIGHT` as a scroll margin. */
+export const SCROLL_MARGIN = "scroll-mt-[96px]";
+
+/**
+ * A card floating on the page's ground. Below md the blur is dropped: there's
+ * only the flat ground behind a card, so it looks the same, and phones don't
+ * redraw a blur for every card that moves in as the page scrolls.
+ */
+export const SURFACE =
+  "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm max-md:backdrop-blur-none";
 
 /** A small label in capitals, for a card's number and name ("01 · Register"). */
 export const MONO_LABEL = "font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
 
 /**
- * One section of the page: the column, padded, with one entrance as it comes
- * into view. With an `id` it's a place the header and footer link to: it
- * stops clear of the floating header and takes focus when jumped to.
+ * One section of the page: the column, padded. Its parts bring their own
+ * scroll entrances (`Reveal`, `RevealGroup`), so a heading and the cards
+ * under it come in as each reaches the screen rather than all at once. With
+ * an `id` it's a place the header and footer link to: it stops clear of the
+ * floating header (`scroll-mt`, the header's height) and takes focus when
+ * jumped to.
  */
 export function LandingSection({
   className,
@@ -44,10 +54,10 @@ export function LandingSection({
   return (
     <section
       tabIndex={props.id ? -1 : undefined}
-      className={cn("flex justify-center pt-[56px] pb-[24px] outline-none", GUTTER, "scroll-mt-[96px]", className)}
+      className={cn("flex justify-center pt-[56px] pb-[24px] outline-none", GUTTER, SCROLL_MARGIN, className)}
       {...props}
     >
-      <Reveal className={cn("w-full", COLUMN, innerClassName)}>{children}</Reveal>
+      <div className={cn("w-full", COLUMN, innerClassName)}>{children}</div>
     </section>
   );
 }

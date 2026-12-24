@@ -13,6 +13,7 @@ import {
   BASE_COLORS,
   CHART_COLORS,
   DEFAULT_APPEARANCE,
+  DEFAULT_MODE,
   FONTS,
   SIDEBAR_SIDES,
   STYLES,
@@ -34,7 +35,7 @@ const MODES = {
 } as const;
 type Mode = keyof typeof MODES;
 
-/** next-themes only knows the saved mode in the browser: "system" until then, so the first render matches the server. */
+/** next-themes only knows the saved mode in the browser: the default until then, so the first render matches the server. */
 const noop = () => () => {};
 function useMounted() {
   return useSyncExternalStore(
@@ -388,11 +389,11 @@ const set =
   (value: string) =>
     setAppearance({ [key]: value as Appearance[K] });
 
-/** Light, dark or system (next-themes). "system" until mounted, so the first render matches the server. */
+/** Light, dark or system (next-themes). The default (`DEFAULT_MODE`) until mounted, so the first render matches the server. */
 function useMode() {
   const { theme } = useTheme();
   const setMode = useSetMode();
-  const mode = ((useMounted() && theme) || "system") as Mode;
+  const mode = ((useMounted() && theme) || DEFAULT_MODE) as Mode;
   return [mode, setMode] as const;
 }
 
@@ -574,12 +575,12 @@ export function ResetAppearanceButton({ className }: { className?: string }) {
   const appearance = useAppearance();
   const [mode, setMode] = useMode();
   const isDefault =
-    keys(DEFAULT_APPEARANCE).every((key) => appearance[key] === DEFAULT_APPEARANCE[key]) && mode === "system";
+    keys(DEFAULT_APPEARANCE).every((key) => appearance[key] === DEFAULT_APPEARANCE[key]) && mode === DEFAULT_MODE;
 
   function reset() {
     const before = { appearance, mode };
     resetAppearance();
-    setMode("system");
+    setMode(DEFAULT_MODE);
     toast("Appearance reset to the defaults.", {
       action: {
         label: "Undo",
