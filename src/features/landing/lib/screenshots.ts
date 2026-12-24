@@ -146,9 +146,10 @@ export const DEVICE_SHOTS = {
 export type DemoVideo = { src: string; poster: string; width: number; height: number };
 
 /**
- * The Register demo: tapping products in the Coffee Shop's Register adds them
- * to the sale, and the total grows. About 7 seconds, silent, H.264 MP4 so it
- * plays in every browser. Each starts on its empty-cart frame, its poster.
+ * The Register demo: the app's loading screen, then products tapped in the
+ * Coffee Shop's Register land in the sale and the total grows. About 10
+ * seconds, silent, H.264 MP4 so it plays in every browser. The poster is the
+ * loading screen, which the loop opens on.
  */
 export const REGISTER_DEMO: { desktop: DemoVideo; tablet: DemoVideo; phone: DemoVideo; alt: string } = {
   desktop: {
