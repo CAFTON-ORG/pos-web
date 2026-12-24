@@ -10,6 +10,9 @@ import { Shot } from "./landing-frame";
 
 type Device = "phone" | "tablet" | "desktop";
 
+/** The progress ring's circumference (r = 16 in a 36 box). */
+const RING = 2 * Math.PI * 16;
+
 function subscribe(onChange: () => void) {
   const queries = [PHONE_MEDIA, TABLET_MEDIA].map((query) => window.matchMedia(query));
   queries.forEach((query) => query.addEventListener("change", onChange));
@@ -30,8 +33,10 @@ function currentDevice(): Device {
  * The server and the first render draw the still Register screenshots, so the
  * markup always agrees and nothing moves before hydration. Then the video for
  * this screen takes over, unless the device (or the page's preview) asks for
- * reduced motion, which keeps the still. It plays only while on screen, and a
- * small button pauses it, since it loops for longer than five seconds.
+ * reduced motion, which keeps the still. It opens on the app's loading screen,
+ * then products are tapped into a sale. A "Live demo" tag and a progress ring
+ * on the pause button make plain it's moving. It plays only while on screen,
+ * and the button pauses it, since it loops for longer than five seconds.
  */
 export function RegisterDemo({
   className,
@@ -67,6 +72,24 @@ export function RegisterDemo({
     }
   }, [onScreen, paused, device]);
 
+  // The ring around the pause button follows the loop, so it reads as a video
+  // that's playing rather than a still. Drawn straight onto the circle, without
+  // re-rendering, once a frame.
+  const ringRef = useRef<SVGCircleElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      const video = videoRef.current;
+      const ring = ringRef.current;
+      if (video && ring && video.duration) {
+        ring.style.strokeDashoffset = String(RING * (1 - video.currentTime / video.duration));
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [device, still]);
+
   if (!device || still) {
     return <Shot shot={DEVICE_SHOTS.register} sizes={sizes} preload={preload} className={className} />;
   }
@@ -88,16 +111,43 @@ export function RegisterDemo({
         aria-label={REGISTER_DEMO.alt}
         className={cn("block", className)}
       />
+      {/* A "Live demo" tag above the screen, so it's plain this is the app in motion. */}
+      <p
+        aria-hidden
+        className="absolute -top-1.5 left-1/2 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-foreground uppercase shadow-md"
+      >
+        <span className="relative flex size-2">
+          {!paused && <span className="absolute inset-0 animate-ping rounded-full bg-destructive/60" />}
+          <span className={cn("relative size-2 rounded-full", paused ? "bg-muted-foreground" : "bg-destructive")} />
+        </span>
+        {paused ? "Demo paused" : "Live demo"}
+      </p>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="secondary"
         aria-label={paused ? "Play the Register demo" : "Pause the Register demo"}
         aria-pressed={paused}
         onClick={() => setPaused((value) => !value)}
         // On the frame's corner rather than over the screen, where it would cover the cart total.
-        className="absolute right-0 bottom-0 translate-x-1/2 translate-y-1/2 rounded-full shadow-md"
+        className="absolute right-0 bottom-0 translate-x-1/2 translate-y-1/2 rounded-full shadow-lg"
       >
+        {/* How far through the loop it is. */}
+        <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute inset-0 size-full -rotate-90">
+          <circle cx="18" cy="18" r="16" fill="none" strokeWidth="2.5" className="stroke-foreground/15" />
+          <circle
+            ref={ringRef}
+            cx="18"
+            cy="18"
+            r="16"
+            fill="none"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeDasharray={RING}
+            strokeDashoffset={RING}
+            className="stroke-foreground"
+          />
+        </svg>
         {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
       </Button>
     </div>
