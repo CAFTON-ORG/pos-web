@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
-import { SCREENSHOTS } from "../lib/screenshots";
+import { DEVICE_SHOTS, SCREENSHOTS } from "../lib/screenshots";
 import {
   Eyebrow,
   LandingSection,
@@ -87,11 +87,12 @@ export function ProductStory() {
           </div>
           <div className="min-w-0 flex-[1.2_1_420px] perspective-[1800px]">
             {/* Turned further away as it enters, it settles into its pose by the middle of the screen. */}
-            <SettleTilt className="rounded-[28px] bg-device p-3 shadow-2xl shadow-shade/25 rotate-x-[calc(8deg*var(--tilt,1))] -rotate-y-[calc(16deg*var(--tilt,1))] -rotate-z-[calc(3deg*var(--tilt,1))]">
+            {/* The desktop Register, or the phone or tablet layout in its own frame on those screens. */}
+            <SettleTilt className="rounded-[28px] bg-device p-3 shadow-2xl shadow-shade/25 rotate-x-[calc(8deg*var(--tilt,1))] -rotate-y-[calc(16deg*var(--tilt,1))] -rotate-z-[calc(3deg*var(--tilt,1))] max-lg:mx-auto max-sm:max-w-[260px] max-sm:rounded-[40px] max-sm:p-2.5 sm:max-lg:max-w-[440px] sm:max-lg:rounded-[34px] sm:max-lg:p-3.5">
               <Shot
-                shot={SCREENSHOTS.registerDesktop}
-                sizes="(min-width: 1200px) 600px, 90vw"
-                className="h-auto w-full rounded-[18px]"
+                shot={DEVICE_SHOTS.register}
+                sizes="(min-width: 75rem) 600px, (min-width: 64rem) 50vw, (min-width: 40rem) 412px, 240px"
+                className="h-auto w-full rounded-[18px] max-sm:rounded-[30px] sm:max-lg:rounded-[22px]"
               />
             </SettleTilt>
           </div>
@@ -129,15 +130,16 @@ export function ProductStory() {
 
       <Reveal>
         <article className={cn("flex flex-wrap-reverse items-center gap-10", CARD, SURFACE)}>
+          {/* A laptop on a desktop; on a phone or tablet, that device with the screen as it lays out there. */}
           <div className="min-w-0 flex-[1.3_1_460px]">
-            <div className="rounded-t-[18px] bg-device px-2.5 pt-2.5">
+            <div className="rounded-t-[18px] bg-device px-2.5 pt-2.5 max-lg:mx-auto max-lg:pb-2.5 max-sm:max-w-[280px] max-sm:rounded-[40px] sm:max-lg:max-w-[460px] sm:max-lg:rounded-[32px] sm:max-lg:p-3.5">
               <Shot
-                shot={SCREENSHOTS.inventory}
-                sizes="(min-width: 1200px) 620px, 90vw"
-                className="h-auto w-full rounded-t-[10px]"
+                shot={DEVICE_SHOTS.inventory}
+                sizes="(min-width: 75rem) 620px, (min-width: 64rem) 55vw, (min-width: 40rem) 432px, 260px"
+                className="h-auto w-full rounded-t-[10px] max-sm:rounded-[30px] sm:max-lg:rounded-[20px]"
               />
             </div>
-            <div aria-hidden className="-mx-[4%] h-3.5 rounded-b-[14px] bg-device-stand" />
+            <div aria-hidden className="-mx-[4%] h-3.5 rounded-b-[14px] bg-device-stand max-lg:hidden" />
           </div>
           <div className="min-w-0 flex-[1_1_320px]">
             <Tag>Inventory</Tag>
@@ -177,15 +179,15 @@ export function ProductStory() {
             Today&apos;s sales, gross profit and what to reorder, with reports for any period you pick. Export to Excel
             or PDF, or print.
           </p>
-          <div className="mt-8 w-full max-w-[780px]">
-            <div className="rounded-t-[20px] bg-device px-3 pt-3">
+          <div className="mt-8 w-full max-w-[780px] max-sm:max-w-[280px] sm:max-lg:max-w-[480px]">
+            <div className="rounded-t-[20px] bg-device px-3 pt-3 max-lg:pb-3 max-sm:rounded-[40px] max-sm:p-2.5 sm:max-lg:rounded-[32px] sm:max-lg:p-3.5">
               <Shot
-                shot={SCREENSHOTS.dashboard}
-                sizes="(min-width: 840px) 756px, 90vw"
-                className="h-auto w-full rounded-t-[10px]"
+                shot={DEVICE_SHOTS.dashboard}
+                sizes="(min-width: 64rem) 756px, (min-width: 40rem) 452px, 260px"
+                className="h-auto w-full rounded-t-[10px] max-sm:rounded-[30px] sm:max-lg:rounded-[20px]"
               />
             </div>
-            <div aria-hidden className="-mx-[5%] h-4 rounded-b-2xl bg-device-stand" />
+            <div aria-hidden className="-mx-[5%] h-4 rounded-b-2xl bg-device-stand max-lg:hidden" />
           </div>
         </article>
       </Reveal>

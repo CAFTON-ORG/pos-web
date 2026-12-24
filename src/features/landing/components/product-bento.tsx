@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { SCREENSHOTS } from "../lib/screenshots";
+import { DEVICE_SHOTS } from "../lib/screenshots";
 import { LandingSection, MONO_LABEL, SURFACE, SectionTitle, Shot } from "./landing-frame";
 import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
@@ -37,7 +37,8 @@ function BentoCard({
 /**
  * What it runs (#149): the five parts of the app, each with a screenshot of
  * the real screen: the Register on a tablet and a phone, the dashboard on a
- * laptop, inventory and reports as they look in the app.
+ * laptop, inventory and reports as they look in the app. On a phone or a
+ * tablet each card shows the screen as it lays out on that device instead.
  */
 export function ProductBento() {
   return (
@@ -58,11 +59,11 @@ export function ProductBento() {
           text="Photo tiles by category, a live cart, discounts and one-key charge."
           className="flex-[1.6_1_560px] max-sm:basis-full"
         >
-          <div className="mt-7 w-[84%] self-end perspective-[1600px]">
-            <div className="origin-bottom-right rounded-t-[26px] bg-device p-3 pb-0 shadow-2xl shadow-shade/25 rotate-x-[10deg] -rotate-y-[12deg] rotate-z-2">
+          <div className="mt-7 w-[84%] self-end perspective-[1600px] max-sm:w-[64%] max-sm:self-center">
+            <div className="origin-bottom-right rounded-t-[26px] bg-device p-3 pb-0 shadow-2xl shadow-shade/25 rotate-x-[10deg] -rotate-y-[12deg] rotate-z-2 max-sm:rounded-t-[32px] max-sm:p-2 max-sm:pb-0">
               <Shot
-                shot={SCREENSHOTS.registerTablet}
-                sizes="(min-width: 1200px) 560px, 80vw"
+                shot={DEVICE_SHOTS.registerTabletUp}
+                sizes="(min-width: 75rem) 560px, (min-width: 40rem) 80vw, 220px"
                 className="h-[220px] w-full rounded-t-2xl object-cover object-top sm:h-[290px]"
               />
             </div>
@@ -76,15 +77,16 @@ export function ProductBento() {
           text="Sales, gross profit and stock in one view."
           className="flex-[1_1_380px] max-sm:basis-full"
         >
-          <div className="mt-7 w-full pb-6">
-            <div className="rounded-t-[14px] bg-device px-2 pt-2">
+          {/* A laptop on a desktop; on a tablet or a phone, that device. */}
+          <div className="mt-7 w-full pb-6 max-lg:pb-0 max-sm:mx-auto max-sm:w-[210px]">
+            <div className="rounded-t-[14px] bg-device px-2 pt-2 max-sm:rounded-t-[34px] sm:max-lg:rounded-t-[24px] sm:max-lg:px-3 sm:max-lg:pt-3">
               <Shot
-                shot={SCREENSHOTS.dashboard}
-                sizes="(min-width: 1200px) 400px, 90vw"
-                className="h-[210px] w-full rounded-t-lg object-cover object-left-top"
+                shot={DEVICE_SHOTS.dashboard}
+                sizes="(min-width: 75rem) 400px, (min-width: 40rem) 90vw, 194px"
+                className="h-[210px] w-full rounded-t-lg object-cover object-left-top max-sm:rounded-t-[27px] sm:max-lg:rounded-t-[14px]"
               />
             </div>
-            <div aria-hidden className="-mx-3.5 h-3 rounded-b-xl bg-device-stand" />
+            <div aria-hidden className="-mx-3.5 h-3 rounded-b-xl bg-device-stand max-lg:hidden" />
           </div>
         </BentoCard>
       </RevealGroup>
@@ -99,7 +101,7 @@ export function ProductBento() {
         >
           <div className="mx-auto mt-7 w-[210px] rounded-t-[34px] bg-device px-2 pt-2">
             <Shot
-              shot={SCREENSHOTS.registerPhone}
+              shot={DEVICE_SHOTS.phoneCard}
               sizes="194px"
               className="h-[210px] w-full rounded-t-[27px] object-cover object-top"
             />
@@ -114,8 +116,8 @@ export function ProductBento() {
           className="flex-[1_1_300px] pb-7"
         >
           <Shot
-            shot={SCREENSHOTS.inventoryOverview}
-            sizes="(min-width: 1200px) 330px, 90vw"
+            shot={DEVICE_SHOTS.inventoryOverview}
+            sizes="(min-width: 75rem) 330px, 90vw"
             className="mt-6 h-[210px] w-full rounded-2xl border object-cover object-left-top"
           />
         </BentoCard>
@@ -128,8 +130,8 @@ export function ProductBento() {
           className="flex-[1_1_300px] pb-7"
         >
           <Shot
-            shot={SCREENSHOTS.reportsSummary}
-            sizes="(min-width: 1200px) 330px, 90vw"
+            shot={DEVICE_SHOTS.reportsSummary}
+            sizes="(min-width: 75rem) 330px, 90vw"
             className="mt-6 h-[210px] w-full rounded-2xl border object-cover object-left-top"
           />
         </BentoCard>

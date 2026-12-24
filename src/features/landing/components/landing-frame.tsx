@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { cn } from "@/lib/utils";
-import type { Screenshot } from "../lib/screenshots";
+import { PHONE_MEDIA, TABLET_MEDIA, type DeviceShots, type Screenshot } from "../lib/screenshots";
 
 /**
  * The landing page's frame: floating, softly shadowed cards on a muted
@@ -94,27 +94,64 @@ export function SectionTitle({ id, className, children }: { id?: string; classNa
 /** A card's headline, a step down from a section's. */
 export const STORY_TITLE = "text-[32px] leading-[1.05] font-bold tracking-tight text-balance lg:text-[46px]";
 
-/** A screenshot of the app. Sized by its className; the file's own size reserves the space. */
+/**
+ * A screenshot of the app. Sized by its className; the file's own size reserves the space.
+ *
+ * Given `DeviceShots`, it's a `<picture>` that loads only the version for this
+ * screen (phone, tablet or desktop, see `PHONE_MEDIA` and `TABLET_MEDIA`). Each
+ * `<source>` carries its file's size, so the browser reserves the right shape
+ * for whichever loads. `preload` then asks for the image early and eagerly
+ * rather than adding one `<link>` preload, which could only name one version.
+ */
 export function Shot({
   shot,
   className,
   sizes,
   preload,
 }: {
-  shot: Screenshot;
+  shot: Screenshot | DeviceShots;
   className?: string;
   sizes: string;
   preload?: boolean;
 }) {
+  if ("src" in shot) {
+    return (
+      <Image
+        src={shot.src}
+        alt={shot.alt}
+        width={shot.width}
+        height={shot.height}
+        sizes={sizes}
+        preload={preload}
+        className={cn("block", className)}
+      />
+    );
+  }
+
+  const imageProps = (file: Screenshot) =>
+    getImageProps({
+      src: file.src,
+      alt: shot.alt,
+      width: file.width,
+      height: file.height,
+      sizes,
+      ...(preload ? { loading: "eager", fetchPriority: "high" } : {}),
+    }).props;
+
+  const { srcSet: desktopSrcSet, ...img } = imageProps(shot.desktop);
+  const sources = [
+    { media: PHONE_MEDIA, file: shot.phone },
+    { media: TABLET_MEDIA, file: shot.tablet },
+  ].flatMap(({ media, file }) => (file ? [{ media, ...imageProps(file) }] : []));
+
   return (
-    <Image
-      src={shot.src}
-      alt={shot.alt}
-      width={shot.width}
-      height={shot.height}
-      sizes={sizes}
-      preload={preload}
-      className={cn("block", className)}
-    />
+    <picture className="contents">
+      {sources.map(({ media, srcSet, width, height }) => (
+        <source key={media} media={media} srcSet={srcSet} sizes={sizes} width={width} height={height} />
+      ))}
+      {/* getImageProps gives next/image's optimized srcSet; a <picture> needs the plain element to switch files. */}
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps in the spread */}
+      <img {...img} srcSet={desktopSrcSet} className={cn("block", className)} />
+    </picture>
   );
 }

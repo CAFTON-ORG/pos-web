@@ -1,40 +1,41 @@
 import { cn } from "@/lib/utils";
-import { SCREENSHOTS, type Screenshot } from "../lib/screenshots";
+import { DEVICE_SHOTS, type DeviceShots } from "../lib/screenshots";
 import { Eyebrow, LandingSection, SURFACE, SectionTitle, Shot } from "./landing-frame";
 import { Reveal, RevealGroup, RevealItem } from "./reveal";
 
-const STEPS: { name: string; title: string; text: string; shot: Screenshot; position: string }[] = [
+const STEPS: { name: string; title: string; text: string; shot: DeviceShots; position: string }[] = [
   {
     name: "Register",
     title: "Ring it up",
     text: "Tap the photo, or press F2 and scan a barcode.",
-    shot: SCREENSHOTS.flowRegister,
-    position: "object-[left_40%]",
+    shot: DEVICE_SHOTS.flowRegister,
+    // Each crop sits on the product tiles, which start lower on the phone and tablet screens.
+    position: "object-[left_40%] max-lg:object-[center_30%]",
   },
   {
     name: "Checkout",
     title: "Take payment",
     text: "Cash with change, GCash or card. F12 charges.",
-    shot: SCREENSHOTS.flowCheckout,
+    shot: DEVICE_SHOTS.flowCheckout,
     position: "object-top",
   },
   {
     name: "Inventory",
     title: "Stock goes down",
     text: "Every sale takes what was sold off the shelf.",
-    shot: SCREENSHOTS.inventoryOverview,
-    position: "object-[left_75%]",
+    shot: DEVICE_SHOTS.flowInventory,
+    position: "object-[left_75%] max-lg:object-top",
   },
   {
     name: "Dashboard",
     title: "See it all",
     text: "Sales, profit and what to reorder, updated live.",
-    shot: SCREENSHOTS.flowDashboard,
-    position: "object-left-top",
+    shot: DEVICE_SHOTS.flowDashboard,
+    position: "object-left-top max-lg:object-top",
   },
 ];
 
-/** How it works together (#153): one sale, step by step, each with the screen it happens on. */
+/** How it works together (#153): one sale, step by step, each with the screen it happens on, in the visitor's device's layout. */
 export function SaleFlow() {
   return (
     <LandingSection aria-labelledby="flow-title">
