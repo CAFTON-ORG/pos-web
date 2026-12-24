@@ -1,0 +1,170 @@
+# Copies this app's environment variables from GitHub to Vercel's Production
+# environment, then redeploys main so they take effect. Run it by hand:
+# Actions → "Production" → Run workflow (tick "Dry run" to only see what would
+# be sent). Pushes to main deploy on their own through Vercel's GitHub app;
+# this is only for changing env vars.
+#
+# Set up once, in Settings → Environments → "production":
+#   - secret   VERCEL_TOKEN       Vercel → Account Settings → Tokens, scoped to the team
+#   - variable VERCEL_PROJECT_ID  Vercel → pos-web → Settings → General → Project ID (prj_…)
+#   - variable VERCEL_TEAM_ID     Vercel → team Settings → General → Team ID (team_…)
+#   - The app's env vars below, each as a secret or a variable (not both):
+#       API_ORIGIN                    required, e.g. https://pos.api.cafton.com
+#       NEXT_PUBLIC_GOOGLE_CLIENT_ID  required
+#       PRIVACY_CONTACT_EMAIL         optional
+#
+# Only the names listed in "Collect the env vars" are sent, and each replaces
+# the Production value of the same name on Vercel. Nothing else on Vercel is
+# changed or removed; Preview values stay as they are set in Vercel. A new
+# variable needs a line there too. Values are never printed, only names.
+name: Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: list what would be sent, change nothing"
+        type: boolean
+        default: false
+
+# Needs nothing from the repo: no checkout, no token scopes.
+permissions: {}
+
+# Two syncs at once could leave Vercel with a mix of both.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Update env vars and redeploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+    steps:
+      - name: Check the setup
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN (secret)"
+          [ -n "$PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID (variable)"
+          [ -n "$TEAM_ID" ] || missing="$missing VERCEL_TEAM_ID (variable)"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing in the production environment:$missing"
+            exit 1
+          fi
+
+      - name: Collect the env vars
+        env:
+          API_ORIGIN: ${{ secrets.API_ORIGIN || vars.API_ORIGIN }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID || vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL || vars.PRIVACY_CONTACT_EMAIL }}
+        run: |
+          set -euo pipefail
+          keys=(API_ORIGIN NEXT_PUBLIC_GOOGLE_CLIENT_ID PRIVACY_CONTACT_EMAIL)
+          required=(API_ORIGIN NEXT_PUBLIC_GOOGLE_CLIENT_ID)
+
+          errors=""
+          for key in "${required[@]}"; do
+            [ -n "${!key}" ] || errors="$errors\n- $key is missing"
+          done
+
+          : > "$RUNNER_TEMP/env-vars.jsonl"
+          for key in "${keys[@]}"; do
+            # A value pasted with a line break at the end would carry it into the
+            # build (a Google client ID with a trailing newline doesn't match).
+            value="${!key}"
+            value="${value%"${value##*[![:space:]]}"}"
+            value="${value#"${value%%[![:space:]]*}"}"
+            [ -n "$value" ] || continue
+            case "$value" in
+              *$'\n'*|*$'\r'*) errors="$errors\n- $key has a line break in it"; continue ;;
+            esac
+            if [[ "$value" =~ localhost|127\.0\.0\.1 ]]; then
+              errors="$errors\n- $key points at localhost, which can't be right on Vercel"
+              continue
+            fi
+            if [ "$key" = API_ORIGIN ] && [[ ! "$value" =~ ^https://[^/]+$ ]]; then
+              errors="$errors\n- API_ORIGIN must be https://host with no path or trailing slash"
+              continue
+            fi
+            jq -cn --arg key "$key" --arg value "$value" \
+              '{key: $key, value: $value, type: "encrypted", target: ["production"]}' \
+              >> "$RUNNER_TEMP/env-vars.jsonl"
+          done
+
+          if [ -n "$errors" ]; then
+            echo -e "::error::Fix these in the production environment:$errors"
+            exit 1
+          fi
+
+          jq -s . "$RUNNER_TEMP/env-vars.jsonl" > "$RUNNER_TEMP/env-vars.json"
+          rm -f "$RUNNER_TEMP/env-vars.jsonl"
+          echo "$(jq length "$RUNNER_TEMP/env-vars.json") variables to send to Vercel Production:"
+          jq -r '.[] | "  \(.key)"' "$RUNNER_TEMP/env-vars.json"
+
+      - name: Dry run, nothing changed
+        if: ${{ inputs.dry_run }}
+        run: |
+          rm -f "$RUNNER_TEMP/env-vars.json"
+          echo "::notice::Dry run: Vercel wasn't changed. Run again without Dry run to send the list above."
+
+      - name: Update the env vars on Vercel
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' -X POST \
+            "https://api.vercel.com/v10/projects/$PROJECT_ID/env?upsert=true&teamId=$TEAM_ID" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @"$RUNNER_TEMP/env-vars.json")
+          rm -f "$RUNNER_TEMP/env-vars.json"
+          # Only names and Vercel's messages: the response echoes the values.
+          if [ "$status" != "200" ] && [ "$status" != "201" ]; then
+            echo "::error::Vercel answered $status: $(jq -r '.error.message // "no message"' "$RUNNER_TEMP/response.json" 2>/dev/null)"
+            rm -f "$RUNNER_TEMP/response.json"
+            exit 1
+          fi
+          failed=$(jq -r '(.failed // [])[] | "\(.error.key // .error.envVarKey // "?"): \(.error.message)"' "$RUNNER_TEMP/response.json")
+          rm -f "$RUNNER_TEMP/response.json"
+          if [ -n "$failed" ]; then
+            echo "::error::Vercel didn't take some of them:"
+            echo "$failed"
+            exit 1
+          fi
+          echo "Env vars updated."
+
+      - name: Redeploy main
+        if: ${{ !inputs.dry_run }}
+        # Vercel doesn't redeploy on env var changes. A full build, so values
+        # read at build time (NEXT_PUBLIC_*) pick up the new values too.
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          body=$(jq -cn --arg project "$PROJECT_ID" --arg repo "$REPO" --arg org "$OWNER" \
+            '{name: $repo, project: $project, target: "production",
+              gitSource: {type: "github", org: $org, repo: $repo, ref: "main"}}')
+          status=$(curl -sS -o "$RUNNER_TEMP/deploy.json" -w '%{http_code}' -X POST \
+            "https://api.vercel.com/v13/deployments?teamId=$TEAM_ID&forceNew=1" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$body")
+          case "$status" in
+            200|201|202) echo "Deploy started ($(jq -r '.id // "queued"' "$RUNNER_TEMP/deploy.json")). Follow it on Vercel." ;;
+            *)
+              echo "::error::The env vars were updated, but the deploy didn't start (Vercel answered $status: $(jq -r '.error.message // "no message"' "$RUNNER_TEMP/deploy.json" 2>/dev/null)). Redeploy from Vercel to apply them."
+              rm -f "$RUNNER_TEMP/deploy.json"
+              exit 1
+              ;;
+          esac
+          rm -f "$RUNNER_TEMP/deploy.json"

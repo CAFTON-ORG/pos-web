@@ -18,7 +18,9 @@ Production runs on Vercel through its GitHub integration: every push to `main` b
 
 Vercel project settings: framework Next.js, root directory `./`, default build, install and output settings (pnpm comes from `packageManager`), Node.js 24 (from `engines`). Set the function region close to pos-api.
 
-Environment variables (Settings → Environment Variables):
+Production environment variables live in GitHub (Settings → Environments → `production`), like pos-api's. After changing one, run **Actions → Production → Run workflow**: it copies them to Vercel's Production environment and redeploys `main` (see the comments in `.github/workflows/production.yml` for the setup). Preview values are set in Vercel directly.
+
+The variables:
 
 - `API_ORIGIN`: the pos-api origin the `/api/*` proxy forwards to, with no trailing slash (production: `https://pos.api.cafton.com`). Read on the server only.
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: inlined into the browser bundle at build time, so changing it needs a redeploy. Each domain that shows Google sign-in must be an authorized JavaScript origin on that OAuth client.
