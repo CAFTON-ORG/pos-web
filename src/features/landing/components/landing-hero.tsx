@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { DEVICE_SHOTS } from "../lib/screenshots";
-import { GUTTER, Shot } from "./landing-frame";
+import { GUTTER } from "./landing-frame";
+import { RegisterDemo } from "./register-demo";
 import { RevealGroup, RevealItem } from "./reveal";
 import { HeroTilt, HeroWatermark } from "./scroll-motion";
 import { GetStartedCta } from "./session-cta";
@@ -68,8 +68,8 @@ export function LandingHero() {
       <div className="relative mt-10 flex w-full max-w-[920px] flex-col items-center perspective-[2200px] max-sm:max-w-[290px] sm:max-lg:max-w-[540px]">
         {/* Tilted back at rest; it turns up to face the reader as the page scrolls (`--tilt`, 1 to 0). */}
         <HeroTilt className="w-full origin-bottom rounded-[30px] bg-device p-[14px] shadow-2xl shadow-shade/30 rotate-x-[calc(18deg*var(--tilt,1))] max-sm:rounded-[44px] max-sm:p-[10px] sm:rotate-x-[calc(26deg*var(--tilt,1))] sm:max-lg:rounded-[36px] sm:max-lg:p-[16px]">
-          <Shot
-            shot={DEVICE_SHOTS.register}
+          {/* The Register in use: products tapped into a sale, as a short loop. */}
+          <RegisterDemo
             sizes="(min-width: 64rem) 892px, (min-width: 40rem) 508px, 270px"
             preload
             className="h-auto w-full rounded-[18px] max-sm:rounded-[34px] sm:max-lg:rounded-[22px]"

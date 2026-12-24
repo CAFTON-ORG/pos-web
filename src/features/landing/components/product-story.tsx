@@ -12,6 +12,7 @@ import {
   SectionTitle,
   Shot,
 } from "./landing-frame";
+import { RegisterDemo } from "./register-demo";
 import { Reveal } from "./reveal";
 import { Parallax, SettleTilt } from "./scroll-motion";
 import { GetStartedCta } from "./session-cta";
@@ -87,10 +88,9 @@ export function ProductStory() {
           </div>
           <div className="min-w-0 flex-[1.2_1_420px] perspective-[1800px]">
             {/* Turned further away as it enters, it settles into its pose by the middle of the screen. */}
-            {/* The desktop Register, or the phone or tablet layout in its own frame on those screens. */}
+            {/* The Register in use, desktop, or the phone or tablet layout in its own frame on those screens. */}
             <SettleTilt className="rounded-[28px] bg-device p-3 shadow-2xl shadow-shade/25 rotate-x-[calc(8deg*var(--tilt,1))] -rotate-y-[calc(16deg*var(--tilt,1))] -rotate-z-[calc(3deg*var(--tilt,1))] max-lg:mx-auto max-sm:max-w-[260px] max-sm:rounded-[40px] max-sm:p-2.5 sm:max-lg:max-w-[440px] sm:max-lg:rounded-[34px] sm:max-lg:p-3.5">
-              <Shot
-                shot={DEVICE_SHOTS.register}
+              <RegisterDemo
                 sizes="(min-width: 75rem) 600px, (min-width: 64rem) 50vw, (min-width: 40rem) 412px, 240px"
                 className="h-auto w-full rounded-[18px] max-sm:rounded-[30px] sm:max-lg:rounded-[22px]"
               />
