@@ -1,6 +1,7 @@
-# Checks every PR and every push to main. Render deploys main only after these
-# pass (Auto-Deploy: "After CI Checks Pass"), so a broken build fails here,
-# not in a deploy.
+# Checks every PR and every push to main. Vercel builds main itself, but holds
+# the new deployment off the production domain until "Lint and type-check"
+# passes (Vercel → Settings → Build and Deployment → Deployment Checks). Keep
+# the job's name: Deployment Checks find it by name.
 name: CI
 
 on:
@@ -39,24 +40,3 @@ jobs:
       # next typegen writes next-env.d.ts and the route types (both gitignored)
       # that tsc needs on a fresh checkout.
       - run: pnpm typecheck
-
-  image:
-    name: Docker image
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: docker/setup-buildx-action@v3
-
-      # The same Dockerfile Render builds. Not pushed anywhere: Render builds
-      # its own image from the repo. The client ID is a placeholder; only
-      # Render's build has the real one.
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
-          build-args: |
-            NEXT_PUBLIC_GOOGLE_CLIENT_ID=ci-placeholder
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
