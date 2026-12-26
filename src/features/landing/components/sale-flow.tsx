@@ -7,7 +7,6 @@ import { prefersStill, useMotionPreview } from "../lib/motion-preview";
 import { FLOW_SHOTS } from "../lib/screenshots";
 import { subscribeSoftScroll } from "../lib/soft-scroll";
 import { COLUMN, EYEBROW, HEADER_HEIGHT, LEAD, SCROLL_MARGIN, SECTION_Y, SectionTitle, Shot } from "./landing-frame";
-import { RegisterDemo } from "./register-demo";
 
 /** How far the page scrolls through the four steps while the section is held in place, in px. */
 const TRAVEL = 1800;
@@ -33,12 +32,7 @@ const STEPS: { name: string; title: string; text: string; icon: string; inline: 
     title: "Ring it up",
     text: "Tap the photo, or press F2 and scan a barcode.",
     icon: ICONS.scan,
-    // Below lg, the Register demo in the visitor's device's layout.
-    inline: (
-      <div className={cn(FRAME, "w-full overflow-hidden")}>
-        <RegisterDemo sizes="(min-width: 40rem) 570px, 90vw" controlsInside className="h-auto w-full" />
-      </div>
-    ),
+    inline: <Shot shot={FLOW_SHOTS.register} sizes="(min-width: 40rem) 570px, 90vw" className={cn(FRAME, "w-full")} />,
   },
   {
     name: "Checkout",
@@ -151,8 +145,8 @@ function useStepScroll(section: React.RefObject<HTMLElement | null>, stage: Reac
  * sale rising over it, the stock list sliding in, then the dashboard's cards
  * with the sales summary. A step's title is a button that jumps to it.
  *
- * Below lg, or with reduced motion, every step is open, each with its screen
- * (the Register demo, in the visitor's device's layout, for the first).
+ * Below lg, or with reduced motion, every step is open, each with its
+ * screenshot.
  */
 export function SaleFlow() {
   const sectionRef = useRef<HTMLElement>(null);
