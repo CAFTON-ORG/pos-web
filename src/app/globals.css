@@ -936,7 +936,7 @@
   --landing-tile: var(--muted);
   --landing-float: color-mix(in oklch, var(--card) 96%, transparent);
   --landing-float-shade: color-mix(in oklch, var(--shade) 18%, transparent);
-  --landing-glow: color-mix(in oklch, var(--primary) 25%, transparent);
+  --landing-glow: color-mix(in oklch, var(--primary) 12%, transparent);
   --landing-halo: color-mix(in oklch, var(--primary) 30%, transparent);
   --landing-haze: color-mix(in oklch, var(--primary) 22%, transparent);
   --landing-ghost: color-mix(in oklch, var(--foreground) 6%, transparent);
@@ -985,7 +985,7 @@
   --landing-tile: #edf2ef;
   --landing-float: rgb(255 255 255 / 96%);
   --landing-float-shade: rgb(16 45 30 / 18%);
-  --landing-glow: rgb(31 74 44 / 22%);
+  --landing-glow: rgb(31 74 44 / 12%);
   --landing-halo: rgb(110 170 130 / 45%);
   --landing-haze: rgb(150 190 165 / 60%);
   --landing-ghost: #e0e9e4;
@@ -1033,7 +1033,7 @@
   --landing-tile: #1b2227;
   --landing-float: rgb(29 36 41 / 94%);
   --landing-float-shade: rgb(0 0 0 / 60%);
-  --landing-glow: rgb(26 112 230 / 45%);
+  --landing-glow: rgb(26 112 230 / 18%);
   --landing-halo: rgb(26 112 230 / 40%);
   --landing-haze: rgb(18 78 92 / 60%);
   --landing-ghost: #0e1418;
