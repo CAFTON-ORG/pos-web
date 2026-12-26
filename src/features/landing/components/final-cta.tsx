@@ -4,15 +4,11 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
+import { SETUP_STEPS } from "../lib/setup-steps";
 import { GUTTER } from "./landing-frame";
 import { Reveal } from "./reveal";
 import { SessionLink } from "./session-cta";
 
-const STEPS = [
-  "Add your products, prices and opening stock.",
-  "Ring up sales on any screen at the counter.",
-  "Check the dashboard at closing.",
-];
 
 /**
  * The next step (#152): what happens after signing up, beside the start of
@@ -35,7 +31,7 @@ export function FinalCta() {
             Set it up once, sell all day, and see how it went.
           </p>
           <ol className="flex flex-col gap-3.5 text-base">
-            {STEPS.map((step, index) => (
+            {SETUP_STEPS.map((step, index) => (
               <li key={step} className="flex items-center gap-3.5">
                 <span
                   aria-hidden

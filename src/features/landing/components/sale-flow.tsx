@@ -35,10 +35,14 @@ const STEPS: { name: string; title: string; text: string; shot: DeviceShots; pos
   },
 ];
 
-/** How it works together (#153): one sale, step by step, each with the screen it happens on, in the visitor's device's layout. */
+/**
+ * How it works together (#153): one sale, step by step, each with the screen
+ * it happens on, in the visitor's device's layout. `#flow` is the header's
+ * How it works link.
+ */
 export function SaleFlow() {
   return (
-    <LandingSection aria-labelledby="flow-title">
+    <LandingSection id="flow" aria-labelledby="flow-title">
       <Reveal>
         <Eyebrow className="mb-4">How it works together</Eyebrow>
         <SectionTitle id="flow-title">One sale, from the counter to the report.</SectionTitle>

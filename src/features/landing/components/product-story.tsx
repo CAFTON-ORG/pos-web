@@ -47,9 +47,10 @@ const CARD = "overflow-hidden rounded-[32px] p-6 sm:p-10";
  * keys; then the phone, inventory, and the dashboard with reports. Each
  * card comes in on its own as it reaches the screen.
  *
- * `#reports` sits inside `#register`: the header's section indicator picks
- * the deepest section whose top has passed under the header, so Reports
- * takes over from Register here (see `useActiveSection`).
+ * `#mobile`, `#inventory` and `#reports` sit inside `#register`, so the
+ * header's menus can jump to each part: the section indicator picks the
+ * deepest section whose top has passed under the header, so each takes over
+ * from Register in turn (see `useActiveSection`).
  */
 export function ProductStory() {
   return (
@@ -100,10 +101,19 @@ export function ProductStory() {
       </Reveal>
 
       <Reveal>
-        <article className={cn("flex flex-wrap items-center gap-10 bg-card shadow-xl shadow-shade/5", CARD)}>
+        <article
+          id="mobile"
+          tabIndex={-1}
+          aria-labelledby="mobile-title"
+          className={cn(
+            "flex flex-wrap items-center gap-10 bg-card shadow-xl shadow-shade/5 outline-none",
+            SCROLL_MARGIN,
+            CARD,
+          )}
+        >
           <div className="min-w-0 flex-[1_1_320px]">
             <Tag>Any screen</Tag>
-            <h3 className={cn("mb-3.5", STORY_TITLE)}>Sell from the phone in your pocket.</h3>
+            <h3 id="mobile-title" className={cn("mb-3.5", STORY_TITLE)}>Sell from the phone in your pocket.</h3>
             <p className="mb-7 text-[17px] leading-relaxed text-pretty text-muted-foreground">
               The Register works on phones, tablets and desktops. On a phone the cart folds into one bar, so staff can
               take orders at the table or the pop-up stall.
@@ -129,7 +139,12 @@ export function ProductStory() {
       </Reveal>
 
       <Reveal>
-        <article className={cn("flex flex-wrap-reverse items-center gap-10", CARD, SURFACE)}>
+        <article
+          id="inventory"
+          tabIndex={-1}
+          aria-labelledby="inventory-title"
+          className={cn("flex flex-wrap-reverse items-center gap-10 outline-none", SCROLL_MARGIN, CARD, SURFACE)}
+        >
           {/* A laptop on a desktop; on a phone or tablet, that device with the screen as it lays out there. */}
           <div className="min-w-0 flex-[1.3_1_460px]">
             <div className="rounded-t-[18px] bg-device px-2.5 pt-2.5 max-lg:mx-auto max-lg:pb-2.5 max-sm:max-w-[280px] max-sm:rounded-[40px] sm:max-lg:max-w-[460px] sm:max-lg:rounded-[32px] sm:max-lg:p-3.5">
@@ -143,7 +158,7 @@ export function ProductStory() {
           </div>
           <div className="min-w-0 flex-[1_1_320px]">
             <Tag>Inventory</Tag>
-            <h3 className={cn("mb-3.5", STORY_TITLE)}>Know what&apos;s on the shelf before it runs out.</h3>
+            <h3 id="inventory-title" className={cn("mb-3.5", STORY_TITLE)}>Know what&apos;s on the shelf before it runs out.</h3>
             <p className="text-[17px] leading-relaxed text-pretty text-muted-foreground">
               Sales take stock down and deliveries put it back. Low and out-of-stock items are flagged, with Restock
               right on their row.
