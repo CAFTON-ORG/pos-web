@@ -59,9 +59,9 @@ export const FLOAT = "rounded-xl border border-input bg-landing-float shadow-[0_
 export const ICON_TILE =
   "grid size-10 flex-none place-items-center rounded-[10px] border border-border bg-secondary text-foreground";
 
-/** A pill-shaped call to action, with its glow. */
+/** A pill-shaped call to action, with a faint glow under it. */
 export const PILL =
-  "h-11 rounded-full px-[22px] text-[15px] font-medium shadow-[0_8px_22px_var(--landing-glow)] hover:bg-primary/90";
+  "h-11 rounded-full px-[22px] text-[15px] font-medium shadow-[0_3px_10px_var(--landing-glow)] hover:bg-primary/90";
 
 /** The quiet pill beside it ("See the Register", "Sign in"). */
 export const PILL_QUIET =

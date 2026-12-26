@@ -114,7 +114,7 @@ export function LandingHeader() {
           <SessionCta variant="ghost" arrow={false} className="hidden h-11 rounded-full px-3.5 sm:inline-flex" />
           <GetStartedCta
             arrow={false}
-            className="h-11 rounded-full px-[18px] shadow-[0_8px_22px_var(--landing-glow)]"
+            className="h-11 rounded-full px-[18px] shadow-[0_3px_10px_var(--landing-glow)]"
           />
           <SectionsMenu />
         </div>
