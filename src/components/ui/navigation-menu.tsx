@@ -105,18 +105,24 @@ function NavigationMenuContent({
 /**
  * Where every trigger's content shows: one popup that resizes to the open
  * content, positioned under its trigger, or under `anchor` when given.
+ * `container` is where it's portalled to (the body by default), e.g. inside
+ * an element whose tokens it should take.
  */
 function NavigationMenuPositioner({
   className,
   popupClassName,
+  container,
   side = "bottom",
   sideOffset = 8,
   align = "start",
   alignOffset = 0,
   ...props
-}: NavigationMenuPrimitive.Positioner.Props & { popupClassName?: string }) {
+}: NavigationMenuPrimitive.Positioner.Props & {
+  popupClassName?: string
+  container?: NavigationMenuPrimitive.Portal.Props["container"]
+}) {
   return (
-    <NavigationMenuPrimitive.Portal>
+    <NavigationMenuPrimitive.Portal container={container}>
       <NavigationMenuPrimitive.Positioner
         data-slot="navigation-menu-positioner"
         side={side}

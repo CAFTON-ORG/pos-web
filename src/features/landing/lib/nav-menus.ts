@@ -23,14 +23,8 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 
-/**
- * The sections of the home page a link can jump to, in page order. The
- * header lights the one being read (see `useActiveSection`), so the order
- * matters: a section nested in another (`#mobile`, `#inventory` and
- * `#reports` sit inside `#register`) takes over once its top passes under
- * the header.
- */
-export const SECTION_IDS = ["how", "flow", "register", "mobile", "inventory", "reports", "ph", "faq"] as const;
+/** The sections of the home page a menu link can jump to. */
+export const SECTION_IDS = ["parts", "register", "mobile", "inventory", "reports", "ph", "faq"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 /** One entry in a menu: a section of this page (`section`) or another page (`href`). */
@@ -46,17 +40,14 @@ export type NavColumn = { title: string; links: NavLink[] };
 export type NavFeature = "register-demo" | "get-started" | "customize";
 
 /**
- * A menu in the header: a trigger, two columns of links and a panel. Its
- * trigger lights while one of `sections` is being read, so each section
- * lights exactly one menu.
+ * A menu in the header: a trigger, two columns of links and a panel.
  *
  * Every line is a fact about the app as the page already shows it (the
- * bento, the sale steps, the product story, Made for PH, the FAQ): no
+ * parts, the product story, Made for PH, the FAQ, the closing steps): no
  * features, plans or prices the page doesn't back.
  */
 export type NavMenu = {
   label: string;
-  sections: SectionId[];
   columns: [NavColumn, NavColumn];
   feature: NavFeature;
 };
@@ -64,7 +55,6 @@ export type NavMenu = {
 export const NAV_MENUS: NavMenu[] = [
   {
     label: "Product",
-    sections: ["how", "register", "mobile", "inventory", "reports"],
     columns: [
       {
         title: "Products",
@@ -100,9 +90,9 @@ export const NAV_MENUS: NavMenu[] = [
         links: [
           {
             title: "One system",
-            text: "The same screens from the till to the stockroom.",
+            text: "Five parts of the counter in one app.",
             icon: LayoutGrid,
-            section: "how",
+            section: "parts",
           },
           {
             title: "Keyboard shortcuts",
@@ -112,9 +102,9 @@ export const NAV_MENUS: NavMenu[] = [
           },
           {
             title: "Payments",
-            text: "Cash with change, GCash or card.",
+            text: "Cash, GCash or card recorded with every sale.",
             icon: Wallet,
-            section: "flow",
+            section: "ph",
           },
           {
             title: "Export & print",
@@ -129,7 +119,6 @@ export const NAV_MENUS: NavMenu[] = [
   },
   {
     label: "Solutions",
-    sections: ["ph"],
     columns: [
       {
         title: "For your counter",
@@ -194,7 +183,6 @@ export const NAV_MENUS: NavMenu[] = [
   },
   {
     label: "Resources",
-    sections: ["faq"],
     columns: [
       {
         title: "Help",
@@ -234,9 +222,3 @@ export const NAV_MENUS: NavMenu[] = [
     feature: "customize",
   },
 ];
-
-/** The plain link between the menus: the one sale, step by step. */
-export const HOW_IT_WORKS = { label: "How it works", section: "flow" } as const satisfies {
-  label: string;
-  section: SectionId;
-};

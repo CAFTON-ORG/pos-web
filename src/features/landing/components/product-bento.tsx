@@ -1,141 +1,122 @@
-import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Box, ChartLine, FileText, LayoutGrid, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DEVICE_SHOTS } from "../lib/screenshots";
-import { LandingSection, MONO_LABEL, SURFACE, SectionTitle, Shot } from "./landing-frame";
-import { Reveal, RevealGroup, RevealItem } from "./reveal";
+import { COLUMN, EYEBROW, ICON_TILE, LEAD, PANEL, SCROLL_MARGIN, SECTION_Y, SectionTitle } from "./landing-frame";
 
-function BentoCard({
-  number,
-  name,
-  title,
-  text,
-  className,
-  children,
-}: {
-  number: string;
-  name: string;
-  title: string;
-  text: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <RevealItem
-      as="article"
-      className={cn("flex min-w-0 flex-col overflow-hidden rounded-[28px] px-7 pt-7", SURFACE, className)}
-    >
-      <p className={MONO_LABEL}>
-        {number} · {name}
-      </p>
-      <h3 className="mt-2.5 mb-1.5 text-[26px] font-semibold tracking-tight">{title}</h3>
-      <p className="max-w-[380px] text-[15px] leading-normal text-pretty text-muted-foreground">{text}</p>
-      {children}
-    </RevealItem>
-  );
-}
+/** The five parts of the app, each checked against it (#149). */
+const PARTS: { number: string; name: string; title: string; text: string; icon: LucideIcon }[] = [
+  {
+    number: "01",
+    name: "Register",
+    title: "The Register",
+    text: "Photo tiles by category, a live cart, discounts and one-key charge.",
+    icon: LayoutGrid,
+  },
+  {
+    number: "02",
+    name: "Dashboard",
+    title: "Admin dashboard",
+    text: "Sales, gross profit and stock in one view.",
+    icon: ChartLine,
+  },
+  {
+    number: "03",
+    name: "Mobile",
+    title: "On a phone",
+    text: "The full Register, sized for one hand.",
+    icon: Smartphone,
+  },
+  {
+    number: "04",
+    name: "Inventory",
+    title: "Stock that adds up",
+    text: "Low and out-of-stock items flagged before the rush.",
+    icon: Box,
+  },
+  {
+    number: "05",
+    name: "Reports",
+    title: "Sales reports",
+    text: "By product, category, cashier and payment method.",
+    icon: FileText,
+  },
+];
+
+/** The sample café's sales summary for Dec 20, as the Sales Reports page shows it. */
+const SUMMARY = [
+  { label: "Net sales", value: "₱2,565" },
+  { label: "Transactions", value: "5" },
+  { label: "Average sale", value: "₱513" },
+];
 
 /**
- * What it runs (#149): the five parts of the app, each with a screenshot of
- * the real screen: the Register on a tablet and a phone, the dashboard on a
- * laptop, inventory and reports as they look in the app. On a phone or a
- * tablet each card shows the screen as it lays out on that device instead.
+ * What it runs (#parts): the headline and a sales summary on the left, and the five
+ * parts of the app down the right, each with its icon. The cards slide in
+ * from the right as they reach the screen.
  */
 export function ProductBento() {
   return (
-    <LandingSection id="how" aria-labelledby="how-title">
-      <Reveal>
-        <SectionTitle id="how-title">One system, every part of the counter.</SectionTitle>
-        <p className="mt-3 mb-7 max-w-[620px] text-lg leading-relaxed text-pretty text-muted-foreground">
-          The same clean screens from the till to the stockroom, so your staff learn it once.
-        </p>
-      </Reveal>
-
-      {/* Each row's cards come in one after another as the row reaches the screen. */}
-      <RevealGroup className="flex flex-wrap gap-5">
-        <BentoCard
-          number="01"
-          name="Register"
-          title="The Register"
-          text="Photo tiles by category, a live cart, discounts and one-key charge."
-          className="flex-[1.6_1_560px] max-sm:basis-full"
-        >
-          <div className="mt-7 w-[84%] self-end perspective-[1600px] max-sm:w-[64%] max-sm:self-center">
-            <div className="origin-bottom-right rounded-t-[26px] bg-device p-3 pb-0 shadow-2xl shadow-shade/25 rotate-x-[10deg] -rotate-y-[12deg] rotate-z-2 max-sm:rounded-t-[32px] max-sm:p-2 max-sm:pb-0">
-              <Shot
-                shot={DEVICE_SHOTS.registerTabletUp}
-                sizes="(min-width: 75rem) 560px, (min-width: 40rem) 80vw, 220px"
-                className="h-[220px] w-full rounded-t-2xl object-cover object-top sm:h-[290px]"
-              />
-            </div>
+    <section
+      id="parts"
+      tabIndex={-1}
+      aria-labelledby="parts-title"
+      className={cn(SECTION_Y, SCROLL_MARGIN, "pt-[56px] outline-none lg:pt-[84px]")}
+    >
+      <div
+        className={cn(
+          COLUMN,
+          "grid grid-cols-1 items-stretch gap-[36px] sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:gap-[44px] lg:gap-[88px]",
+        )}
+      >
+        <div className="flex flex-col items-center justify-between gap-10 text-center sm:items-start sm:text-left">
+          <div data-reveal="text" className="flex flex-col items-center gap-5 sm:items-start">
+            <SectionTitle id="parts-title">One system, every part of the counter.</SectionTitle>
+            <p className={cn(LEAD, "max-w-[420px]")}>
+              The same clean screens from the till to the stockroom, so your staff learn it once.
+            </p>
           </div>
-        </BentoCard>
-
-        <BentoCard
-          number="02"
-          name="Dashboard"
-          title="Admin dashboard"
-          text="Sales, gross profit and stock in one view."
-          className="flex-[1_1_380px] max-sm:basis-full"
-        >
-          {/* A laptop on a desktop; on a tablet or a phone, that device. */}
-          <div className="mt-7 w-full pb-6 max-lg:pb-0 max-sm:mx-auto max-sm:w-[210px]">
-            <div className="rounded-t-[14px] bg-device px-2 pt-2 max-sm:rounded-t-[34px] sm:max-lg:rounded-t-[24px] sm:max-lg:px-3 sm:max-lg:pt-3">
-              <Shot
-                shot={DEVICE_SHOTS.dashboard}
-                sizes="(min-width: 75rem) 400px, (min-width: 40rem) 90vw, 194px"
-                className="h-[210px] w-full rounded-t-lg object-cover object-left-top max-sm:rounded-t-[27px] sm:max-lg:rounded-t-[14px]"
-              />
-            </div>
-            <div aria-hidden className="-mx-3.5 h-3 rounded-b-xl bg-device-stand max-lg:hidden" />
+          {/* A real report's numbers, as the app shows them. Hidden on a phone, where the list says enough. */}
+          <div
+            data-reveal="panel"
+            className={cn(PANEL, "w-full max-w-[430px] p-[22px] text-left text-[13px] max-sm:hidden")}
+          >
+            <p className="text-[15px] font-medium">Sales summary</p>
+            <p className="text-muted-foreground">5 sales · ₱2,565.00 net · ₱513.00 average sale</p>
+            <dl className="mt-4 grid grid-cols-1 gap-1.5 lg:grid-cols-3 lg:gap-2.5">
+              {SUMMARY.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between rounded-[10px] bg-landing-tile px-3 py-2 lg:block lg:p-3"
+                >
+                  <dt className="text-muted-foreground">{item.label}</dt>
+                  <dd className="text-[17px] font-medium">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </BentoCard>
-      </RevealGroup>
+        </div>
 
-      <RevealGroup className="mt-5 flex flex-wrap gap-5">
-        <BentoCard
-          number="03"
-          name="Mobile"
-          title="On a phone"
-          text="The full Register, sized for one hand."
-          className="flex-[1_1_300px]"
-        >
-          <div className="mx-auto mt-7 w-[210px] rounded-t-[34px] bg-device px-2 pt-2">
-            <Shot
-              shot={DEVICE_SHOTS.phoneCard}
-              sizes="194px"
-              className="h-[210px] w-full rounded-t-[27px] object-cover object-top"
-            />
-          </div>
-        </BentoCard>
-
-        <BentoCard
-          number="04"
-          name="Inventory"
-          title="Stock that adds up"
-          text="Low and out-of-stock items flagged before the rush."
-          className="flex-[1_1_300px] pb-7"
-        >
-          <Shot
-            shot={DEVICE_SHOTS.inventoryOverview}
-            sizes="(min-width: 75rem) 330px, 90vw"
-            className="mt-6 h-[210px] w-full rounded-2xl border object-cover object-left-top"
-          />
-        </BentoCard>
-
-        <BentoCard
-          number="05"
-          name="Reports"
-          title="Sales reports"
-          text="By product, category, cashier and payment method."
-          className="flex-[1_1_300px] pb-7"
-        >
-          <Shot
-            shot={DEVICE_SHOTS.reportsSummary}
-            sizes="(min-width: 75rem) 330px, 90vw"
-            className="mt-6 h-[210px] w-full rounded-2xl border object-cover object-left-top"
-          />
-        </BentoCard>
-      </RevealGroup>
-    </LandingSection>
+        <ul className="flex flex-col gap-3">
+          {PARTS.map((part) => (
+            <li
+              key={part.number}
+              data-reveal="panel"
+              className={cn(PANEL, "flex gap-[18px] bg-linear-to-r px-[22px] py-5 text-left")}
+            >
+              <span className={ICON_TILE}>
+                <part.icon aria-hidden className="size-5" strokeWidth={1.7} />
+              </span>
+              <div className="flex-1">
+                <p className={cn(EYEBROW, "text-[11px]")}>
+                  {part.number} · {part.name}
+                </p>
+                <h3 className="text-lg font-medium">{part.title}</h3>
+                <p className="text-[15px] text-muted-foreground">{part.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

@@ -71,9 +71,6 @@ export const SCREENSHOTS = {
     height: 425,
     alt: "A sales report summary with net sales and the average sale",
   },
-  flowRegister: { src: "/landing/flow-register.png", width: 1103, height: 718, alt: "" },
-  flowCheckout: { src: "/landing/flow-checkout.png", width: 500, height: 608, alt: "" },
-  flowDashboard: { src: "/landing/flow-dashboard.png", width: 1103, height: 320, alt: "" },
 
   dashboardTablet: { src: "/landing/dashboard-tablet.png", width: 820, height: 992, alt: "" },
   dashboardPhone: { src: "/landing/dashboard-phone.png", width: 500, height: 992, alt: "" },
@@ -131,15 +128,6 @@ export const DEVICE_SHOTS = {
     phone: S.reportsSummaryPhone,
     alt: "A sales report summary with net sales and the average sale",
   },
-  flowRegister: { desktop: S.flowRegister, tablet: S.registerTablet, phone: S.registerPhone, alt: "" },
-  flowCheckout: { desktop: S.flowCheckout, alt: "" },
-  flowInventory: {
-    desktop: S.inventoryOverview,
-    tablet: S.inventoryOverviewTablet,
-    phone: S.inventoryOverviewPhone,
-    alt: "",
-  },
-  flowDashboard: { desktop: S.flowDashboard, tablet: S.dashboardTablet, phone: S.dashboardPhone, alt: "" },
 } satisfies Record<string, DeviceShots>;
 
 /** A short looping recording of the Register, one version per kind of device. */

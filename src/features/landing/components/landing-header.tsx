@@ -14,7 +14,6 @@ import {
   NavigationMenuList,
   NavigationMenuPositioner,
   NavigationMenuTrigger,
-  navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -24,200 +23,99 @@ import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { setCustomizeOpen } from "../lib/customize-panel";
 import { prefersStill } from "../lib/motion-preview";
-import { HOW_IT_WORKS, NAV_MENUS, SECTION_IDS, type NavFeature, type NavLink, type NavMenu } from "../lib/nav-menus";
+import { NAV_MENUS, type NavFeature, type NavLink, type NavMenu } from "../lib/nav-menus";
 import { SCREENSHOTS } from "../lib/screenshots";
 import { SETUP_STEPS } from "../lib/setup-steps";
 import { CustomizeButton } from "./customize-panel";
-import { COLUMN, GUTTER, HEADER_HEIGHT } from "./landing-frame";
+import { EYEBROW, ICON_TILE } from "./landing-frame";
 import { GetStartedCta, SessionCta } from "./session-cta";
 
-const LINK = "text-muted-foreground hover:text-foreground aria-[current=true]:bg-muted aria-[current=true]:text-foreground";
-
-/** Asks the section indicator to show a section while the page scrolls to it (see `useActiveSection`). */
-const GO_TO_SECTION = "landing:go-to-section";
+const EXPO = "ease-[cubic-bezier(.16,1,.3,1)]";
 
 /**
- * The section being read: the last one, in page order, whose top has passed
- * the reading line under the header. Page order matters for `#reports`,
- * which sits inside `#register`: once its top passes the line it takes over,
- * though its parent is still on screen. A section stays current until the
- * next one takes over, so the unnamed "How it works together" part keeps
- * How it works lit. Past the end of the last section (the closing call to
- * action, the footer) and above the first (the hero), none is.
- */
-function sectionInView(): string {
-  // Just under the header when a link jumps to a section (it stops there, see SCROLL_MARGIN), a third of the way down otherwise.
-  const line = Math.max(HEADER_HEIGHT + 8, window.innerHeight * 0.3);
-  let current = "";
-  let last: HTMLElement | null = null;
-  for (const id of SECTION_IDS) {
-    last = document.getElementById(id);
-    if (last && last.getBoundingClientRect().top <= line) current = id;
-  }
-  if (last && last.getBoundingClientRect().bottom <= line) return "";
-  return current;
-}
-
-/**
- * Marks the link of the section in view (`aria-current`), and the menu
- * trigger whose group holds it (`data-current`), written straight
- * to the DOM, at most once a frame, so scrolling never re-renders React. The
- * header keeps the answer in `data-active`, for the menu to read when it
- * opens.
+ * The landing page's header (the redesign): the logo, the menus, and on
+ * the right the mode switch, Customize, the account action and the page's
+ * main action, **Get started** (sign-up, pos-web#177).
  *
- * A link to a section (the header's, the hero's, the footer's, the menu's)
- * lights that section at once and holds it while the page scrolls there, so
- * the sections passed on the way don't flicker. The hold ends when the
- * scroll comes to rest, or as soon as the reader scrolls themselves.
+ * At the top of the page it lies flat across the hero's picture, with no
+ * background or line of its own. Once the page has scrolled 40 px it stays
+ * at the top and gathers into a floating pill: the bar narrows to 980 px,
+ * drops to 62 px and moves 12 px down, while a frosted background (the
+ * page's color, blurred, with a hairline edge and a soft shadow) grows into
+ * place behind it, all in one 0.8 s ease. It lays itself flat again once the
+ * page is back within 12 px of the top (the gap stops it flickering at the
+ * threshold). With reduced motion it changes at once. The header's own
+ * height never changes, so nothing under it moves.
+ *
+ * - From lg: the menus inline (Product, Solutions, Resources), each opening
+ *   a wide panel under the bar, then the mode switch, Customize, Sign in and
+ *   Get started.
+ * - Below lg: a menu button opens the same groups as an accordion, with the
+ *   mode switch, Customize (and Sign in on phones), in a sheet from the top.
+ *   On a phone the bar holds only the logo, Get started and the menu.
  */
-function useActiveSection(header: RefObject<HTMLElement | null>) {
+export function LandingHeader() {
+  const ref = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+
+  // Whether the header is stuck, written straight to the DOM (data-stuck), so scrolling never re-renders React.
   useEffect(() => {
-    const el = header.current;
-    if (!el) return;
-
+    const header = ref.current;
+    if (!header) return;
     let frame = 0;
-    let held = "";
-    let settle = 0;
-
-    const mark = (active: string) => {
-      if (el.dataset.active === active) return;
-      el.dataset.active = active;
-      el.querySelectorAll<HTMLElement>("[data-section-link]").forEach((link) => {
-        if (link.dataset.sectionLink === active) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
-      });
-      // A menu's trigger lights while one of its sections is read.
-      el.querySelectorAll<HTMLElement>("[data-section-group]").forEach((trigger) => {
-        trigger.dataset.current = String(!!active && trigger.dataset.sectionGroup!.split(" ").includes(active));
-      });
-    };
     const update = () => {
       frame = 0;
-      mark(held || sectionInView());
+      const stuck = header.dataset.stuck === "true";
+      header.dataset.stuck = String(window.scrollY > (stuck ? 12 : 40));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-
-    const release = () => {
-      window.clearTimeout(settle);
-      if (!held) return;
-      held = "";
-      schedule();
-    };
-    /** The scroll counts as at rest once it has been quiet this long. */
-    const waitForRest = () => {
-      window.clearTimeout(settle);
-      settle = window.setTimeout(release, 180);
-    };
-    const hold = (id: string) => {
-      if (!(SECTION_IDS as readonly string[]).includes(id)) return;
-      held = id;
-      mark(id);
-      waitForRest();
-    };
-
-    const onScroll = () => {
-      if (held) waitForRest();
-      schedule();
-    };
-    /** Any link on this page to one of the sections. */
-    const onClick = (event: globalThis.MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.("a[href*='#']");
-      if (!(link instanceof HTMLAnchorElement) || link.pathname !== window.location.pathname) return;
-      hold(decodeURIComponent(link.hash.slice(1)));
-    };
-    const onGoTo = (event: Event) => hold((event as CustomEvent<string>).detail);
-
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", schedule);
-    // The reader taking over the scroll ends a hold at once.
-    window.addEventListener("wheel", release, { passive: true });
-    window.addEventListener("touchstart", release, { passive: true });
-    window.addEventListener("keydown", release);
-    document.addEventListener("click", onClick);
-    window.addEventListener(GO_TO_SECTION, onGoTo);
-    // Screenshots loading in and text size changes move the sections without a scroll.
-    const observer = new ResizeObserver(schedule);
-    observer.observe(document.body);
-
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(settle);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("wheel", release);
-      window.removeEventListener("touchstart", release);
-      window.removeEventListener("keydown", release);
-      document.removeEventListener("click", onClick);
-      window.removeEventListener(GO_TO_SECTION, onGoTo);
-      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
     };
-  }, [header]);
-}
-
-/**
- * The landing page's header (#137, #147): a floating pill with the logo, the
- * page's menus, and on the right the mode switch, Customize, the account
- * action and the page's main action, **Get started** (sign-up, pos-web#177).
- *
- * - From xl: the menus inline (Product, Solutions, How it works,
- *   Resources), each opening a wide panel under the pill, then the mode
- *   switch, Customize, Sign in and Get started.
- * - Below xl: a menu button opens the same groups as an accordion, with
- *   Customize, the mode switch (and Sign in on phones), in a sheet from the
- *   top. On a phone the pill holds only the logo, Get started and the menu.
- *
- * Sticky; once the page has scrolled, the pill turns more opaque and blurs
- * what passes under it. Only the pill takes the pointer, not the space
- * around it.
- */
-export function LandingHeader() {
-  const ref = useRef<HTMLElement>(null);
-  const pill = useRef<HTMLDivElement>(null);
-  useActiveSection(ref);
-
-  useEffect(() => {
-    const header = ref.current;
-    if (!header) return;
-    const update = () => {
-      header.dataset.scrolled = String(window.scrollY > 0);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
   }, []);
 
   return (
     <header
       ref={ref}
-      data-landing-header
-      className={cn("group/header pointer-events-none sticky top-0 z-40 flex justify-center pt-[12px] sm:pt-[24px]", GUTTER)}
+      data-stuck="false"
+      className="group/header pointer-events-none sticky top-0 z-40 h-[72px] sm:h-[84px]"
     >
       <div
-        ref={pill}
+        ref={bar}
         className={cn(
-          "pointer-events-auto flex h-[60px] w-full items-center justify-between gap-3 rounded-full border border-border/60 bg-background/75 py-2 pr-2 pl-4 shadow-xl shadow-shade/10 backdrop-blur-md sm:pl-5",
-          "transition-[background-color] duration-200 group-data-[scrolled=true]/header:bg-background/90 motion-reduce:transition-none",
-          COLUMN,
+          "pointer-events-auto relative mx-auto flex h-full w-[calc(100%-40px)] max-w-[1120px] items-center justify-between gap-4 sm:w-[calc(100%-80px)]",
+          "transition-[max-width,width,height,padding,transform] duration-800 motion-reduce:transition-none",
+          EXPO,
+          // The frosted pill behind the bar: hidden and a little too wide and flat at rest, it grows into place.
+          "before:absolute before:inset-0 before:-z-10 before:rounded-full before:border before:border-landing-bar-edge before:bg-landing-bar before:opacity-0 before:shadow-[0_14px_40px_var(--landing-bar-shade)] before:backdrop-blur-[18px] before:backdrop-saturate-150 before:[transform:scale(1.1,0.7)]",
+          "before:transition-[opacity,transform] before:duration-[350ms,800ms] before:ease-[ease,cubic-bezier(.16,1,.3,1)] motion-reduce:before:transition-none",
+          "group-data-[stuck=true]/header:h-[62px] group-data-[stuck=true]/header:w-[calc(100%-20px)] group-data-[stuck=true]/header:max-w-[980px] group-data-[stuck=true]/header:translate-y-3 group-data-[stuck=true]/header:pr-2 group-data-[stuck=true]/header:pl-4",
+          "sm:group-data-[stuck=true]/header:w-[calc(100%-80px)] sm:group-data-[stuck=true]/header:pr-[9px] sm:group-data-[stuck=true]/header:pl-[22px]",
+          "group-data-[stuck=true]/header:before:opacity-100 group-data-[stuck=true]/header:before:[transform:none]",
         )}
       >
         <Link href={ROUTES.home} className="shrink-0 rounded-xl" aria-label="Cafton POS home">
           {/* The wordmark gives way on the narrowest phones, so the bar never wraps. */}
-          <CaftonLogo size={32} withWordmark preload wordmarkClassName="max-[419px]:sr-only" />
+          <CaftonLogo size={32} withWordmark preload wordmarkClassName="text-xl font-medium max-[359px]:sr-only" />
         </Link>
-        <HeaderMenus anchor={pill} />
+        <HeaderMenus anchor={bar} container={ref} />
         <div className="flex items-center gap-2">
-          <ModeSwitch className="hidden xl:inline-flex" />
-          {/* Icon-only until 2xl: at xl with the largest text size, the bar needs the room. */}
+          <ModeSwitch className="hidden lg:inline-flex" />
           <CustomizeButton
             variant="ghost"
-            labelClassName="sr-only 2xl:not-sr-only"
-            className="hidden xl:inline-flex"
+            labelClassName="sr-only"
+            className="hidden size-11 rounded-full lg:inline-flex"
           />
-          <SessionCta variant="ghost" arrow={false} className="hidden rounded-full sm:inline-flex" />
-          <GetStartedCta arrow={false} className="rounded-full" />
+          <SessionCta variant="ghost" arrow={false} className="hidden h-11 rounded-full px-3.5 sm:inline-flex" />
+          <GetStartedCta
+            arrow={false}
+            className="h-11 rounded-full px-[18px] shadow-[0_8px_22px_var(--landing-glow)]"
+          />
           <MobileMenu />
         </div>
       </div>
@@ -225,56 +123,53 @@ export function LandingHeader() {
   );
 }
 
-/** The header's items in order: Product, Solutions, the plain How it works link, Resources. */
-const ORDER: (NavMenu | typeof HOW_IT_WORKS)[] = [NAV_MENUS[0], NAV_MENUS[1], HOW_IT_WORKS, NAV_MENUS[2]];
 
-/** The width of a menu's panel: the pill's, so the panel lines up under it. */
-const PANEL_WIDTH = "w-[min(1200px,calc(100vw-48px))]";
+/** The width of a menu's panel: the gathered bar's, so the panel lines up under it. */
+const PANEL_WIDTH = "w-[min(980px,calc(100vw-48px))]";
 
-/** A small heading in capitals over a menu's column or panel ("PRODUCTS"). */
-const COLUMN_TITLE = "px-3 pb-2 font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
+/** A small heading in capitals over a menu's column or panel ("PRODUCTS"), as the page's eyebrows. */
+const COLUMN_TITLE = cn(EYEBROW, "px-3 pb-2");
 
 /**
- * From xl, the header's menus (Base UI's Navigation Menu): hover or press
- * opens a trigger's panel under the pill; arrow keys move between the
+ * From lg, the header's menus (Base UI's Navigation Menu): hover or press
+ * opens a trigger's panel under the bar; arrow keys move between the
  * triggers, Tab goes into the open panel, and Escape or a press outside
  * closes it, returning focus to the trigger. A link closes the panel as it
- * goes.
+ * goes. The panel is portalled into the header, so it takes the landing
+ * page's own colors.
  */
-function HeaderMenus({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
+function HeaderMenus({
+  anchor,
+  container,
+}: {
+  anchor: RefObject<HTMLDivElement | null>;
+  container: RefObject<HTMLElement | null>;
+}) {
   const [value, setValue] = useState<string | null>(null);
   const close = () => setValue(null);
 
   return (
-    <NavigationMenu value={value} onValueChange={setValue} aria-label="Main" className="hidden xl:flex">
-      <NavigationMenuList>
-        {ORDER.map((item) =>
-          "section" in item ? (
-            <NavigationMenuItem key={item.label}>
-              <NavigationMenuLink
-                closeOnClick
-                render={<a href={`#${item.section}`} data-section-link={item.section} />}
-                className={cn(navigationMenuTriggerStyle(), "rounded-full", LINK)}
-              >
-                {item.label}
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          ) : (
-            <NavigationMenuItem key={item.label} value={item.label}>
-              <NavigationMenuTrigger
-                data-section-group={item.sections.join(" ")}
-                className="rounded-full text-muted-foreground data-[current=true]:bg-muted data-[current=true]:text-foreground"
-              >
-                {item.label}
-              </NavigationMenuTrigger>
-              <NavigationMenuContent className={cn("p-0", PANEL_WIDTH)}>
-                <MenuPanel menu={item} onDone={close} />
-              </NavigationMenuContent>
-            </NavigationMenuItem>
-          ),
-        )}
+    <NavigationMenu value={value} onValueChange={setValue} aria-label="Main" className="hidden lg:flex">
+      <NavigationMenuList className="gap-1.5">
+        {NAV_MENUS.map((menu) => (
+          <NavigationMenuItem key={menu.label} value={menu.label}>
+            <NavigationMenuTrigger className="rounded-full font-normal text-muted-foreground hover:bg-foreground/5 data-popup-open:bg-foreground/5">
+              {menu.label}
+            </NavigationMenuTrigger>
+            <NavigationMenuContent className={cn("p-0", PANEL_WIDTH)}>
+              <MenuPanel menu={menu} onDone={close} />
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        ))}
       </NavigationMenuList>
-      <NavigationMenuPositioner anchor={anchor} align="center" sideOffset={10} collisionPadding={16} />
+      <NavigationMenuPositioner
+        anchor={anchor}
+        container={container}
+        align="center"
+        sideOffset={10}
+        collisionPadding={16}
+        className="pointer-events-auto"
+      />
     </NavigationMenu>
   );
 }
@@ -284,14 +179,8 @@ function LinkBody({ link, compact }: { link: NavLink; compact?: boolean }) {
   const Icon = link.icon;
   return (
     <>
-      <span
-        aria-hidden
-        className={cn(
-          "flex shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15",
-          compact ? "size-9" : "size-10",
-        )}
-      >
-        <Icon className="size-5" />
+      <span aria-hidden className={cn(ICON_TILE, "text-landing-accent", compact && "size-9")}>
+        <Icon className="size-5" strokeWidth={1.7} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-medium text-foreground">{link.title}</span>
@@ -304,7 +193,7 @@ function LinkBody({ link, compact }: { link: NavLink; compact?: boolean }) {
 /** One open menu: two labelled columns of links, then its panel on a muted ground. */
 function MenuPanel({ menu, onDone }: { menu: NavMenu; onDone: () => void }) {
   return (
-    <div className="grid grid-cols-[1fr_1fr_minmax(0,360px)]">
+    <div className="grid grid-cols-[1fr_1fr_300px]">
       {menu.columns.map((column) => (
         <div key={column.title} className="min-w-0 px-4 pt-7 pb-6">
           <p className={COLUMN_TITLE}>{column.title}</p>
@@ -357,7 +246,7 @@ function MenuFeature({ feature, onDone }: { feature: NavFeature; onDone: () => v
           </span>
           <span className="mt-4 text-base font-semibold text-foreground">The Register in action</span>
           <span className="mt-1 text-[13px] leading-snug text-pretty text-muted-foreground">
-            A real sale on loop: tap the photos and watch the total grow.
+            Tap the photos into a sale and charge, with a key for every step.
           </span>
         </NavigationMenuLink>
       </>
@@ -372,10 +261,7 @@ function MenuFeature({ feature, onDone }: { feature: NavFeature; onDone: () => v
         <ol className="mt-4 flex flex-col gap-3 text-[13px] text-muted-foreground">
           {SETUP_STEPS.map((step, index) => (
             <li key={step} className="flex items-center gap-3">
-              <span
-                aria-hidden
-                className="flex size-6 flex-none items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-              >
+              <span aria-hidden className={cn(ICON_TILE, "size-7 rounded-lg text-xs text-landing-accent")}>
                 {index + 1}
               </span>
               {step}
@@ -411,22 +297,16 @@ function MenuFeature({ feature, onDone }: { feature: NavFeature; onDone: () => v
 }
 
 /**
- * Below xl, the header's menu: a sheet from the top, with the same groups as
- * the desktop menus as an accordion (the group being read starts open). It
- * traps focus while it's open and Escape closes it. A section link closes
+ * Below lg, the header's menu: a sheet from the top, with the same groups as
+ * the desktop menus as an accordion. It traps focus while it's open and
+ * Escape closes it. A section link closes
  * the menu first and then scrolls, so the page's scroll lock can't undo the
  * jump.
  */
 function MobileMenu() {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("");
   /** What to do once the menu has closed: go to a section, or open Customize. */
   const [then, setThen] = useState<{ section: string } | { customize: true } | null>(null);
-
-  function onOpenChange(next: boolean) {
-    if (next) setActive(document.querySelector<HTMLElement>("[data-landing-header]")?.dataset.active ?? "");
-    setOpen(next);
-  }
 
   function go(event: MouseEvent<HTMLAnchorElement>, id: string) {
     event.preventDefault();
@@ -444,13 +324,11 @@ function MobileMenu() {
     const section = document.getElementById(then.section);
     if (!section) return;
     history.replaceState(null, "", `#${then.section}`);
-    window.dispatchEvent(new CustomEvent(GO_TO_SECTION, { detail: then.section }));
     section.scrollIntoView({ behavior: prefersStill() ? "auto" : "smooth" });
     // Keyboard and screen reader users land where they asked to go.
     section.focus({ preventScroll: true });
   }
 
-  const openGroup = NAV_MENUS.find((menu) => (menu.sections as string[]).includes(active))?.label;
   const ROW = "flex items-start gap-3 rounded-2xl p-2.5 text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
   function row(link: NavLink): ReactNode {
@@ -469,15 +347,15 @@ function MobileMenu() {
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={afterClose}>
+    <Sheet open={open} onOpenChange={setOpen} onOpenChangeComplete={afterClose}>
       <Button
         variant="ghost"
         size="icon"
         aria-label="Menu"
-        onClick={() => onOpenChange(true)}
-        className="rounded-full xl:hidden"
+        onClick={() => setOpen(true)}
+        className="size-11 rounded-full lg:hidden"
       >
-        <Menu />
+        <Menu className="size-[22px]" />
       </Button>
       <SheetContent side="top" className="max-h-svh overflow-y-auto">
         <SheetHeader className="pb-2">
@@ -485,39 +363,27 @@ function MobileMenu() {
           <SheetDescription className="sr-only">The page&apos;s sections, appearance and your account.</SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="px-4">
-          <Accordion key={openGroup ?? "none"} defaultValue={openGroup ? [openGroup] : []}>
-            {ORDER.map((item) =>
-              "section" in item ? (
-                <a
-                  key={item.label}
-                  href={`#${item.section}`}
-                  aria-current={active === item.section || undefined}
-                  onClick={(event) => go(event, item.section)}
-                  className="flex p-4 text-base font-medium outline-none not-last:border-b hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=true]:bg-muted/50"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <AccordionItem key={item.label} value={item.label}>
-                  <AccordionTrigger className="text-base">{item.label}</AccordionTrigger>
-                  <AccordionContent className="px-2">
-                    {/* Side by side on a tablet, one after the other on a phone. */}
-                    <div className="grid gap-x-4 gap-y-3 pb-3 sm:grid-cols-2">
-                      {item.columns.map((column) => (
-                        <div key={column.title}>
-                          <p className={cn(COLUMN_TITLE, "px-2.5 pt-1")}>{column.title}</p>
-                          <ul className="flex flex-col">
-                            {column.links.map((link) => (
-                              <li key={link.title}>{row(link)}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ),
-            )}
+          <Accordion>
+            {NAV_MENUS.map((menu) => (
+              <AccordionItem key={menu.label} value={menu.label}>
+                <AccordionTrigger className="text-base">{menu.label}</AccordionTrigger>
+                <AccordionContent className="px-2">
+                  {/* Side by side on a tablet, one after the other on a phone. */}
+                  <div className="grid gap-x-4 gap-y-3 pb-3 sm:grid-cols-2">
+                    {menu.columns.map((column) => (
+                      <div key={column.title}>
+                        <p className={cn(COLUMN_TITLE, "px-2.5 pt-1")}>{column.title}</p>
+                        <ul className="flex flex-col">
+                          {column.links.map((link) => (
+                            <li key={link.title}>{row(link)}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
           </Accordion>
         </nav>
         <Separator className="mx-4 my-3 w-auto" />
