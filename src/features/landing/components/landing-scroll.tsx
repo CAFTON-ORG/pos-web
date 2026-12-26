@@ -76,9 +76,9 @@ function collect(root: HTMLElement): Waiting[] {
  * - The hero (`data-landing-tilt`, `-lift`, `-backdrop`): the tablet lies
  *   back and straightens up over the first 600 px, the text over it rises,
  *   and the counter photo drifts a little slower than the page.
- * - Floating parts (`data-landing-float` "a" or "b", `-turn`, `-slide`):
- *   cards drift against the scroll, the #ph globe turns, the closing CAFTON
- *   slides, each by where its box sits on the screen.
+ * - Floating parts (`data-landing-float` "a" or "b", `-turn`): cards drift
+ *   against the scroll and the #ph globe turns, each by where its box sits on
+ *   the screen. The closing CAFTON stays still.
  * - Parts below the fold (`data-reveal`, see `KINDS`) come in once as they
  *   reach the screen, one after another when several arrive together.
  *
@@ -146,9 +146,6 @@ export function LandingScroll() {
       root.querySelectorAll<HTMLElement>("[data-landing-turn]").forEach((el) => {
         el.style.rotate = `${(at(el) * -26).toFixed(2)}deg`;
       });
-      root.querySelectorAll<HTMLElement>("[data-landing-slide]").forEach((el) => {
-        el.style.transform = `translateX(${(at(el) * -7).toFixed(3)}%)`;
-      });
       reveal();
     };
 
@@ -159,7 +156,7 @@ export function LandingScroll() {
       waiting = [];
       root
         .querySelectorAll<HTMLElement>(
-          "[data-landing-tilt],[data-landing-lift],[data-landing-backdrop],[data-landing-float],[data-landing-turn],[data-landing-slide]",
+          "[data-landing-tilt],[data-landing-lift],[data-landing-backdrop],[data-landing-float],[data-landing-turn]",
         )
         .forEach((el) => {
           el.style.transform = el.style.translate = el.style.rotate = "";
