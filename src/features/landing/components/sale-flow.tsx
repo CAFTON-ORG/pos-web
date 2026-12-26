@@ -5,7 +5,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DEVICE_SHOTS, SCREENSHOTS } from "../lib/screenshots";
 import { prefersStill } from "../lib/motion-preview";
-import { COLUMN, EYEBROW, HALO, LEAD, SCROLL_MARGIN, SECTION_Y, SectionTitle, Shot } from "./landing-frame";
+import {
+  COLUMN,
+  EYEBROW,
+  HALO,
+  HEADER_HEIGHT,
+  LEAD,
+  SCROLL_MARGIN,
+  SECTION_Y,
+  SectionTitle,
+  Shot,
+} from "./landing-frame";
 import { RegisterDemo } from "./register-demo";
 
 /** How far the page scrolls through the four steps while the section is held in place, in px. */
@@ -101,7 +111,9 @@ function useStepScroll(section: React.RefObject<HTMLElement | null>, stage: Reac
       const vh = window.innerHeight;
       const ok = vh <= 1500 && el.clientWidth >= 1000 && !prefersStill();
       const height = held.offsetHeight;
-      const top = vh > height ? Math.round((vh - height) / 2) : vh - height - 16;
+      // Centred in the screen below the sticky header, or as far up as it has to go to fit.
+      const room = vh - HEADER_HEIGHT;
+      const top = room > height ? HEADER_HEIGHT + Math.round((room - height) / 2) : vh - height - 16;
       const next = ok ? { height, top } : null;
       const current = pinRef.current;
       if (next?.height === current?.height && next?.top === current?.top) return;

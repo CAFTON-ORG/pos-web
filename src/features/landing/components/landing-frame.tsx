@@ -25,8 +25,11 @@ export const SECTION_Y = "py-[44px] lg:py-[46px]";
 /** Kept for the pages that share the header and footer (legal, contact): the side padding around the column. */
 export const GUTTER = "px-[16px] sm:px-[24px]";
 
-/** Sections jumped to stop this far below the top of the screen. */
-export const SCROLL_MARGIN = "scroll-mt-[24px]";
+/** How far the sticky header reaches down the screen once the page has scrolled, in px (its bar and the gap above it). */
+export const HEADER_HEIGHT = 72;
+
+/** Sections jumped to stop clear of the sticky header. */
+export const SCROLL_MARGIN = "scroll-mt-[88px]";
 
 /** The two-part rows (text beside a picture): one column on a phone, then 5 : 6 side by side, wider apart from lg. */
 export const SPLIT =
