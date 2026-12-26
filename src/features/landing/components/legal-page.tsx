@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
-import { COLUMN, GUTTER, SURFACE } from "./landing-frame";
+import { GUTTER } from "./landing-frame";
 import { LandingFooter } from "./landing-footer";
 import { GetStartedCta } from "./session-cta";
 
@@ -32,7 +32,7 @@ export function LegalPage({
         <div
           className={cn(
             "flex h-[60px] w-full items-center justify-between gap-3 rounded-full border border-border/60 bg-background/75 py-2 pr-2 pl-4 shadow-xl shadow-shade/10 backdrop-blur-md sm:pl-5",
-            COLUMN,
+            "max-w-[1200px]",
           )}
         >
           <Link href={ROUTES.home} className="shrink-0 rounded-xl" aria-label="Cafton POS home">
@@ -48,9 +48,11 @@ export function LegalPage({
         </div>
       </header>
 
-      <main className={cn("flex flex-1 justify-center pt-[56px]", GUTTER)}>
+      <main className={cn("flex flex-1 justify-center pt-[56px] pb-[64px]", GUTTER)}>
         <article
-          className={cn("flex w-full max-w-[860px] flex-col gap-12 rounded-[32px] p-6 sm:p-12", SURFACE)}
+          className={cn(
+            "flex w-full max-w-[860px] flex-col gap-12 rounded-[32px] border border-border/60 bg-card/80 p-6 shadow-xl shadow-shade/5 backdrop-blur-sm max-md:backdrop-blur-none sm:p-12",
+          )}
           aria-labelledby="legal-title"
         >
           <div className="flex flex-col gap-4">

@@ -1,5 +1,16 @@
-import { Eyebrow, LandingSection, SectionTitle } from "./landing-frame";
-import { Reveal, RevealGroup, RevealItem } from "./reveal";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { cn } from "@/lib/utils";
+import {
+  COLUMN,
+  EYEBROW,
+  LEAD,
+  PANEL,
+  SCROLL_MARGIN,
+  SECTION_Y,
+  SPLIT,
+  SPLIT_TEXT,
+  SectionTitle,
+} from "./landing-frame";
 
 /**
  * The questions an owner asks before trying a POS (#158), answered only with
@@ -31,30 +42,41 @@ const FAQS: { q: string; a: string }[] = [
   },
 ];
 
-/** FAQ (#158), just before the final call to action: every answer open, one card each. */
+/**
+ * FAQ (#158), just before the final call to action: the questions as cards
+ * that open one at a time, the first open.
+ */
 export function FaqSection() {
   return (
-    <LandingSection id="faq" aria-labelledby="faq-title" innerClassName="flex flex-wrap gap-10">
-      <Reveal className="min-w-0 flex-[1_1_300px]">
-        <Eyebrow className="mb-4">FAQ</Eyebrow>
-        <SectionTitle id="faq-title" className="mb-3.5">
-          Questions before you start.
-        </SectionTitle>
-        <p className="text-[17px] leading-relaxed text-pretty text-muted-foreground">
-          Something else on your mind? Get started and try the Register at your own counter.
-        </p>
-      </Reveal>
-      <RevealGroup as="dl" className="flex min-w-0 flex-[1.6_1_480px] flex-col gap-3">
-        {FAQS.map(({ q, a }) => (
-          <RevealItem
-            key={q}
-            className="rounded-[20px] border border-border/60 bg-card/80 px-6 py-[22px] backdrop-blur-sm max-md:backdrop-blur-none"
-          >
-            <dt className="mb-2 text-[17px] font-semibold">{q}</dt>
-            <dd className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{a}</dd>
-          </RevealItem>
-        ))}
-      </RevealGroup>
-    </LandingSection>
+    <section
+      id="faq"
+      tabIndex={-1}
+      aria-labelledby="faq-title"
+      className={cn(SECTION_Y, SCROLL_MARGIN, "pt-[64px] outline-none lg:pt-[104px]")}
+    >
+      <div className={cn(COLUMN, SPLIT, "items-start")}>
+        <div className={cn(SPLIT_TEXT, "landing-from-start")}>
+          <p className={EYEBROW}>FAQ</p>
+          <SectionTitle id="faq-title">Questions before you start.</SectionTitle>
+          <p className={cn(LEAD, "max-w-[400px]")}>
+            Something else on your mind? Get started and try the Register at your own counter.
+          </p>
+        </div>
+        <Accordion multiple defaultValue={[FAQS[0].q]} className="grid gap-3 overflow-visible rounded-none border-0">
+          {FAQS.map(({ q, a }) => (
+            <AccordionItem
+              key={q}
+              value={q}
+              className={cn(PANEL, "landing-from-end overflow-hidden data-open:bg-transparent")}
+            >
+              <AccordionTrigger className="min-h-[68px] items-center px-6 text-base font-medium hover:no-underline">
+                {q}
+              </AccordionTrigger>
+              <AccordionContent className="px-2 pb-6 text-base text-muted-foreground">{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+    </section>
   );
 }

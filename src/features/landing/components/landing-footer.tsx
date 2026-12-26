@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Separator } from "@/components/ui/separator";
 import { CaftonLogo } from "@/components/shared/cafton-logo";
 import { CookieSettingsLink } from "@/components/shared/cookie-consent";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
-import { COLUMN, GUTTER } from "./landing-frame";
+import { COLUMN, PILL, PILL_QUIET } from "./landing-frame";
 import { GetStartedCta, SessionCta, SessionLink } from "./session-cta";
 
-const LINK = "rounded-sm text-[15px] text-muted-foreground transition-colors hover:text-foreground";
+const LINK = "inline-block rounded-sm py-[7px] text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 /**
  * Only places a visitor can actually go: sections of the home page (as
@@ -38,68 +37,59 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 
 /**
  * The landing page's footer (#137, #152): the brand and the two ways on, the
- * page's sections, the account links, the copyright line. It's always dark:
- * the `dark` class gives it the app's own dark-mode tokens, whatever the
- * page's mode.
+ * page's sections, the account links, the copyright line. It sits on the
+ * page's own ground, in the page's mode.
  */
 export function LandingFooter() {
   return (
-    <footer
-      className={cn("dark mt-[64px] flex justify-center bg-background pt-[56px] pb-[32px] text-foreground", GUTTER)}
-    >
-      <div className={cn("flex w-full flex-col gap-14", COLUMN)}>
-        {/* Tighter across on phones, so two link columns sit side by side even at 320 px. */}
-        <div className="flex flex-wrap gap-x-6 gap-y-10 sm:gap-12">
-          <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-[18px]">
-            <CaftonLogo size={34} withWordmark wordmarkClassName="text-xl" />
-            <p className="max-w-[360px] text-[15px] leading-relaxed text-muted-foreground">
-              Checkout, stock and the day&apos;s numbers in one place, for cafés and small shops in the Philippines.
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-2.5">
-              <GetStartedCta size="lg" arrow={false} className="rounded-full px-5" />
-              <SessionCta size="lg" variant="outline" arrow={false} className="rounded-full px-5" />
-            </div>
+    <footer className={cn(COLUMN, "pt-14 pb-8")}>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-12 lg:grid-cols-[2.2fr_1fr_1fr_1fr]">
+        <div className="col-span-full flex flex-col items-start gap-[18px] lg:col-span-1">
+          <CaftonLogo size={34} withWordmark wordmarkClassName="text-[22px] font-medium" />
+          <p className="max-w-[340px] text-[15px] text-muted-foreground">
+            Checkout, stock and the day&apos;s numbers in one place, for cafés and small shops in the Philippines.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            <GetStartedCta arrow={false} className={PILL} />
+            <SessionCta variant="outline" arrow={false} className={PILL_QUIET} />
           </div>
-          {COLUMNS.map((column) => (
-            <nav key={column.title} aria-label={column.title} className="min-w-0 flex-[1_1_130px]">
-              <h2 className="mb-4 text-[13px] font-semibold tracking-[0.08em] uppercase">{column.title}</h2>
-              <ul className="flex flex-col gap-3">
-                {column.links.map((link) => (
-                  <li key={link.label}>
-                    <a href={link.href} className={LINK}>
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-                {column.title === "Resources" && (
-                  <li>
-                    <CookieSettingsLink className={LINK} />
-                  </li>
-                )}
-              </ul>
-            </nav>
-          ))}
-          <nav aria-label="Account" className="min-w-0 flex-[1_1_130px]">
-            <h2 className="mb-4 text-[13px] font-semibold tracking-[0.08em] uppercase">Account</h2>
-            <ul className="flex flex-col gap-3">
-              <li>
-                <Link href={ROUTES.signUp} className={LINK}>
-                  Create account
-                </Link>
-              </li>
-              <li>
-                <SessionLink className={LINK} />
-              </li>
+        </div>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="pb-2 text-[15px] font-medium">{column.title}</h2>
+            <ul>
+              {column.links.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href} className={LINK}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+              {column.title === "Resources" && (
+                <li>
+                  <CookieSettingsLink className={LINK} />
+                </li>
+              )}
             </ul>
           </nav>
-        </div>
-        <div className="flex flex-col gap-7">
-          <Separator />
-          <div className="flex flex-wrap justify-between gap-4 text-sm text-muted-foreground">
-            <span>© {new Date().getFullYear()} Cafton · Point of sale</span>
-            <span>Made for counters in the Philippines</span>
-          </div>
-        </div>
+        ))}
+        <nav aria-label="Account">
+          <h2 className="pb-2 text-[15px] font-medium">Account</h2>
+          <ul>
+            <li>
+              <Link href={ROUTES.signUp} className={LINK}>
+                Create account
+              </Link>
+            </li>
+            <li>
+              <SessionLink className={LINK} />
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div className="mt-11 flex flex-wrap justify-between gap-4 border-t border-foreground/9 pt-6 text-sm text-muted-foreground">
+        <span>© {new Date().getFullYear()} Cafton · Point of sale</span>
+        <span>Made for counters in the Philippines</span>
       </div>
     </footer>
   );

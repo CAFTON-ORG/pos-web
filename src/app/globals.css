@@ -47,6 +47,25 @@
   --color-field-border: var(--field-border);
   --color-device: var(--device);
   --color-device-stand: var(--device-stand);
+  --color-landing-accent: var(--landing-accent);
+  --color-landing-lede: var(--landing-lede);
+  --color-landing-panel: var(--landing-panel);
+  --color-landing-tile: var(--landing-tile);
+  --color-landing-float: var(--landing-float);
+  --color-landing-float-shade: var(--landing-float-shade);
+  --color-landing-glow: var(--landing-glow);
+  --color-landing-halo: var(--landing-halo);
+  --color-landing-haze: var(--landing-haze);
+  --color-landing-ghost: var(--landing-ghost);
+  --color-landing-bezel: var(--landing-bezel);
+  --color-landing-device-edge: var(--landing-device-edge);
+  --color-landing-bezel-edge: var(--landing-bezel-edge);
+  --color-landing-app: var(--landing-app);
+  --color-landing-app-side: var(--landing-app-side);
+  --color-landing-band-from: var(--landing-band-from);
+  --color-landing-band-via: var(--landing-band-via);
+  --color-landing-band-to: var(--landing-band-to);
+  --color-landing-band-foreground: var(--landing-band-foreground);
   --color-shade: var(--shade);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -892,6 +911,324 @@
     html,
     [data-app-scroll] {
       scrollbar-width: none;
+    }
+  }
+}
+
+/* The landing page's look (the "shop by day" and "shop at night" redesign).
+   Its own tokens, for the parts the app has no token for: the accent line of
+   the steps and charts, the floating cards, the soft glows behind pictures,
+   the tablet's bezel and the screen inside it, and the band of #ph.
+
+   By default they're made from the app's tokens, so the page follows
+   whatever is picked in Customize. While the device's appearance is the
+   default (base color Neutral, theme Default), the page wears its own
+   palette instead: green on a pale sage ground by day (light mode), blue on
+   near-black at night (dark mode). It restates the app's tokens for the
+   page only, so the shadcn parts on it (buttons, fields, the FAQ) match. */
+[data-landing] {
+  --landing-accent: var(--primary);
+  --landing-lede: color-mix(in oklch, var(--foreground) 80%, var(--muted-foreground));
+  --landing-panel: var(--card);
+  --landing-tile: var(--muted);
+  --landing-float: color-mix(in oklch, var(--card) 96%, transparent);
+  --landing-float-shade: color-mix(in oklch, var(--shade) 18%, transparent);
+  --landing-glow: color-mix(in oklch, var(--primary) 25%, transparent);
+  --landing-halo: color-mix(in oklch, var(--primary) 30%, transparent);
+  --landing-haze: color-mix(in oklch, var(--primary) 22%, transparent);
+  --landing-ghost: color-mix(in oklch, var(--foreground) 6%, transparent);
+  --landing-bezel: var(--device);
+  --landing-device-edge: color-mix(in oklch, var(--device) 80%, white);
+  --landing-bezel-edge: color-mix(in oklch, var(--device) 80%, white);
+  --landing-app: var(--background);
+  --landing-app-side: var(--muted);
+  --landing-band-from: color-mix(in oklch, var(--primary) 80%, black);
+  --landing-band-via: var(--primary);
+  --landing-band-to: color-mix(in oklch, var(--primary) 75%, white);
+  --landing-band-foreground: var(--primary-foreground);
+}
+:root[data-base="neutral"][data-accent="default"] [data-landing] {
+  --background: #eef3f1;
+  --foreground: #10211a;
+  --card: #ffffff;
+  --card-foreground: #10211a;
+  --popover: #ffffff;
+  --popover-foreground: #10211a;
+  --primary: #1f4a2c;
+  --primary-foreground: #ffffff;
+  --secondary: #e6eeea;
+  --secondary-foreground: #10211a;
+  --muted: #e9efec;
+  --muted-foreground: #4b5d55;
+  --accent: #e4ece8;
+  --accent-foreground: #10211a;
+  --destructive: #b42318;
+  --success: #2f7a47;
+  --warning: #8a5300;
+  --border: rgb(16 33 26 / 9%);
+  --input: rgb(16 33 26 / 16%);
+  --ring: #3f7d52;
+  --field: #f6f9f8;
+  --field-border: rgb(16 33 26 / 16%);
+  --shade: #102d1e;
+  --device: #101a15;
+  --landing-device-edge: #33413a;
+  --landing-accent: #2f7a47;
+  --landing-lede: #33463d;
+  --landing-panel: #f9fbfa;
+  --landing-tile: #edf2ef;
+  --landing-float: rgb(255 255 255 / 96%);
+  --landing-float-shade: rgb(16 45 30 / 18%);
+  --landing-glow: rgb(31 74 44 / 22%);
+  --landing-halo: rgb(110 170 130 / 45%);
+  --landing-haze: rgb(150 190 165 / 60%);
+  --landing-ghost: #e0e9e4;
+  --landing-bezel: #161d19;
+  --landing-bezel-edge: #2c3631;
+  --landing-app: #fafcfb;
+  --landing-app-side: #f4f8f6;
+  --landing-band-from: #16341f;
+  --landing-band-via: #1f4a2c;
+  --landing-band-to: #3b774d;
+  --landing-band-foreground: #ffffff;
+}
+.dark[data-base="neutral"][data-accent="default"] [data-landing] {
+  --background: #050709;
+  --foreground: #f3f6f9;
+  --card: #171c20;
+  --card-foreground: #f3f6f9;
+  --popover: #171c20;
+  --popover-foreground: #f3f6f9;
+  --primary: #1a70e6;
+  --primary-foreground: #ffffff;
+  --secondary: #20272c;
+  --secondary-foreground: #f3f6f9;
+  --muted: #1b2126;
+  --muted-foreground: #a3aeb9;
+  --accent: #0f1417;
+  --accent-foreground: #f3f6f9;
+  --destructive: #ff8a80;
+  --success: #6fb0ff;
+  --warning: #f2b85b;
+  --border: rgb(255 255 255 / 9%);
+  --input: rgb(255 255 255 / 16%);
+  --ring: #4d97f7;
+  --field: #0a0e11;
+  --field-border: rgb(255 255 255 / 16%);
+  --shade: #000000;
+  --device: #0a0d11;
+  --landing-device-edge: #4a5563;
+  --landing-accent: #4d97f7;
+  --landing-lede: #a9b6c2;
+  --landing-panel: #0e1215;
+  --landing-tile: #1b2227;
+  --landing-float: rgb(29 36 41 / 94%);
+  --landing-float-shade: rgb(0 0 0 / 60%);
+  --landing-glow: rgb(26 112 230 / 45%);
+  --landing-halo: rgb(26 112 230 / 40%);
+  --landing-haze: rgb(18 78 92 / 60%);
+  --landing-ghost: #0e1418;
+  --landing-bezel: #171c21;
+  --landing-bezel-edge: #3b4450;
+  --landing-app: #0d1114;
+  --landing-app-side: #11161a;
+  --landing-band-from: #1259c4;
+  --landing-band-via: #1767d8;
+  --landing-band-to: #2f94fb;
+  --landing-band-foreground: #ffffff;
+}
+/* Its type, while the fonts are the default (DM Sans): Space Grotesk headings on Inter. */
+:root[data-font-heading="dm-sans"] [data-landing] {
+  --app-font-heading: var(--font-space-grotesk);
+}
+:root[data-font-body="dm-sans"] [data-landing] {
+  --app-font-body: var(--font-inter);
+}
+
+/* The landing page's motion (the redesign). All CSS, most of it driven by
+   the scroll itself (animation-timeline), so nothing runs on the main thread
+   and a browser without scroll timelines just shows the page still. None of
+   it runs with reduced motion, from the device or the page's preview.
+   - landing-enter: the hero's lines rise in once, one after another (--landing-delay).
+   - landing-rise, -from-start, -from-end, -zoom: a part comes in as it enters the
+     screen; landing-later-1..3 start it a little later.
+   - landing-tilt, landing-lift: the hero's tablet lies back and straightens up
+     over the first 560 px of scroll, as the text above it rises.
+   - landing-drift-a, -b: floating cards drift against the scroll.
+   - landing-spin, landing-slide: the #ph glyph turns, the closing CAFTON slides.
+   - landing-sway, landing-orbit: the device ring swings into view and turns. */
+@keyframes landing-up {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+@keyframes landing-left {
+  from {
+    opacity: 0;
+    transform: translateX(-72px);
+  }
+}
+@keyframes landing-right {
+  from {
+    opacity: 0;
+    transform: translateX(72px);
+  }
+}
+@keyframes landing-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@keyframes landing-tilt {
+  from {
+    transform: perspective(1000px) rotateX(20deg) scale(1.05);
+  }
+}
+@keyframes landing-tilt-small {
+  from {
+    transform: perspective(1000px) rotateX(20deg) scale(0.86);
+  }
+}
+@keyframes landing-lift {
+  from {
+    transform: translateY(44px);
+  }
+}
+@keyframes landing-drift-a {
+  from {
+    translate: 0 26px;
+  }
+  to {
+    translate: 0 -14px;
+  }
+}
+@keyframes landing-drift-b {
+  from {
+    translate: 0 -20px;
+  }
+  to {
+    translate: 0 20px;
+  }
+}
+@keyframes landing-spin {
+  from {
+    rotate: -24deg;
+  }
+  to {
+    rotate: 24deg;
+  }
+}
+@keyframes landing-slide {
+  from {
+    transform: translateX(-7%);
+  }
+  to {
+    transform: translateX(7%);
+  }
+}
+@keyframes landing-sway {
+  from {
+    transform: rotateY(16deg);
+  }
+  to {
+    transform: rotateY(-16deg);
+  }
+}
+@keyframes landing-orbit {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes landing-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) [data-landing] .landing-enter {
+    animation: landing-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--landing-delay, 0s) backwards;
+  }
+  :root:not([data-motion="reduced"]) [data-landing] .landing-orbit {
+    animation: landing-orbit 46s linear infinite;
+  }
+  :root:not([data-motion="reduced"]) [data-landing] .landing-orbit-pause:hover .landing-orbit {
+    animation-play-state: paused;
+  }
+  @supports (animation-timeline: view()) {
+    :root:not([data-motion="reduced"]) [data-landing] :is(.landing-rise, .landing-from-start, .landing-from-end, .landing-zoom) {
+      animation: landing-up ease-out both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 100%;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-zoom {
+      animation-name: landing-zoom;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-later-1 {
+      animation-range: entry 15% entry 115%;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-later-2 {
+      animation-range: entry 25% entry 130%;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-later-3 {
+      animation-range: entry 35% entry 145%;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-tilt {
+      animation: landing-tilt-small linear both;
+      animation-timeline: scroll();
+      animation-range: 0 560px;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-lift {
+      animation: landing-lift linear both;
+      animation-timeline: scroll();
+      animation-range: 0 560px;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] :is(.landing-drift-a, .landing-drift-b, .landing-spin, .landing-slide) {
+      animation: landing-drift-a linear both;
+      animation-timeline: view();
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-drift-b {
+      animation-name: landing-drift-b;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-spin {
+      animation-name: landing-spin;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-slide {
+      animation-name: landing-slide;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-sway {
+      animation: landing-sway linear both;
+      animation-timeline: view();
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-chart {
+      view-timeline: --landing-chart block;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] :is(.landing-draw, .landing-dot) {
+      animation: landing-draw linear both;
+      animation-timeline: --landing-chart;
+      animation-range: entry 45% entry 120%;
+    }
+    :root:not([data-motion="reduced"]) [data-landing] .landing-dot {
+      animation-name: landing-fade;
+      animation-range: entry 100% entry 125%;
+    }
+    /* From a tablet up, side-by-side parts come in from their own side. */
+    @media (width >= 40rem) {
+      :root:not([data-motion="reduced"]) [data-landing] .landing-from-start {
+        animation-name: landing-left;
+      }
+      :root:not([data-motion="reduced"]) [data-landing] .landing-from-end {
+        animation-name: landing-right;
+      }
+      :root:not([data-motion="reduced"]) [data-landing] .landing-tilt {
+        animation-name: landing-tilt;
+      }
     }
   }
 }
