@@ -208,7 +208,7 @@ function AnyScreen() {
                   {RING.map((device) => (
                     <div
                       key={device.angle}
-                      className="absolute border-2 border-landing-device-edge bg-device shadow-[0_36px_54px_var(--landing-float-shade)] backface-hidden"
+                      className="absolute border-2 border-landing-device-edge bg-device shadow-[0_36px_54px_var(--landing-float-shade)] backface-hidden [-webkit-backface-visibility:hidden]"
                       style={{
                         left: -device.width / 2,
                         top: -device.height / 2,
@@ -225,7 +225,10 @@ function AnyScreen() {
                         width={device.shot.width}
                         height={device.shot.height}
                         sizes={`${device.width - 2 * device.pad}px`}
-                        loading="lazy"
+                        // Not lazy: the ring's screens sit far back in 3D space, so the browser's
+                        // "is it near the screen yet" check never fires for most of them (phones
+                        // above all), and those pictures stay blank. They're small (sized to the device).
+                        loading="eager"
                         className="block size-full object-cover object-top"
                         style={{ borderRadius: device.inner }}
                       />
