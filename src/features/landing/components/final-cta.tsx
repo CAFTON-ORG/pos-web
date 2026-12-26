@@ -14,7 +14,7 @@ const STEPS = [
 ];
 
 /**
- * The next step (#152): a big faint CAFTON sliding behind the heading, then
+ * The next step (#152): a big faint CAFTON standing still behind the heading, then
  * one card with what happens after signing up beside the start of the
  * sign-up form. It's a plain GET form to `/sign-up`: the email is filled in
  * there, and the business name waits for "Set up your business" (see
@@ -29,7 +29,6 @@ export function FinalCta() {
     >
       <p
         aria-hidden
-        data-landing-slide
         className="pointer-events-none absolute inset-x-0 top-10 text-center font-heading text-[23cqw] leading-none font-semibold tracking-[-0.03em] text-landing-ghost select-none"
       >
         CAFTON

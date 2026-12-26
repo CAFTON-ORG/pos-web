@@ -193,7 +193,7 @@ function AnyScreen() {
       <div
         role="img"
         aria-label="The Register, the current sale, the stock list and the dashboard on tablets and phones"
-        className="landing-orbit-pause relative mt-[22px] h-[350px] perspective-[1200px] sm:h-[470px]"
+        className="relative mt-[22px] h-[350px] perspective-[1200px] sm:h-[470px]"
       >
         <div aria-hidden className={cn(HALO, "absolute inset-x-[8%] top-0 -bottom-[4%]")} />
         <div className="absolute top-1/2 left-1/2 size-0 scale-70 transform-3d [transform:translateY(60px)_translateZ(550px)_rotateX(-4deg)] sm:scale-100">

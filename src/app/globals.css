@@ -1063,7 +1063,7 @@
    CSS holds the rest:
    - landing-enter: the hero's lines rise in once on load, one after another
      (--landing-delay).
-   - landing-orbit: the device ring turns slowly (and stops under the pointer).
+   - landing-orbit: the device ring turns slowly, without stopping.
    None of it runs with reduced motion, from the device or the page's preview. */
 @keyframes landing-up {
   from {
@@ -1082,9 +1082,6 @@
   }
   :root:not([data-motion="reduced"]) [data-landing] .landing-orbit {
     animation: landing-orbit 46s linear infinite;
-  }
-  :root:not([data-motion="reduced"]) [data-landing] .landing-orbit-pause:hover .landing-orbit {
-    animation-play-state: paused;
   }
 }
 
