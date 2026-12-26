@@ -44,6 +44,7 @@ export function RegisterDemo({
   preload,
   only,
   controlsInside,
+  bare,
 }: {
   className?: string;
   sizes: string;
@@ -52,6 +53,8 @@ export function RegisterDemo({
   only?: Device;
   /** The tag and the pause button inside the screen's corners, for a frame that clips what's outside it. */
   controlsInside?: boolean;
+  /** Just the loop: no "Live demo" tag and no pause button (the hero). */
+  bare?: boolean;
 }) {
   const still = useReducedMotionConfig() ?? false;
   const screen = useSyncExternalStore(subscribe, currentDevice, () => null);
@@ -109,6 +112,24 @@ export function RegisterDemo({
   }
 
   const demo = REGISTER_DEMO[device];
+  if (bare) {
+    return (
+      <video
+        key={device}
+        ref={videoRef}
+        src={demo.src}
+        poster={demo.poster}
+        width={demo.width}
+        height={demo.height}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-label={REGISTER_DEMO.alt}
+        className={cn("block", className)}
+      />
+    );
+  }
   return (
     <div className="relative">
       <video

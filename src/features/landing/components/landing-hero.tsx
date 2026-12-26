@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { COLUMN, EYEBROW, PILL, PILL_QUIET } from "./landing-frame";
-import { RegisterMock } from "./register-mock";
+import { RegisterDemo } from "./register-demo";
 import { GetStartedCta } from "./session-cta";
 
 /**
@@ -11,7 +11,9 @@ import { GetStartedCta } from "./session-cta";
  * promise in one line, the two ways on, and the Register on a tablet that
  * lies back and straightens up as the page scrolls. The counter is a picture
  * by day in light mode (the "shop by day" look) and by night in dark mode
- * ("shop at night"); the tablet's Register works (see `RegisterMock`).
+ * ("shop at night"). The screen plays the Register demo on a loop, recorded
+ * at the visitor's kind of screen (a phone, a tablet or a desktop); with
+ * reduced motion it's the still screenshot (see `RegisterDemo`).
  *
  * The lines rise in one after another on load (`landing-enter`); as the page
  * scrolls, the tablet straightens up, the text rises and the photo drifts
@@ -69,13 +71,18 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* The Register on a tablet: a dark bezel around the working Register. */}
-        <div className="landing-enter relative mx-auto mt-16 max-w-[980px] [--landing-delay:0.36s] [animation-duration:1.4s]!">
+        {/* The Register demo in a dark bezel, shaped like the visitor's own screen. */}
+        <div className="landing-enter relative mx-auto mt-16 max-w-[980px] max-sm:max-w-[290px] sm:max-lg:max-w-[540px] [--landing-delay:0.36s] [animation-duration:1.4s]!">
           <div
             data-landing-tilt
             className="relative rounded-[24px] border-4 border-landing-bezel-edge bg-landing-bezel p-2 shadow-[0_9px_20px_rgb(0_0_0/29%),0_37px_37px_rgb(0_0_0/24%),0_84px_50px_rgb(0_0_0/14%)] will-change-transform sm:rounded-[30px] sm:p-4"
           >
-            <RegisterMock />
+            <RegisterDemo
+              bare
+              preload
+              sizes="(min-width: 64rem) 940px, (min-width: 40rem) 500px, 270px"
+              className="h-auto w-full rounded-[14px] max-sm:rounded-[30px] sm:max-lg:rounded-[18px]"
+            />
           </div>
         </div>
       </div>
