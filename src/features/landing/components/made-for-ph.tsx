@@ -45,16 +45,19 @@ export function MadeForPh() {
         width={860}
         height={860}
         unoptimized
-        className="landing-spin pointer-events-none absolute -top-[640px] -right-[590px] size-[860px] max-w-none opacity-60 sm:-right-[430px] lg:top-auto lg:-right-[360px] lg:-bottom-[330px]"
+        data-landing-turn
+        className="pointer-events-none absolute -top-[640px] -right-[590px] size-[860px] max-w-none opacity-60 sm:-right-[430px] lg:top-auto lg:-right-[360px] lg:-bottom-[330px]"
       />
       <div className={cn(COLUMN, "relative py-[72px]")}>
-        <p className={cn(EYEBROW, "landing-from-start text-landing-band-foreground")}>Made for the Philippines</p>
-        <SectionTitle id="ph-title" className="landing-from-start mt-3.5 max-w-[520px]">
-          The local details are already there.
-        </SectionTitle>
+        <div data-reveal="text">
+          <p className={cn(EYEBROW, "text-landing-band-foreground")}>Made for the Philippines</p>
+          <SectionTitle id="ph-title" className="mt-3.5 max-w-[520px]">
+            The local details are already there.
+          </SectionTitle>
+        </div>
         <ul className="mt-11 grid max-w-[800px] grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-x-9 sm:gap-y-11">
-          {DETAILS.map((detail, index) => (
-            <li key={detail.title} className={cn("landing-rise", index % 3 && `landing-later-${index % 3}`)}>
+          {DETAILS.map((detail) => (
+            <li key={detail.title} data-reveal="block">
               <p aria-hidden className="font-heading text-[38px] leading-[1.2] font-medium">
                 {detail.mark}
               </p>

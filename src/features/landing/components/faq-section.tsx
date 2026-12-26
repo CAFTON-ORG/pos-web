@@ -55,7 +55,7 @@ export function FaqSection() {
       className={cn(SECTION_Y, SCROLL_MARGIN, "pt-[64px] outline-none lg:pt-[104px]")}
     >
       <div className={cn(COLUMN, SPLIT, "items-start")}>
-        <div className={cn(SPLIT_TEXT, "landing-from-start")}>
+        <div data-reveal="text" className={SPLIT_TEXT}>
           <p className={EYEBROW}>FAQ</p>
           <SectionTitle id="faq-title">Questions before you start.</SectionTitle>
           <p className={cn(LEAD, "max-w-[400px]")}>
@@ -67,7 +67,8 @@ export function FaqSection() {
             <AccordionItem
               key={q}
               value={q}
-              className={cn(PANEL, "landing-from-end overflow-hidden data-open:bg-transparent")}
+              data-reveal="block"
+              className={cn(PANEL, "overflow-hidden data-open:bg-transparent")}
             >
               <AccordionTrigger className="min-h-[68px] items-center px-6 text-base font-medium hover:no-underline">
                 {q}

@@ -5,6 +5,7 @@ import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
 import { LandingMotion } from "./landing-motion";
+import { LandingScroll } from "./landing-scroll";
 import { LandingSplash } from "./landing-splash";
 import { MadeForPh } from "./made-for-ph";
 import { ProductBento } from "./product-bento";
@@ -27,7 +28,9 @@ import { SaleFlow } from "./sale-flow";
  * On a page load, the app's splash screen covers it until it has loaded
  * (`LandingSplash`).
  *
- * `data-landing` scopes the page's look and motion, and turns on smooth
+ * `LandingScroll` moves the page with the scroll (the hero, the floating
+ * cards, the parts that come in once). `data-landing` scopes the page's look
+ * and motion, and turns on smooth
  * scrolling to sections (globals.css), unless motion is reduced.
  */
 export function LandingPage() {
@@ -52,6 +55,7 @@ export function LandingPage() {
         </main>
         <LandingFooter />
       </div>
+      <LandingScroll />
       <CustomizePanel />
       <LandingSplash />
     </LandingMotion>

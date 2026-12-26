@@ -64,14 +64,17 @@ export function ProductBento() {
         )}
       >
         <div className="flex flex-col items-center justify-between gap-10 text-center sm:items-start sm:text-left">
-          <div className="landing-from-start flex flex-col items-center gap-5 sm:items-start">
+          <div data-reveal="text" className="flex flex-col items-center gap-5 sm:items-start">
             <SectionTitle id="parts-title">One system, every part of the counter.</SectionTitle>
             <p className={cn(LEAD, "max-w-[420px]")}>
               The same clean screens from the till to the stockroom, so your staff learn it once.
             </p>
           </div>
           {/* A real report's numbers, as the app shows them. Hidden on a phone, where the list says enough. */}
-          <div className={cn(PANEL, "landing-zoom w-full max-w-[430px] p-[22px] text-left text-[13px] max-sm:hidden")}>
+          <div
+            data-reveal="panel"
+            className={cn(PANEL, "w-full max-w-[430px] p-[22px] text-left text-[13px] max-sm:hidden")}
+          >
             <p className="text-[15px] font-medium">Sales summary</p>
             <p className="text-muted-foreground">5 sales · ₱2,565.00 net · ₱513.00 average sale</p>
             <dl className="mt-4 grid grid-cols-1 gap-1.5 lg:grid-cols-3 lg:gap-2.5">
@@ -92,7 +95,8 @@ export function ProductBento() {
           {PARTS.map((part) => (
             <li
               key={part.number}
-              className={cn(PANEL, "landing-from-end flex gap-[18px] bg-linear-to-r px-[22px] py-5 text-left")}
+              data-reveal="panel"
+              className={cn(PANEL, "flex gap-[18px] bg-linear-to-r px-[22px] py-5 text-left")}
             >
               <span className={ICON_TILE}>
                 <part.icon aria-hidden className="size-5" strokeWidth={1.7} />

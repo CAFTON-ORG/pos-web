@@ -29,25 +29,23 @@ export function FinalCta() {
     >
       <p
         aria-hidden
-        className="landing-slide pointer-events-none absolute inset-x-0 top-10 text-center font-heading text-[23cqw] leading-none font-semibold tracking-[-0.03em] text-landing-ghost select-none"
+        data-landing-slide
+        className="pointer-events-none absolute inset-x-0 top-10 text-center font-heading text-[23cqw] leading-none font-semibold tracking-[-0.03em] text-landing-ghost select-none"
       >
         CAFTON
       </p>
       <div className={cn(COLUMN, "relative")}>
-        <div className="landing-rise pt-10 text-center">
+        <div data-reveal="text" className="pt-10 text-center">
           <SectionTitle id="cta-title">Open your counter on Cafton POS.</SectionTitle>
           <p className={cn(LEAD, "mt-3.5")}>Set it up once, sell all day, and see how it went.</p>
         </div>
         <div
-          className={cn(
-            PANEL,
-            SPLIT,
-            "landing-zoom mx-auto mt-11 max-w-[1000px] gap-14 rounded-[22px] px-5 py-6 sm:p-10 lg:gap-14",
-          )}
+          data-reveal="panel"
+          className={cn(PANEL, SPLIT, "mx-auto mt-11 max-w-[1000px] gap-14 rounded-[22px] px-5 py-6 sm:p-10 lg:gap-14")}
         >
           <ol className="grid gap-[26px] text-lg">
             {STEPS.map((step, index) => (
-              <li key={step} className="landing-from-start flex items-center gap-[18px]">
+              <li key={step} className="flex items-center gap-[18px]">
                 <span aria-hidden className={cn(ICON_TILE, "text-landing-accent")}>
                   {index + 1}
                 </span>

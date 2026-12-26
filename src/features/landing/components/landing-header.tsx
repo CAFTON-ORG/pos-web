@@ -24,18 +24,22 @@ const SECTIONS = [
   { id: "faq", label: "FAQ" },
 ] as const;
 
+const EXPO = "ease-[cubic-bezier(.16,1,.3,1)]";
+
 /**
  * The landing page's header (the redesign): the logo, the sections, and on
  * the right the mode switch, Customize, the account action and the page's
  * main action, **Get started** (sign-up, pos-web#177).
  *
  * At the top of the page it lies flat across the hero's picture, with no
- * background or line of its own. Once the page scrolls it stays at the top
- * and gathers into a floating bar: it narrows a little, rounds its ends and
- * takes a blurred background of the page's color, a hairline edge and a soft
- * shadow, all in one 300 ms ease, and lays itself flat again back at the
- * top. With reduced motion it changes at once. The header's own height never
- * changes, so nothing under it moves.
+ * background or line of its own. Once the page has scrolled 40 px it stays
+ * at the top and gathers into a floating pill: the bar narrows to 980 px,
+ * drops to 62 px and moves 12 px down, while a frosted background (the
+ * page's color, blurred, with a hairline edge and a soft shadow) grows into
+ * place behind it, all in one 0.8 s ease. It lays itself flat again once the
+ * page is back within 12 px of the top (the gap stops it flickering at the
+ * threshold). With reduced motion it changes at once. The header's own
+ * height never changes, so nothing under it moves.
  *
  * - From lg: the sections inline, then the mode switch, Customize, Sign in
  *   and Get started.
@@ -46,14 +50,15 @@ const SECTIONS = [
 export function LandingHeader() {
   const ref = useRef<HTMLElement>(null);
 
-  // Whether the page has scrolled, written straight to the DOM (data-scrolled), so scrolling never re-renders React.
+  // Whether the header is stuck, written straight to the DOM (data-stuck), so scrolling never re-renders React.
   useEffect(() => {
     const header = ref.current;
     if (!header) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      header.dataset.scrolled = String(window.scrollY > 8);
+      const stuck = header.dataset.stuck === "true";
+      header.dataset.stuck = String(window.scrollY > (stuck ? 12 : 40));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -69,15 +74,20 @@ export function LandingHeader() {
   return (
     <header
       ref={ref}
-      data-scrolled="false"
-      className="group/header pointer-events-none sticky top-0 z-40 flex h-[72px] justify-center px-[8px] sm:h-[84px] sm:px-[24px]"
+      data-stuck="false"
+      className="group/header pointer-events-none sticky top-0 z-40 h-[72px] sm:h-[84px]"
     >
       <div
         className={cn(
-          "pointer-events-auto flex h-full w-full max-w-[1152px] items-center justify-between gap-4 border border-transparent px-[12px] sm:px-[16px]",
-          "transition-[max-width,height,margin,padding,border-radius,background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none",
-          "group-data-[scrolled=true]/header:mt-2 group-data-[scrolled=true]/header:h-[56px] group-data-[scrolled=true]/header:max-w-[1100px] group-data-[scrolled=true]/header:rounded-full group-data-[scrolled=true]/header:border-border group-data-[scrolled=true]/header:bg-background/80 group-data-[scrolled=true]/header:pr-[6px] group-data-[scrolled=true]/header:pl-[14px] group-data-[scrolled=true]/header:shadow-[0_12px_32px_var(--landing-float-shade)] group-data-[scrolled=true]/header:backdrop-blur-md group-data-[scrolled=true]/header:backdrop-saturate-150",
-          "sm:group-data-[scrolled=true]/header:mt-3 sm:group-data-[scrolled=true]/header:h-[60px] sm:group-data-[scrolled=true]/header:pr-[8px] sm:group-data-[scrolled=true]/header:pl-[20px]",
+          "pointer-events-auto relative mx-auto flex h-full w-[calc(100%-40px)] max-w-[1120px] items-center justify-between gap-4 sm:w-[calc(100%-80px)]",
+          "transition-[max-width,width,height,padding,transform] duration-800 motion-reduce:transition-none",
+          EXPO,
+          // The frosted pill behind the bar: hidden and a little too wide and flat at rest, it grows into place.
+          "before:absolute before:inset-0 before:-z-10 before:rounded-full before:border before:border-landing-bar-edge before:bg-landing-bar before:opacity-0 before:shadow-[0_14px_40px_var(--landing-bar-shade)] before:backdrop-blur-[18px] before:backdrop-saturate-150 before:[transform:scale(1.1,0.7)]",
+          "before:transition-[opacity,transform] before:duration-[350ms,800ms] before:ease-[ease,cubic-bezier(.16,1,.3,1)] motion-reduce:before:transition-none",
+          "group-data-[stuck=true]/header:h-[62px] group-data-[stuck=true]/header:w-[calc(100%-20px)] group-data-[stuck=true]/header:max-w-[980px] group-data-[stuck=true]/header:translate-y-3 group-data-[stuck=true]/header:pr-2 group-data-[stuck=true]/header:pl-4",
+          "sm:group-data-[stuck=true]/header:w-[calc(100%-80px)] sm:group-data-[stuck=true]/header:pr-[9px] sm:group-data-[stuck=true]/header:pl-[22px]",
+          "group-data-[stuck=true]/header:before:opacity-100 group-data-[stuck=true]/header:before:[transform:none]",
         )}
       >
         <Link href={ROUTES.home} className="shrink-0 rounded-xl" aria-label="Cafton POS home">
@@ -105,7 +115,7 @@ export function LandingHeader() {
           <SessionCta variant="ghost" arrow={false} className="hidden h-11 rounded-full px-3.5 sm:inline-flex" />
           <GetStartedCta
             arrow={false}
-            className="h-11 rounded-full px-[18px] shadow-[0_8px_22px_var(--landing-glow)] transition-[height] duration-300 group-data-[scrolled=true]/header:h-10 group-data-[scrolled=true]/header:shadow-none motion-reduce:transition-none sm:group-data-[scrolled=true]/header:h-11"
+            className="h-11 rounded-full px-[18px] shadow-[0_8px_22px_var(--landing-glow)]"
           />
           <SectionsMenu />
         </div>

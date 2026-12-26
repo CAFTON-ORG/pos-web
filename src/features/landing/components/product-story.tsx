@@ -30,10 +30,14 @@ const KEYS: { keys: string[]; text: string }[] = [
 ];
 
 /** A product as a floating card: its photo, name and price. */
-function ProductCard({ id, className }: { id: string; className?: string }) {
+function ProductCard({ id, drift, className }: { id: string; drift: "a" | "b"; className?: string }) {
   const product = sampleProduct(id);
   return (
-    <div className={cn(FLOAT, "absolute p-2 text-[13px] max-sm:hidden", className)}>
+    <div
+      data-reveal="float"
+      data-landing-float={drift}
+      className={cn(FLOAT, "absolute p-2 text-[13px] max-sm:hidden", className)}
+    >
       <Image
         src={product.photo}
         alt={product.name}
@@ -63,7 +67,7 @@ function RegisterStory() {
       className={cn(SECTION_Y, SCROLL_MARGIN, "outline-none")}
     >
       <div className={cn(COLUMN, SPLIT)}>
-        <div className={cn(SPLIT_TEXT, "landing-from-start")}>
+        <div data-reveal="text" className={SPLIT_TEXT}>
           <p className={EYEBROW}>01 · POS Register</p>
           <SectionTitle as="h3" id="register-title">
             Built for the morning rush.
@@ -91,7 +95,8 @@ function RegisterStory() {
         <div className={cn("relative py-9 pl-0 sm:pl-[60px]", "max-sm:py-0")}>
           <div aria-hidden className={cn(HAZE, "absolute inset-0")} />
           <div
-            className={cn(PANEL, "landing-from-end relative p-[22px] text-sm sm:py-[26px] sm:pr-[26px] sm:pl-[130px]")}
+            data-reveal="panel"
+            className={cn(PANEL, "relative p-[22px] text-sm sm:py-[26px] sm:pr-[26px] sm:pl-[130px]")}
           >
             <div className="flex justify-between pb-3.5">
               <p className="text-[17px] font-medium">Current sale</p>
@@ -122,8 +127,8 @@ function RegisterStory() {
               <Kbd className="bg-shade/25 text-primary-foreground max-lg:hidden">F12</Kbd>
             </p>
           </div>
-          <ProductCard id="iced" className="landing-drift-a top-0 left-0 w-[166px]" />
-          <ProductCard id="ensaymada" className="landing-drift-b bottom-0 left-4 w-[150px]" />
+          <ProductCard id="iced" drift="a" className="top-0 left-0 w-[166px]" />
+          <ProductCard id="ensaymada" drift="b" className="bottom-0 left-4 w-[150px]" />
         </div>
       </div>
     </article>
@@ -170,13 +175,13 @@ function AnyScreen() {
           "flex flex-wrap items-end justify-center gap-x-[60px] gap-y-5 text-center sm:justify-between sm:text-left",
         )}
       >
-        <div className="landing-rise flex-[1_1_480px]">
+        <div data-reveal="text" className="flex-[1_1_480px]">
           <p className={EYEBROW}>Any screen</p>
           <SectionTitle as="h3" id="any-screen-title" className="mx-auto mt-3.5 max-w-[460px] sm:mx-0">
             Sell from the phone in your pocket.
           </SectionTitle>
         </div>
-        <div className="landing-rise landing-later-1 max-w-[480px] flex-[1_1_420px]">
+        <div data-reveal="block" className="max-w-[480px] flex-[1_1_420px]">
           <p className={LEAD}>
             The Register works on phones, tablets and desktops. On a phone the cart folds into one bar, so staff can
             take orders at the table or the pop-up stall.
@@ -192,7 +197,7 @@ function AnyScreen() {
       >
         <div aria-hidden className={cn(HALO, "absolute inset-x-[8%] top-0 -bottom-[4%]")} />
         <div className="absolute top-1/2 left-1/2 size-0 scale-70 transform-3d [transform:translateY(60px)_translateZ(550px)_rotateX(-4deg)] sm:scale-100">
-          <div className="landing-sway transform-3d">
+          <div className="transform-3d">
             <div className="landing-orbit transform-3d">
               {[0, 180].map((half) => (
                 <div
@@ -249,7 +254,7 @@ function InventoryStory() {
   return (
     <article aria-labelledby="inventory-title" className={SECTION_Y}>
       <div className={cn(COLUMN, SPLIT)}>
-        <div className={cn(SPLIT_TEXT, "landing-from-start")}>
+        <div data-reveal="text" className={SPLIT_TEXT}>
           <p className={EYEBROW}>Inventory</p>
           <SectionTitle as="h3" id="inventory-title">
             Know what&apos;s on the shelf before it runs out.
@@ -274,7 +279,7 @@ function InventoryStory() {
 
         <div className="relative pt-[58px]">
           <div aria-hidden className={cn(HAZE, "absolute inset-0")} />
-          <div className={cn(PANEL, "landing-from-end relative px-6 pt-[74px] pb-4")}>
+          <div data-reveal="panel" className={cn(PANEL, "relative px-6 pt-[74px] pb-4")}>
             <div role="table" aria-label="Stock list">
               <div role="row" className={cn(ROW, "pt-0 text-muted-foreground")}>
                 <span role="columnheader">Item</span>
@@ -285,7 +290,7 @@ function InventoryStory() {
                 </span>
               </div>
               {SAMPLE_STOCK.map((row) => (
-                <div role="row" key={row.name} className={cn(ROW, "landing-rise border-t border-foreground/7")}>
+                <div role="row" key={row.name} data-reveal="row" className={cn(ROW, "border-t border-foreground/7")}>
                   <span role="cell">{row.name}</span>
                   <span role="cell">{row.qty} pc</span>
                   <span role="cell" className={STATUS[row.status].className}>
@@ -303,11 +308,8 @@ function InventoryStory() {
               { label: "Low stock", value: "2" },
               { label: "Out of stock", value: "1" },
               { label: "Stock value", value: "₱16,459", small: true },
-            ].map((kpi, index) => (
-              <div
-                key={kpi.label}
-                className={cn(FLOAT, "landing-rise px-2.5 py-3 lg:px-4 lg:py-3.5", `landing-later-${index + 1}`)}
-              >
+            ].map((kpi) => (
+              <div key={kpi.label} data-reveal="float" className={cn(FLOAT, "px-2.5 py-3 lg:px-4 lg:py-3.5")}>
                 <dt className="text-xs whitespace-nowrap text-muted-foreground lg:text-[13px]">{kpi.label}</dt>
                 <dd
                   className={cn(
@@ -338,9 +340,7 @@ function ReportsStory() {
       <div className={cn(COLUMN, SPLIT_REVERSED)}>
         <div className="relative pt-[30px] pb-[46px] max-sm:order-1">
           <div aria-hidden className={cn(HALO, "absolute inset-0 opacity-70")} />
-          <div
-            className={cn(PANEL, "landing-chart landing-from-start relative px-[26px] pt-[26px] pb-[66px] text-[13px]")}
-          >
+          <div data-reveal="panel" className={cn(PANEL, "relative px-[26px] pt-[26px] pb-[66px] text-[13px]")}>
             <p className="text-base font-medium">Sales performance</p>
             <p className="max-w-[300px] text-muted-foreground">Daily sales; best day: Sun, Dec 20, 2026, ₱2,565.</p>
             <svg
@@ -380,9 +380,10 @@ function ReportsStory() {
                 </text>
               </g>
               <rect x="488" y="20" width="62" height="210" className="fill-ring/10" />
-              <path className="landing-dot" d="M496 230 521 23V230Z" fill="url(#landing-sales-fill)" />
+              <path data-reveal-dot d="M496 230 521 23V230Z" fill="url(#landing-sales-fill)" />
               <path
-                className="landing-draw stroke-landing-accent"
+                data-reveal-draw
+                className="stroke-landing-accent"
                 pathLength={1}
                 strokeDasharray={1}
                 d="M52 230H496L521 23"
@@ -390,23 +391,21 @@ function ReportsStory() {
                 strokeWidth={3}
                 strokeLinejoin="round"
               />
-              <circle className="landing-dot fill-card stroke-primary" cx="521" cy="23" r="6" strokeWidth={3} />
+              <circle data-reveal-dot className="fill-card stroke-primary" cx="521" cy="23" r="6" strokeWidth={3} />
             </svg>
           </div>
           <div
-            className={cn(
-              FLOAT,
-              "landing-drift-a absolute -top-[26px] right-4 px-5 py-3.5 text-[13px] lg:top-0 lg:right-[90px]",
-            )}
+            data-reveal="float"
+            data-landing-float="a"
+            className={cn(FLOAT, "absolute -top-[26px] right-4 px-5 py-3.5 text-[13px] lg:top-0 lg:right-[90px]")}
           >
             <p className="text-muted-foreground">Total sales</p>
             <p className="text-[26px] leading-[1.3] font-medium">₱2,565</p>
           </div>
           <dl
-            className={cn(
-              FLOAT,
-              "landing-drift-b absolute bottom-1.5 left-5 flex gap-7 px-5 py-3.5 text-[13px] lg:left-[90px]",
-            )}
+            data-reveal="float"
+            data-landing-float="b"
+            className={cn(FLOAT, "absolute bottom-1.5 left-5 flex gap-7 px-5 py-3.5 text-[13px] lg:left-[90px]")}
           >
             <div>
               <dt className="text-muted-foreground">Gross profit</dt>
@@ -418,7 +417,7 @@ function ReportsStory() {
             </div>
           </dl>
         </div>
-        <div className={cn(SPLIT_TEXT, "landing-from-end")}>
+        <div data-reveal="text" className={SPLIT_TEXT}>
           <p className={EYEBROW}>Dashboard &amp; reports</p>
           <SectionTitle as="h3" id="reports-title">
             See the whole shift at a glance.
@@ -441,7 +440,7 @@ function ReportsStory() {
 export function ProductStory() {
   return (
     <section aria-labelledby="story-title" className={cn(SECTION_Y, "pb-0 lg:pb-0")}>
-      <div className={cn(COLUMN, "landing-rise text-center")}>
+      <div data-reveal="text" className={cn(COLUMN, "text-center")}>
         <p className={EYEBROW}>Product story</p>
         <SectionTitle id="story-title" className="mt-3.5">
           Each part gets its own stage.

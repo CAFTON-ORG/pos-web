@@ -142,6 +142,46 @@ export const DEVICE_SHOTS = {
   flowDashboard: { desktop: S.flowDashboard, tablet: S.dashboardTablet, phone: S.dashboardPhone, alt: "" },
 } satisfies Record<string, DeviceShots>;
 
+/**
+ * Crops of the app's screens for How it works (the redesign's stage), each
+ * from the sample café on a desktop: the Register's grid and sale, one tapped
+ * tile, the current sale, the stock list, the dashboard's cards and the sales
+ * summary. In `public/landing/flow/`.
+ */
+export const FLOW_SHOTS = {
+  register: {
+    src: "/landing/flow/register.jpg",
+    width: 1100,
+    height: 704,
+    alt: "The Register: product photos, the barcode search and the current sale",
+  },
+  tapTile: { src: "/landing/flow/tap-tile.jpg", width: 166, height: 210, alt: "" },
+  currentSale: {
+    src: "/landing/flow/current-sale.png",
+    width: 498,
+    height: 606,
+    alt: "The current sale with its total of ₱480 and the Charge button",
+  },
+  stockList: {
+    src: "/landing/flow/stock-list.png",
+    width: 1100,
+    height: 537,
+    alt: "Stock on hand by item, with low-stock and out-of-stock items flagged",
+  },
+  dashboardCards: {
+    src: "/landing/flow/dashboard-cards.png",
+    width: 1100,
+    height: 317,
+    alt: "Today's sales, gross profit, inventory value and low stock",
+  },
+  salesSummary: {
+    src: "/landing/flow/sales-summary.png",
+    width: 1100,
+    height: 422,
+    alt: "The sales summary: 5 sales, ₱2,565.00 net, ₱513.00 average sale",
+  },
+} satisfies Record<string, Screenshot>;
+
 /** A short looping recording of the Register, one version per kind of device. */
 export type DemoVideo = { src: string; poster: string; width: number; height: number };
 
