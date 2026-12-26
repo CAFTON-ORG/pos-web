@@ -71,11 +71,12 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* The Register demo in a dark bezel, shaped like the visitor's own screen. */}
+        {/* The Register demo in a dark bezel, shaped like the visitor's own screen. On a phone the
+            outer corners follow the screen's: 30 px inside plus the 10 px bezel makes 40 px. */}
         <div className="landing-enter relative mx-auto mt-16 max-w-[980px] max-sm:max-w-[290px] sm:max-lg:max-w-[540px] [--landing-delay:0.36s] [animation-duration:1.4s]!">
           <div
             data-landing-tilt
-            className="relative rounded-[24px] border-4 border-landing-bezel-edge bg-landing-bezel p-2 shadow-[0_9px_20px_rgb(0_0_0/29%),0_37px_37px_rgb(0_0_0/24%),0_84px_50px_rgb(0_0_0/14%)] will-change-transform sm:rounded-[30px] sm:p-4"
+            className="relative rounded-[40px] border-[3px] border-landing-bezel-edge bg-landing-bezel p-[7px] shadow-[0_9px_20px_rgb(0_0_0/29%),0_37px_37px_rgb(0_0_0/24%),0_84px_50px_rgb(0_0_0/14%)] will-change-transform sm:rounded-[30px] sm:border-4 sm:p-4"
           >
             <RegisterDemo
               bare
