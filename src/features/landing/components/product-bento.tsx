@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Box, ChartLine, FileText, LayoutGrid, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { COLUMN, EYEBROW, ICON_TILE, LEAD, PANEL, SECTION_Y, SectionTitle } from "./landing-frame";
+import { COLUMN, EYEBROW, ICON_TILE, LEAD, PANEL, SCROLL_MARGIN, SECTION_Y, SectionTitle } from "./landing-frame";
 
 /** The five parts of the app, each checked against it (#149). */
 const PARTS: { number: string; name: string; title: string; text: string; icon: LucideIcon }[] = [
@@ -50,13 +50,18 @@ const SUMMARY = [
 ];
 
 /**
- * What it runs: the headline and a sales summary on the left, and the five
+ * What it runs (#parts): the headline and a sales summary on the left, and the five
  * parts of the app down the right, each with its icon. The cards slide in
  * from the right as they reach the screen.
  */
 export function ProductBento() {
   return (
-    <section aria-labelledby="parts-title" className={cn(SECTION_Y, "pt-[56px] lg:pt-[84px]")}>
+    <section
+      id="parts"
+      tabIndex={-1}
+      aria-labelledby="parts-title"
+      className={cn(SECTION_Y, SCROLL_MARGIN, "pt-[56px] outline-none lg:pt-[84px]")}
+    >
       <div
         className={cn(
           COLUMN,

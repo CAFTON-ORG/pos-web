@@ -4,14 +4,9 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
+import { SETUP_STEPS } from "../lib/setup-steps";
 import { COLUMN, ICON_TILE, LEAD, PANEL, PILL, SPLIT, SectionTitle } from "./landing-frame";
 import { SessionLink } from "./session-cta";
-
-const STEPS = [
-  "Add your products, prices and opening stock.",
-  "Ring up sales on any screen at the counter.",
-  "Check the dashboard at closing.",
-];
 
 /**
  * The next step (#152): a big faint CAFTON sliding behind the heading, then
@@ -44,7 +39,7 @@ export function FinalCta() {
           className={cn(PANEL, SPLIT, "mx-auto mt-11 max-w-[1000px] gap-14 rounded-[22px] px-5 py-6 sm:p-10 lg:gap-14")}
         >
           <ol className="grid gap-[26px] text-lg">
-            {STEPS.map((step, index) => (
+            {SETUP_STEPS.map((step, index) => (
               <li key={step} className="flex items-center gap-[18px]">
                 <span aria-hidden className={cn(ICON_TILE, "text-landing-accent")}>
                   {index + 1}

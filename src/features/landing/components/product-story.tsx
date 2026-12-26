@@ -168,7 +168,12 @@ const RING: RingDevice[] = [
  */
 function AnyScreen() {
   return (
-    <article aria-labelledby="any-screen-title" className={cn(SECTION_Y, "relative overflow-clip")}>
+    <article
+      id="mobile"
+      tabIndex={-1}
+      aria-labelledby="any-screen-title"
+      className={cn(SECTION_Y, SCROLL_MARGIN, "relative overflow-clip outline-none")}
+    >
       <div
         className={cn(
           COLUMN,
@@ -252,7 +257,12 @@ function InventoryStory() {
   const ROW =
     "grid grid-cols-[minmax(0,1fr)_54px_84px] items-center gap-2 py-[11px] text-[13px] lg:grid-cols-[minmax(0,1fr)_60px_108px_84px] lg:gap-2.5";
   return (
-    <article aria-labelledby="inventory-title" className={SECTION_Y}>
+    <article
+      id="inventory"
+      tabIndex={-1}
+      aria-labelledby="inventory-title"
+      className={cn(SECTION_Y, SCROLL_MARGIN, "outline-none")}
+    >
       <div className={cn(COLUMN, SPLIT)}>
         <div data-reveal="text" className={SPLIT_TEXT}>
           <p className={EYEBROW}>Inventory</p>
@@ -433,8 +443,8 @@ function ReportsStory() {
 }
 
 /**
- * Each part on its own stage: the Register (#register), any screen, the
- * stock list and the dashboard (#reports), each told with the sample café's
+ * Each part on its own stage: the Register (#register), any screen
+ * (#mobile), the stock list (#inventory) and the dashboard (#reports), each told with the sample café's
  * own numbers (Dec 20) and the app's real screens.
  */
 export function ProductStory() {
