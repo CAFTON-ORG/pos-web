@@ -1,6 +1,6 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Eyebrow, LandingSection, SURFACE, SectionTitle } from "./landing-frame";
-import { Reveal, RevealGroup, RevealItem } from "./reveal";
+import { COLUMN, EYEBROW, SCROLL_MARGIN, SectionTitle } from "./landing-frame";
 
 /**
  * What the app does for stores here, checked against the code (#156):
@@ -23,27 +23,50 @@ const DETAILS = [
   { mark: "GCash", title: "How they paid", text: "Cash, GCash or card recorded with every sale." },
 ];
 
-/** Made for the Philippines (#156): the local details, as facts about the product. */
+/**
+ * Made for the Philippines (#156): the local details, as facts about the
+ * product, on a band of the page's color, with a slowly turning globe of dots
+ * behind them.
+ */
 export function MadeForPh() {
   return (
-    <LandingSection id="ph" aria-labelledby="ph-title" className="pt-[64px]">
-      <Reveal>
-        <Eyebrow className="mb-4">Made for the Philippines</Eyebrow>
-        <SectionTitle id="ph-title" className="mb-10">
-          The local details are already there.
-        </SectionTitle>
-      </Reveal>
-      <RevealGroup as="ul" step={0.06} className="flex flex-wrap gap-4">
-        {DETAILS.map((detail) => (
-          <RevealItem as="li" key={detail.title} className={cn("min-w-0 flex-[1_1_260px] rounded-[22px] p-6", SURFACE)}>
-            <p aria-hidden className="mb-2 text-[28px] font-bold text-primary">
-              {detail.mark}
-            </p>
-            <h3 className="mb-1.5 text-lg font-semibold">{detail.title}</h3>
-            <p className="text-[15px] leading-normal text-pretty text-muted-foreground">{detail.text}</p>
-          </RevealItem>
-        ))}
-      </RevealGroup>
-    </LandingSection>
+    <section
+      id="ph"
+      tabIndex={-1}
+      aria-labelledby="ph-title"
+      className={cn(
+        "relative mt-12 overflow-clip bg-linear-[115deg] from-landing-band-from via-landing-band-via via-55% to-landing-band-to text-landing-band-foreground outline-none",
+        SCROLL_MARGIN,
+      )}
+    >
+      <Image
+        src="/landing/ph-glyph.svg"
+        alt=""
+        width={860}
+        height={860}
+        unoptimized
+        data-landing-turn
+        className="pointer-events-none absolute -top-[640px] -right-[590px] size-[860px] max-w-none opacity-60 sm:-right-[430px] lg:top-auto lg:-right-[360px] lg:-bottom-[330px]"
+      />
+      <div className={cn(COLUMN, "relative py-[72px]")}>
+        <div data-reveal="text">
+          <p className={cn(EYEBROW, "text-landing-band-foreground")}>Made for the Philippines</p>
+          <SectionTitle id="ph-title" className="mt-3.5 max-w-[520px]">
+            The local details are already there.
+          </SectionTitle>
+        </div>
+        <ul className="mt-11 grid max-w-[800px] grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-x-9 sm:gap-y-11">
+          {DETAILS.map((detail) => (
+            <li key={detail.title} data-reveal="block">
+              <p aria-hidden className="font-heading text-[38px] leading-[1.2] font-medium">
+                {detail.mark}
+              </p>
+              <h3 className="mt-2 text-[17px] font-semibold">{detail.title}</h3>
+              <p className="text-[15px] leading-normal">{detail.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

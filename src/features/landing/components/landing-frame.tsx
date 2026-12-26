@@ -4,46 +4,76 @@ import { cn } from "@/lib/utils";
 import { PHONE_MEDIA, TABLET_MEDIA, type DeviceShots, type Screenshot } from "../lib/screenshots";
 
 /**
- * The landing page's frame: floating, softly shadowed cards on a muted
- * ground, around one centred column. Everything is drawn with theme tokens,
- * so the page follows the device's appearance and whatever is picked in
- * Customize (mode, colors, fonts, text size), as the app does.
+ * The landing page's frame (the "shop by day / shop at night" redesign): one
+ * centred column on a calm ground, panels with a soft top-to-bottom wash,
+ * cards that float over them, and a quiet capitals label over each headline.
+ * Everything is drawn with theme tokens and the page's own `landing-*`
+ * tokens (globals.css), so it follows the mode and whatever is picked in
+ * Customize.
  *
  * Widths, gutters and section padding are in px, not rem: a bigger text size
  * grows the type but never moves the column, so a control stays under the
  * pointer while Customize changes it.
  */
 
-/** The page's column width. */
-export const COLUMN = "max-w-[1200px]";
+/** The page's column: 1200 px with its gutters, 20 px a side on a phone and 40 px from a tablet up. */
+export const COLUMN = "mx-auto w-full max-w-[1200px] px-[20px] sm:px-[40px]";
 
-/** The side padding around the column. */
+/** A section's padding top and bottom. */
+export const SECTION_Y = "py-[44px] lg:py-[46px]";
+
+/** Kept for the pages that share the header and footer (legal, contact): the side padding around the column. */
 export const GUTTER = "px-[16px] sm:px-[24px]";
 
-/** How far the floating header reaches down the screen, in px: sections jumped to stop below it. */
-export const HEADER_HEIGHT = 96;
+/** Sections jumped to stop this far down, so their padding clears the header's pill. */
+export const SCROLL_MARGIN = "scroll-mt-[44px]";
 
-/** Keeps a jumped-to section clear of the floating header: `HEADER_HEIGHT` as a scroll margin. */
-export const SCROLL_MARGIN = "scroll-mt-[96px]";
+/** The two-part rows (text beside a picture): one column on a phone, then 5 : 6 side by side, wider apart from lg. */
+export const SPLIT =
+  "grid grid-cols-1 items-center gap-[36px] sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:gap-[44px] lg:gap-[88px]";
+
+/** The same row with the picture first (6 : 5). */
+export const SPLIT_REVERSED =
+  "grid grid-cols-1 items-center gap-[36px] sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] sm:gap-[44px] lg:gap-[88px]";
+
+/** A row's text column: centred on a phone, on the left from sm. */
+export const SPLIT_TEXT = "flex flex-col items-center gap-5 text-center sm:items-start sm:text-left";
+
+/** A headline: the heading font, medium, tightly set. */
+export const HEADLINE =
+  "font-heading text-[32px] leading-[1.12] font-medium tracking-[-1.2px] text-balance sm:text-[36px] lg:text-[46px]";
+
+/** The small capitals label over a headline ("Made for the Philippines"). */
+export const EYEBROW = "text-xs tracking-[1.6px] text-muted-foreground uppercase";
+
+/** A lead paragraph under a headline. */
+export const LEAD = "text-[17px] leading-relaxed text-pretty text-muted-foreground";
+
+/** A panel: a card washed from the card color down to the page's panel tone. */
+export const PANEL = "rounded-2xl border border-border bg-linear-to-b from-card to-landing-panel";
+
+/** A card floating over a panel or picture, with a long soft shadow. */
+export const FLOAT = "rounded-xl border border-input bg-landing-float shadow-[0_24px_60px_var(--landing-float-shade)]";
+
+/** The square tile behind an icon or a step number. */
+export const ICON_TILE =
+  "grid size-10 flex-none place-items-center rounded-[10px] border border-border bg-secondary text-foreground";
+
+/** A pill-shaped call to action, with its glow. */
+export const PILL =
+  "h-11 rounded-full px-[22px] text-[15px] font-medium shadow-[0_8px_22px_var(--landing-glow)] hover:bg-primary/90";
+
+/** The quiet pill beside it ("See the Register", "Sign in"). */
+export const PILL_QUIET =
+  "h-11 rounded-full border-transparent bg-card/60 px-[22px] text-[15px] font-medium text-foreground shadow-none ring-1 ring-input ring-inset hover:bg-card";
+
+/** A soft round glow behind a picture: `HALO` the brighter, `HAZE` the wider. Give it a size and place. */
+export const HALO = "pointer-events-none bg-[radial-gradient(closest-side,var(--landing-halo),transparent)]";
+export const HAZE = "pointer-events-none bg-[radial-gradient(closest-side,var(--landing-haze),transparent)]";
 
 /**
- * A card floating on the page's ground. Below md the blur is dropped: there's
- * only the flat ground behind a card, so it looks the same, and phones don't
- * redraw a blur for every card that moves in as the page scrolls.
- */
-export const SURFACE =
-  "border border-border/60 bg-card/80 shadow-xl shadow-shade/5 backdrop-blur-sm max-md:backdrop-blur-none";
-
-/** A small label in capitals, for a card's number and name ("01 · Register"). */
-export const MONO_LABEL = "font-mono text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
-
-/**
- * One section of the page: the column, padded. Its parts bring their own
- * scroll entrances (`Reveal`, `RevealGroup`), so a heading and the cards
- * under it come in as each reaches the screen rather than all at once. With
- * an `id` it's a place the header and footer link to: it stops clear of the
- * floating header (`scroll-mt`, the header's height) and takes focus when
- * jumped to.
+ * One section of the page: the column, padded. With an `id` it's a place the
+ * header and footer link to, and it takes focus when jumped to.
  */
 export function LandingSection({
   className,
@@ -54,45 +84,37 @@ export function LandingSection({
   return (
     <section
       tabIndex={props.id ? -1 : undefined}
-      className={cn("flex justify-center pt-[56px] pb-[24px] outline-none", GUTTER, SCROLL_MARGIN, className)}
+      className={cn("outline-none", SECTION_Y, SCROLL_MARGIN, className)}
       {...props}
     >
-      <div className={cn("w-full", COLUMN, innerClassName)}>{children}</div>
+      <div className={cn(COLUMN, innerClassName)}>{children}</div>
     </section>
   );
 }
 
-/** A section's small rounded label above its heading ("How it works together"). */
+/** A section's small capitals label above its heading. */
 export function Eyebrow({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <p
-      className={cn(
-        "inline-block w-fit rounded-full bg-card px-3.5 py-1.5 text-xs font-semibold tracking-[0.06em] text-primary uppercase shadow-xs",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  );
+  return <p className={cn(EYEBROW, className)}>{children}</p>;
 }
 
-/** A section's headline. `id` lets the section be labelled by it. */
-export function SectionTitle({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+/** A section's headline. `as` picks the level (h2 by default); `id` lets the section be labelled by it. */
+export function SectionTitle({
+  id,
+  as: Tag = "h2",
+  className,
+  children,
+}: {
+  id?: string;
+  as?: "h2" | "h3";
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <h2
-      id={id}
-      className={cn(
-        "text-[34px] leading-[1.05] font-bold tracking-tight text-balance sm:text-[44px] lg:text-[52px]",
-        className,
-      )}
-    >
+    <Tag id={id} className={cn(HEADLINE, className)}>
       {children}
-    </h2>
+    </Tag>
   );
 }
-
-/** A card's headline, a step down from a section's. */
-export const STORY_TITLE = "text-[32px] leading-[1.05] font-bold tracking-tight text-balance lg:text-[46px]";
 
 /**
  * A screenshot of the app. Sized by its className; the file's own size reserves the space.

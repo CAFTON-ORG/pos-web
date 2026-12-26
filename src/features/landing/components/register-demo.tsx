@@ -42,13 +42,23 @@ export function RegisterDemo({
   className,
   sizes,
   preload,
+  only,
+  controlsInside,
+  bare,
 }: {
   className?: string;
   sizes: string;
   preload?: boolean;
+  /** Always this device's recording, whatever the screen: for a frame that's only drawn at one size. */
+  only?: Device;
+  /** The tag and the pause button inside the screen's corners, for a frame that clips what's outside it. */
+  controlsInside?: boolean;
+  /** Just the loop: no "Live demo" tag and no pause button (the hero). */
+  bare?: boolean;
 }) {
   const still = useReducedMotionConfig() ?? false;
-  const device = useSyncExternalStore(subscribe, currentDevice, () => null);
+  const screen = useSyncExternalStore(subscribe, currentDevice, () => null);
+  const device = screen && (only ?? screen);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
@@ -91,10 +101,35 @@ export function RegisterDemo({
   }, [device, still]);
 
   if (!device || still) {
-    return <Shot shot={DEVICE_SHOTS.register} sizes={sizes} preload={preload} className={className} />;
+    return (
+      <Shot
+        shot={only === "desktop" ? DEVICE_SHOTS.register.desktop : DEVICE_SHOTS.register}
+        sizes={sizes}
+        preload={preload}
+        className={className}
+      />
+    );
   }
 
   const demo = REGISTER_DEMO[device];
+  if (bare) {
+    return (
+      <video
+        key={device}
+        ref={videoRef}
+        src={demo.src}
+        poster={demo.poster}
+        width={demo.width}
+        height={demo.height}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-label={REGISTER_DEMO.alt}
+        className={cn("block", className)}
+      />
+    );
+  }
   return (
     <div className="relative">
       <video
@@ -114,7 +149,10 @@ export function RegisterDemo({
       {/* A "Live demo" tag above the screen, so it's plain this is the app in motion. */}
       <p
         aria-hidden
-        className="absolute -top-1.5 left-1/2 flex -translate-x-1/2 -translate-y-full items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-foreground uppercase shadow-md"
+        className={cn(
+          "absolute flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-foreground uppercase shadow-md",
+          controlsInside ? "top-3 left-3" : "-top-1.5 left-1/2 -translate-x-1/2 -translate-y-full",
+        )}
       >
         <span className="relative flex size-2">
           {!paused && <span className="absolute inset-0 animate-ping rounded-full bg-destructive/60" />}
@@ -130,7 +168,10 @@ export function RegisterDemo({
         aria-pressed={paused}
         onClick={() => setPaused((value) => !value)}
         // On the frame's corner rather than over the screen, where it would cover the cart total.
-        className="absolute right-0 bottom-0 translate-x-1/2 translate-y-1/2 rounded-full shadow-lg"
+        className={cn(
+          "absolute rounded-full shadow-lg",
+          controlsInside ? "right-3 bottom-3" : "right-0 bottom-0 translate-x-1/2 translate-y-1/2",
+        )}
       >
         {/* How far through the loop it is. */}
         <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute inset-0 size-full -rotate-90">
