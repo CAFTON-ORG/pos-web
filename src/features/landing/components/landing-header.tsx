@@ -17,7 +17,6 @@ import { GetStartedCta, SessionCta } from "./session-cta";
 
 /** The sections the header links to, in page order (#147). */
 const SECTIONS = [
-  { id: "how", label: "How it works" },
   { id: "register", label: "Register" },
   { id: "reports", label: "Reports" },
   { id: "ph", label: "Made for PH" },

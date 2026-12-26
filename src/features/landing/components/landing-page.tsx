@@ -10,7 +10,6 @@ import { LandingSplash } from "./landing-splash";
 import { MadeForPh } from "./made-for-ph";
 import { ProductBento } from "./product-bento";
 import { ProductStory } from "./product-story";
-import { SaleFlow } from "./sale-flow";
 
 /**
  * The public home page at `/` (#136), in the "shop by day / shop at night"
@@ -18,11 +17,10 @@ import { SaleFlow } from "./sale-flow";
  * header's switch), and Customize still changes the whole page (see the
  * `[data-landing]` tokens in globals.css). Everyone sees it, signed in or
  * not; only the account action changes. Rendered on the server: the header,
- * the hero's Register, How it works, the account links and the Customize
+ * the hero's Register demo, the account links and the Customize
  * panel are the client parts.
  *
- * One story, top to bottom: what it is (hero), what it runs, one sale
- * through the app (#how), each part on its own stage (#register, #reports),
+ * One story, top to bottom: what it is (hero), what it runs, each part on its own stage (#register, #reports),
  * the local details (#ph), questions (#faq), then the next step (#start).
  *
  * On a page load, the app's splash screen covers it until it has loaded
@@ -47,7 +45,6 @@ export function LandingPage() {
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           <LandingHero />
           <ProductBento />
-          <SaleFlow />
           <ProductStory />
           <MadeForPh />
           <FaqSection />

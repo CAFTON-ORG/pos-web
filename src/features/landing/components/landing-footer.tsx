@@ -18,7 +18,6 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "How it works", href: "/#how" },
       { label: "The Register", href: "/#register" },
       { label: "Dashboard & reports", href: "/#reports" },
       { label: "Made for the Philippines", href: "/#ph" },

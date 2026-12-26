@@ -25,9 +25,6 @@ export const SECTION_Y = "py-[44px] lg:py-[46px]";
 /** Kept for the pages that share the header and footer (legal, contact): the side padding around the column. */
 export const GUTTER = "px-[16px] sm:px-[24px]";
 
-/** The header's height, in px: the held How it works stage centres itself below it. */
-export const HEADER_HEIGHT = 84;
-
 /** Sections jumped to stop this far down, so their padding clears the header's pill. */
 export const SCROLL_MARGIN = "scroll-mt-[44px]";
 
@@ -46,7 +43,7 @@ export const SPLIT_TEXT = "flex flex-col items-center gap-5 text-center sm:items
 export const HEADLINE =
   "font-heading text-[32px] leading-[1.12] font-medium tracking-[-1.2px] text-balance sm:text-[36px] lg:text-[46px]";
 
-/** The small capitals label over a headline ("How it works together"). */
+/** The small capitals label over a headline ("Made for the Philippines"). */
 export const EYEBROW = "text-xs tracking-[1.6px] text-muted-foreground uppercase";
 
 /** A lead paragraph under a headline. */
